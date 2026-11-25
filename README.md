@@ -87,6 +87,8 @@ On real glasses: `npx evenhub qr --url http://<your-lan-ip>:5173`, then scan the
 | `server/` | Backend: `/generate`, `/ask`, `/call`, later `/stt` |
 | `docs/` | [`PLAN.md`](docs/PLAN.md): product decisions and the build order |
 
+Submission drafts (video shot list, DoraHacks text, checklist): [`docs/SUBMISSION.md`](docs/SUBMISSION.md).
+
 ## Team and how we built it
 
 Built by Mike ([@msimakhov-star](https://github.com/msimakhov-star)) and a teammate.
