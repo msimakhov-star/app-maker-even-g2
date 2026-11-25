@@ -11,7 +11,8 @@ import { tmpdir } from 'node:os'
 
 export interface Llm {
   name: string
-  text(input: { system: string; user: string }): Promise<string>
+  /** maxTokens: optional output cap, used only by ask. Without it generate's behaviour is unchanged. */
+  text(input: { system: string; user: string; maxTokens?: number }): Promise<string>
 }
 
 /** Cheapest model first (owner's explicit choice); override with GENERATE_MODEL. */
@@ -28,12 +29,12 @@ function anthropicLlm(apiKey: string, model: string): Llm {
   const client = new Anthropic({ apiKey })
   return {
     name: `anthropic:${model}`,
-    async text({ system, user }) {
+    async text({ system, user, maxTokens }) {
       let msg: Anthropic.Message
       try {
         msg = await client.messages.create({
           model,
-          max_tokens: 16000,
+          max_tokens: maxTokens ?? 16000,
           output_config: { effort: 'low' },
           system,
           messages: [{ role: 'user', content: user }],
@@ -42,7 +43,8 @@ function anthropicLlm(apiKey: string, model: string): Llm {
         throw new Error(describeApiError(e))
       }
       if (msg.stop_reason === 'refusal') throw new Error('The model refused this request')
-      if (msg.stop_reason === 'max_tokens') throw new Error('The model ran out of output tokens before finishing the app')
+      // With an explicit cap the caller clips the text itself, so a cut-off is fine.
+      if (msg.stop_reason === 'max_tokens' && maxTokens === undefined) throw new Error('The model ran out of output tokens before finishing the app')
       return msg.content.flatMap(b => (b.type === 'text' ? [b.text] : [])).join('')
     },
   }
