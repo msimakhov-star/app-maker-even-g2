@@ -11,6 +11,7 @@
     "sim": "evenhub-simulator http://localhost:5173",
     "sim:auto": "evenhub-simulator http://localhost:5173 --automation-port 9898",
     "sim:check": "tsx scripts/sim-check.ts",
+    "host:check": "tsx scripts/host-check.ts",
     "measure:redraw": "tsx scripts/measure-redraw.ts",
     "pack": "npm run build && evenhub pack app.json dist"
   },

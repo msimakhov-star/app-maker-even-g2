@@ -1,0 +1,166 @@
+// The flows that ask the server (or the wearer's voice) for an app and end on some screen:
+// the app, a question, a notice. Written against Host and Nav, so no screen has to know how.
+
+import type { AppSpec } from '@appmaker/shared'
+import { newSession } from '../engine.ts'
+import { appScreen, type AppScreen } from '../screens/app.ts'
+import { busyScreen, clip, noticeScreen } from '../screens/message.ts'
+import { questionScreen } from '../screens/question.ts'
+import { migrateState } from '../store.ts'
+import type { GenerateOutcome, Host } from './context.ts'
+import { hear, MISS_TEXT, sttNotice } from './hear.ts'
+import type { Screen } from './screen.ts'
+
+/** An example is only tried out: it is not kept unless the wearer picks "Keep this app". */
+function openUnsaved(host: Host, spec: AppSpec): AppScreen {
+  host.status(`Running "${spec.name}"`)
+  host.detail(spec)
+  return appScreen(host, newSession(spec))
+}
+
+/** An app made by voice is kept before it opens, so it is still there tomorrow. */
+function openCreated(host: Host, spec: AppSpec): AppScreen {
+  const saved = host.apps.keep(spec)
+  host.status(`Running "${saved.spec.name}"`)
+  host.detail(saved.spec)
+  return appScreen(host, newSession(saved.spec), saved.id)
+}
+
+/** Opens a saved app with its saved state. */
+export function openSaved(host: Host, id: string): void {
+  const app = host.apps.open(id)
+  if (!app) return
+  const session = newSession(app.spec)
+  session.state = structuredClone(app.state)
+  host.status(`Running "${app.spec.name}"`)
+  host.detail(app.spec)
+  host.nav.reset(appScreen(host, session, id))
+}
+
+/** Swaps the changed spec into the running app. State survives where its key and kind still match.
+ * The old app screen is retired, so leaving it never writes its old state over the new one. */
+export function applyChange(host: Host, from: AppScreen, spec: AppSpec): AppScreen {
+  const old = from.session
+  const page = spec.pages[old.page] ? old.page : spec.start
+  const existing = from.savedId ? host.apps.find(from.savedId) : undefined
+  from.retire()
+  if (!existing) {
+    // An example (or an app deleted in the meantime) becomes a saved app.
+    const state = migrateState(old.state, spec)
+    const saved = host.apps.keep(spec, state)
+    host.status(`Changed and kept "${saved.spec.name}"`)
+    host.detail(saved.spec)
+    return appScreen(host, { spec: saved.spec, page, state }, saved.id)
+  }
+  const replaced = host.apps.replace(existing, spec, old.state)
+  host.status(`Changed "${replaced.spec.name}"`)
+  host.detail(replaced.spec)
+  return appScreen(host, { spec: replaced.spec, page, state: replaced.state }, replaced.id)
+}
+
+/** A result that is not an app. With `change` the app is still on the stack below, so the result
+ * takes the place of the busy screen on top of it; otherwise the stack is just the result. */
+const place = (host: Host, change: AppScreen | undefined, s: Screen) => (change ? host.nav.replace(s) : host.nav.reset(s))
+
+/** Turns one server reply into the next screen. The first request and an answered
+ * question both end here. `change` is the app being changed, when this is a change by voice. */
+export function handleOutcome(host: Host, request: string, r: GenerateOutcome, answered: boolean, change?: AppScreen, unsaved = false): void {
+  const back = change ? () => host.nav.popTo(change) : undefined
+  switch (r.kind) {
+    case 'spec':
+      return host.nav.reset(change ? applyChange(host, change, r.spec) : unsaved ? openUnsaved(host, r.spec) : openCreated(host, r.spec))
+    case 'cannot': {
+      const reason = clip(r.reason, 160)
+      host.status(`Cannot ${change ? 'change' : 'build'} that: ${r.reason}`, true)
+      if (change) {
+        // The closest app is for a new app; a change that cannot be done leaves the app as it is.
+        return place(host, change, noticeScreen(host, `Can't change that:\n${reason}\n\nTap: back to your app`, back, back))
+      }
+      host.detail(r.closest ?? r.reason)
+      const closest = r.closest
+      if (!closest) return place(host, change, noticeScreen(host, `Can't build that:\n${reason}\n\nTap: back`))
+      return place(
+        host,
+        change,
+        noticeScreen(host, `Can't build that:\n${reason}\n\nTap: use "${clip(closest.name, 30)}" instead\nDouble tap: back`, () =>
+          host.nav.reset(unsaved ? openUnsaved(host, closest) : openCreated(host, closest)),
+        ),
+      )
+    }
+    case 'question':
+      // The server allows one question per request. A second one is a server fault, not a loop.
+      if (answered || r.options.length === 0) {
+        host.status(`Unexpected question: ${r.question}`, true)
+        if (change) return place(host, change, noticeScreen(host, 'Could not change the app.\nThe server asked again.\n\nTap: back to your app', back, back))
+        return place(host, change, noticeScreen(host, 'Could not make the app.\nThe server asked again.\n\nTap: back'))
+      }
+      host.status(`Question: ${r.question}`)
+      host.detail({ question: r.question, options: r.options })
+      return place(host, change, questionScreen(host, request, r.question, r.options, { change, unsaved }))
+  }
+}
+
+export interface RequestOptions {
+  answer?: string
+  change?: AppScreen
+  /** True for the example list: those apps are tried out, not kept. */
+  unsaved?: boolean
+}
+
+export async function openRequest(host: Host, request: string, { answer, change, unsaved = false }: RequestOptions = {}): Promise<void> {
+  // The wait is the one moment the wearer reads anything, so it teaches the gesture nothing
+  // else on screen explains: the menu, where "Change by voice" and "Delete app" live.
+  const tip = change ? '' : '\n\nTip: in any app, tap then hold\nfor its menu, to change or delete it.'
+  const busy = busyScreen(host, `${change ? 'Changing' : 'Making'} your app...\n\n"${clip(request, 120)}"${tip}`)
+  if (!change) host.nav.reset(busy)
+  else if (host.nav.isTop(change)) host.nav.push(busy)
+  else host.nav.replace(busy)
+  host.status(`Asking ${host.server} for "${request}"${answer === undefined ? '' : ` (answer: ${answer})`}...`)
+  let replied = false
+  try {
+    const outcome = await host.api.generate(request, change?.session.spec, answer)
+    // The wearer went home while the server was thinking: a late reply must not take over the screen.
+    if (!host.nav.isTop(busy)) return
+    replied = true
+    handleOutcome(host, request, outcome, answer !== undefined, change, unsaved)
+  } catch (e) {
+    // Same for a late failure. A failure while handling a reply that arrived in time still shows.
+    if (!replied && !host.nav.isTop(busy)) return
+    const details = (e as { details?: unknown }).details
+    host.status(`Could not ${change ? 'change' : 'make'} the app: ${(e as Error).message}`, true)
+    host.detail(details ?? String(e))
+    const serverMessage = (details as { error?: unknown } | undefined)?.error
+    const why = clip(typeof serverMessage === 'string' ? serverMessage : (e as Error).message, 100)
+    if (change) {
+      const back = () => host.nav.popTo(change)
+      place(host, change, noticeScreen(host, `Could not change the app.\n${why}\n\nTap: back to your app`, back, back))
+    } else {
+      place(host, change, noticeScreen(host, `Could not make the app.\n${why}\n\nTap: back`))
+    }
+  }
+}
+
+export async function createByVoice(host: Host): Promise<void> {
+  const heard = await hear(host, 'Listening...\n\nSay the app you want.\nRelease when done.', { holdToTalk: true })
+  if (heard.ok) return void openRequest(host, heard.text)
+  if ('stale' in heard) return
+  if ('error' in heard) {
+    host.status(sttNotice(heard.error), true)
+    return host.nav.reset(noticeScreen(host, `${sttNotice(heard.error)}\n\nTap: back`))
+  }
+  host.nav.reset(noticeScreen(host, `${MISS_TEXT[heard.miss]}\n\nTap: back`))
+}
+
+export async function changeByVoice(host: Host, app: AppScreen): Promise<void> {
+  const heard = await hear(host, 'Say the change\n\nTap when done', { holdToTalk: false })
+  if (heard.ok) return openRequest(host, heard.text, { change: app })
+  if ('stale' in heard) return
+  if ('error' in heard) {
+    host.status(sttNotice(heard.error), true)
+    const back = () => host.nav.popTo(app)
+    return place(host, app, noticeScreen(host, `${sttNotice(heard.error)}\n\nTap: back to your app`, back, back))
+  }
+  // Nothing heard shows on the phone status only (hear() already wrote the numbers).
+  host.status(MISS_TEXT[heard.miss])
+  host.nav.popTo(app)
+}

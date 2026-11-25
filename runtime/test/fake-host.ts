@@ -1,0 +1,132 @@
+// A Host made of fakes, for screen tests: a real Nav that records what it shows, fake server
+// calls that tests can hold back, a fake microphone, and an in-memory saved-apps store.
+// Not a test file itself (the test glob is test/*.test.ts).
+
+import { EXAMPLES, validateSpec, type AppSpec } from '@appmaker/shared'
+import type { GenerateOutcome, Host } from '../src/host/context.ts'
+import type { View } from '../src/host/display.ts'
+import { AppsStore } from '../src/host/apps.ts'
+import type { Input } from '../src/host/input.ts'
+import { Nav } from '../src/host/screen.ts'
+import { homeScreen } from '../src/screens/home.ts'
+import type { KeyValue } from '../src/store.ts'
+
+export const example = (key: string): AppSpec => {
+  const r = validateSpec(EXAMPLES[key])
+  if (!r.ok) throw new Error(`example ${key} is invalid`)
+  return structuredClone(r.spec) // tests edit specs, and the examples are shared
+}
+
+/** A promise a test settles by hand. */
+export function deferred<T>() {
+  let resolve!: (v: T) => void
+  let reject!: (e: unknown) => void
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
+export interface Fake {
+  host: Host
+  views: View[]
+  statuses: string[]
+  micLog: string[]
+  exits: { count: number }
+  generateCalls: Array<{ request: string; current?: AppSpec; answer?: string }>
+  askCalls: string[]
+  callCalls: Array<{ connector: string; args: Record<string, string> }>
+  /** What generate() answers; a test can replace it. */
+  generate: { answer: (request: string) => Promise<GenerateOutcome> }
+  stt: { answer: (pcm: Uint8Array) => Promise<string> }
+  ask: { answer: (prompt: string) => Promise<string> }
+  /** The ids of the containers of the screen on top. */
+  topIds(): string[]
+  /** The text of the first text container of the screen on top. */
+  topText(): string
+  send(input: Input): void
+  /** Lets pending promise callbacks run. */
+  settle(): Promise<void>
+  /** Stops every timer a screen started, so the test process can end. */
+  done(): void
+}
+
+export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[] } = {}): Fake {
+  const views: View[] = []
+  const statuses: string[] = []
+  const micLog: string[] = []
+  const exits = { count: 0 }
+  const generateCalls: Fake['generateCalls'] = []
+  const askCalls: string[] = []
+  const callCalls: Fake['callCalls'] = []
+  const data: Record<string, string> = {}
+  const kv: KeyValue = { get: async k => data[k] ?? '', set: async (k, v) => void (data[k] = v) }
+  let clock = 0
+  const apps = new AppsStore(kv, [], (text, error) => statuses.push(error ? `ERROR ${text}` : text), () => (clock += 10))
+  for (const spec of opts.saved ?? []) apps.keep(spec)
+
+  const fake = {
+    generate: { answer: async (): Promise<GenerateOutcome> => ({ kind: 'spec', spec: example('push-ups') }) },
+    stt: { answer: async () => 'Count my push-ups' },
+    ask: { answer: async () => 'an answer' },
+  } as Pick<Fake, 'generate' | 'stt' | 'ask'>
+
+  const nav = new Nav(v => void views.push(v))
+  const host: Host = {
+    nav,
+    api: {
+      generate: (request, current, answer) => {
+        generateCalls.push({ request, current, answer })
+        return fake.generate.answer(request)
+      },
+      stt: pcm => fake.stt.answer(pcm),
+      ask: prompt => {
+        askCalls.push(prompt)
+        return fake.ask.answer(prompt)
+      },
+      call: async (connector, args) => {
+        callCalls.push({ connector, args })
+        return { ok: true, text: 'sent' }
+      },
+    },
+    mic: {
+      start: async () => void micLog.push('start'),
+      stop: async () => void micLog.push('stop'),
+    },
+    exitDialog: () => void exits.count++,
+    apps,
+    status: (text, error) => void statuses.push(error ? `ERROR ${text}` : text),
+    detail: () => {},
+    now: () => (clock += 1),
+    random: () => 0.5,
+    server: 'fake-server',
+    fakeHeard: opts.fakeHeard,
+    acceptSilence: true,
+    home: () => homeScreen(host),
+  }
+  nav.reset(host.home())
+
+  const topView = () => nav.top.view()
+  return {
+    ...fake,
+    host,
+    views,
+    statuses,
+    micLog,
+    exits,
+    generateCalls,
+    askCalls,
+    callCalls,
+    topIds: () => topView().page.containers.map(c => c.id),
+    topText: () => {
+      const c = topView().page.containers.find(c => c.type === 'text')
+      return c && c.type === 'text' ? c.text : ''
+    },
+    send: input => nav.top.on(input),
+    settle: () => new Promise<void>(r => setImmediate(r)),
+    done: () => nav.leaveAll(),
+  }
+}
+
+export const tap = (index?: number, container = 'list', name?: string): Input => (index === undefined ? { kind: 'tap' } : { kind: 'tap', list: { container, index, name } })

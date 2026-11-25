@@ -33,6 +33,8 @@ There is no owner per folder. Any person and any Claude may take any issue.
 | Folder | What lives there |
 |---|---|
 | `runtime/` | The glasses app: renders specs, handles gestures, voice capture, saved apps, the phone page |
+| `runtime/src/host/` | What screens share: the screen stack (`screen.ts`), drawing (`display.ts`), input (`input.ts`), saved apps (`apps.ts`), the `Host` they are given (`context.ts`), and the server and voice flows (`requests.ts`, `hear.ts`) |
+| `runtime/src/screens/` | One file per screen (home, My apps, examples, app, confirm, recording, question, notices). A new feature is a new screen here plus the one place that pushes it |
 | `server/` | Backend: spec generation with Claude, speech-to-text, `/ask`, connectors (Telegram, Notion) |
 | `shared/` | `spec.ts` (the contract), `limits.ts`, `validate.ts`, example specs |
 | `docs/` | `PLAN.md`: the product decisions and the build order |
@@ -70,6 +72,7 @@ npm install
 npm run dev:server     # http://localhost:8787 (stubs work without keys)
 npm run dev:runtime    # http://localhost:5173
 npm run sim            # G2 simulator window pointing at the runtime
+npm run host:check -w runtime  # drives the real app (home, lists, voice, saved apps) in the simulator; needs a GUI
 npm run check          # typecheck + tests, run before every PR
 npm run stt:local      # optional: local speech to text with whisper.cpp on port 8791
 npm run eval -w server # 20-request tally, writes server/eval/TALLY.md (needs a provider)

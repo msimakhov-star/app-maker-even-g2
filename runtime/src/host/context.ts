@@ -1,0 +1,35 @@
+// Everything a screen may use from the outside world, in one object. No screen imports the
+// bridge, phone.ts or api.ts: main.ts builds this and a test builds a fake.
+// Only types are imported from api.ts, so this file loads in Node.
+
+import type { ask, call, generate, GenerateOutcome, stt } from '../api.ts'
+import type { AppsStore } from './apps.ts'
+import type { Nav, Screen } from './screen.ts'
+
+export type { GenerateOutcome }
+
+export interface Host {
+  nav: Nav
+  api: { generate: typeof generate; stt: typeof stt; ask: typeof ask; call: typeof call }
+  mic: { start(): Promise<unknown>; stop(): Promise<unknown> }
+  /** The system exit dialog (root page double tap). */
+  exitDialog(): void
+  apps: AppsStore
+  /** A line for the phone (and the console). `error` marks it red. */
+  status(text: string, error?: boolean): void
+  detail(value: unknown): void
+  /** A clock in milliseconds for measuring elapsed time (the countdown, the recorder). Not a date. */
+  now(): number
+  random(): number
+  /** The server's address, only for the status line that names it. */
+  server: string
+  /** Dev hook: every voice prompt returns this text without the microphone. */
+  fakeHeard?: string
+  /** Dev hook: skip the "no speech" check. */
+  acceptSilence: boolean
+  /** A fresh home screen each time: its text shows how many apps are saved. */
+  home(): Screen
+}
+
+/** What a double tap does on almost every screen: back to home. */
+export const goHome = (host: Host): void => host.nav.reset(host.home())

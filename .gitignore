@@ -12,4 +12,6 @@ dist/
 runtime/sim-check-out/
 # local agent worktrees
 .claude/worktrees/
+# screenshots from npm run host:check
+runtime/host-check-out/
 server/data/

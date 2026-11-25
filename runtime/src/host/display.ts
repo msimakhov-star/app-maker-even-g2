@@ -1,0 +1,88 @@
+// Drawing to the glasses: turns a view into bridge calls, one at a time. It imports no page
+// code (phone.ts, the DOM), so a test can drive it with a fake bridge.
+
+import { CreateStartUpPageContainer, RebuildPageContainer, TextContainerUpgrade, type StartUpPageCreateResult } from '@evenrealities/even_hub_sdk'
+import type { Page, StateValue } from '@appmaker/shared'
+import { renderPage, textOnlyChanges, type RenderedPage } from '../render.ts'
+
+export interface View {
+  page: Page
+  state?: Record<string, StateValue>
+  hostMenu?: string[]
+}
+
+/** The three bridge calls drawing needs, so a test can fake them. */
+export interface DrawBridge {
+  createStartUpPageContainer(container: CreateStartUpPageContainer): Promise<StartUpPageCreateResult>
+  rebuildPageContainer(container: RebuildPageContainer): Promise<boolean>
+  textContainerUpgrade(container: TextContainerUpgrade): Promise<boolean>
+}
+
+/** `report` is told about draw problems (it is an error line, shown on the phone). */
+export function createDisplay(bridge: DrawBridge, report: (text: string) => void): { show(view: View): Promise<unknown> } {
+  let created = false
+  let drawing: Promise<unknown> = Promise.resolve()
+  /** The last thing sent to the glasses, to tell a text-only change from a real one. */
+  let last: { page: Page; rendered: RenderedPage } | null = null
+
+  /** Serialises writes to the glasses: the BLE queue cannot take overlapping rebuilds. */
+  function show({ page, state = {}, hostMenu = [] }: View) {
+    const r: RenderedPage = renderPage(page, state, hostMenu)
+    const payload = {
+      containerTotalNum: r.containerTotalNum,
+      textObject: r.textObject.length ? r.textObject : undefined,
+      listObject: r.listObject.length ? r.listObject : undefined,
+      menuObject: r.menuObject,
+    }
+    const work = async () => {
+      // Same page and only text changed (a countdown tick): update the text in place.
+      // A rebuild would redraw everything and reset a list's selection. Decided here, when
+      // the draw runs, so it is judged against what really reached the glasses before it.
+      const changes = last && last.page === page && created ? textOnlyChanges(last.rendered, r) : null
+      if (changes) {
+        let ok = true
+        for (const t of changes)
+          ok &&= await bridge.textContainerUpgrade(
+            new TextContainerUpgrade({
+              // No contentOffset / contentLength: the official minimal template replaces the
+              // whole text this way, and a partial replace could leave old characters behind
+              // when the new text is shorter (10:00 to 9:59).
+              containerID: t.containerID,
+              containerName: t.containerName,
+              content: t.content,
+            }),
+          )
+        if (ok) {
+          last = { page, rendered: r }
+          return
+        }
+        // The glasses refused the update: fall back to a full rebuild.
+      }
+      if (!created) {
+        const result = await bridge.createStartUpPageContainer(new CreateStartUpPageContainer(payload))
+        created = result === 0
+        // The host refuses a second startup page. That is what happens when only the WebView
+        // reloads (seen in the simulator: result 1 on every draw, and the glasses kept the old
+        // screen for good). The page from before the reload still exists, so rebuild it.
+        if (!created && (await bridge.rebuildPageContainer(new RebuildPageContainer(payload)))) created = true
+        if (!created) {
+          last = null
+          return report(`createStartUpPageContainer failed: ${result}, and the rebuild after it failed too`)
+        }
+      } else if (!(await bridge.rebuildPageContainer(new RebuildPageContainer(payload)))) {
+        last = null
+        return report('rebuildPageContainer failed: the glasses refused the page')
+      }
+      last = { page, rendered: r }
+    }
+    // A failed draw must not break the chain, or every later draw would be skipped. `last` is
+    // cleared so the next draw is a full rebuild instead of a text update on a page that is not there.
+    drawing = drawing.then(work).catch(e => {
+      last = null
+      report(`Drawing failed: ${(e as Error).message}`)
+    })
+    return drawing
+  }
+
+  return { show }
+}

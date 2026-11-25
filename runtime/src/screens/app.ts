@@ -1,0 +1,200 @@
+// The screen of a running app. It owns its session, whether it is saved (`savedId`), the host menu,
+// the action runner and the countdown timer. Other screens (a confirm, a recording, a notice) are
+// pushed ON TOP of this same object and popped again, so a "Keep this app" is never lost.
+
+import type { Action, StateValue } from '@appmaker/shared'
+import { CountdownClock, currentPage, runActions, selectItem, tickCountdown, type Io, type Session } from '../engine.ts'
+import { hear } from '../host/hear.ts'
+import { goHome, type Host } from '../host/context.ts'
+import type { Screen } from '../host/screen.ts'
+import { changeByVoice } from '../host/requests.ts'
+import { effectiveHostMenu } from '../render.ts'
+import { confirmScreen } from './confirm.ts'
+import { clip, noticeScreen } from './message.ts'
+
+export interface AppScreen extends Screen {
+  session: Session
+  /** Set once the app is in the saved list (also by "Keep this app" while it runs). */
+  savedId?: string
+  /** The app was replaced by a changed version: leaving it must not write its old state over the new one. */
+  retire(): void
+}
+
+const HOST_SAVED = ['Change by voice', 'Delete app']
+const HOST_UNSAVED = ['Keep this app', 'Change by voice']
+
+export function appScreen(host: Host, session: Session, savedId?: string): AppScreen {
+  let retired = false
+  let timer: ReturnType<typeof setInterval> | undefined
+  /** Counts running action sequences and countdown ticks, so the countdown never ticks in the middle of one. */
+  let busy = 0
+  /** Counts running action sequences only. A gesture or a menu pick while one is still waiting
+   * (on the server, a confirm, the microphone) is ignored, so the actions never run twice at once. */
+  let running = 0
+  // It measures real elapsed time instead of trusting the interval, because the WebView can delay timers.
+  const clock = new CountdownClock(() => host.now())
+
+  const hostMenu = () => (self.savedId ? HOST_SAVED : HOST_UNSAVED)
+
+  /** Keeps a state change of a saved app. Called after an action sequence, after a countdown's
+   * `then` and when the app is removed from the stack, never on every tick. */
+  function saveState() {
+    if (self.savedId && host.apps.find(self.savedId)) host.apps.saveState(self.savedId, self.session.state)
+  }
+
+  const io: Io = {
+    ask: prompt => host.api.ask(prompt),
+    call: (connector, args) => host.api.call(connector, args),
+    changed: () => host.nav.redraw(),
+    random: () => host.random(),
+    listen: async hint => {
+      if (!host.nav.isTop(self)) return ''
+      const heard = await hear(host, `${hint}\n\nTap when done`, { holdToTalk: false })
+      // The wearer left while the words were being worked out: nothing is added to a dead app.
+      if ('stale' in heard) return ''
+      // Back to this same app screen, whatever hear() left on top.
+      if (!host.nav.isTop(self)) host.nav.popTo(self)
+      if (heard.ok) {
+        // Speech to text ends a short phrase with a full stop ("Oat milk."), which looks wrong
+        // as a list item or a note, so sentence punctuation at the end is dropped.
+        return heard.text.replace(/[.!?]+$/, '')
+      }
+      // Inside an app the failure shows on the phone only; the engine skips the rest of the actions.
+      if ('error' in heard) host.status(`Listening failed: ${(heard.error as Error).message}`, true)
+      return ''
+    },
+    confirm: question =>
+      new Promise<boolean>(resolve => {
+        if (!host.nav.isTop(self)) return resolve(false)
+        host.nav.push(confirmScreen(host, question, resolve))
+      }),
+  }
+
+  async function runInApp(actions: Action[] | undefined, extra?: Record<string, StateValue>) {
+    busy++
+    running++
+    try {
+      await runActions(self.session, actions, io, extra)
+    } catch (e) {
+      host.status(`Action failed: ${(e as Error).message}`, true)
+    } finally {
+      busy--
+      running--
+    }
+    host.nav.redraw()
+    if (actions?.length) saveState()
+  }
+
+  function tick() {
+    const page = currentPage(self.session)
+    const key = page.countdown?.key
+    if (key === undefined || !(Number(self.session.state[key]) > 0)) {
+      clock.elapsed(null, false)
+      return
+    }
+    // While an action sequence runs the clock is not asked, so its baseline stays where it was.
+    if (busy > 0) return
+    const seconds = clock.elapsed(page, true)
+    if (seconds < 1) return
+    const reachedZero = seconds >= Number(self.session.state[key])
+    busy++
+    tickCountdown(self.session, seconds, io)
+      .then(changed => {
+        if (changed) host.nav.redraw()
+        // Only when the countdown ended (its `then` ran), not on every tick.
+        if (changed && reachedZero) saveState()
+      })
+      .catch(e => host.status(`Countdown failed: ${(e as Error).message}`, true))
+      .finally(() => busy--)
+  }
+
+  function askDelete() {
+    const id = self.savedId
+    if (!id) return
+    host.nav.push(
+      noticeScreen(
+        host,
+        `Delete "${clip(self.session.spec.name, 30)}"?\n\nTap: delete\nDouble tap: keep`,
+        () => {
+          host.apps.remove(id)
+          host.status(`Deleted "${self.session.spec.name}"`)
+          goHome(host)
+        },
+        () => host.nav.popTo(self),
+      ),
+    )
+  }
+
+  function keepThis() {
+    if (self.savedId) return
+    const saved = host.apps.keep(self.session.spec, self.session.state)
+    self.savedId = saved.id
+    self.session.spec = saved.spec
+    host.status(`Kept "${saved.spec.name}"`)
+    // The host menu changes to the saved variant on this redraw.
+    host.nav.redraw()
+  }
+
+  /** The host's own menu items, after the app's. A label no longer offered is ignored. */
+  function hostAction(label: string | undefined) {
+    switch (label) {
+      case 'Keep this app':
+        return keepThis()
+      case 'Change by voice':
+        return void changeByVoice(host, self)
+      case 'Delete app':
+        return askDelete()
+    }
+  }
+
+  const self: AppScreen = {
+    session,
+    savedId,
+    retire: () => void (retired = true),
+    view: () => ({ page: currentPage(self.session), state: self.session.state, hostMenu: hostMenu() }),
+    enter() {
+      if (timer) return
+      clock.elapsed(null, false) // a baseline from before it was covered would count that time
+      timer = setInterval(tick, 250)
+    },
+    leave(removed) {
+      if (timer) clearInterval(timer)
+      timer = undefined
+      clock.elapsed(null, false)
+      // Saved when removed from the stack (home, exit), not when only covered by a confirm or a notice.
+      if (removed && !retired) saveState()
+    },
+    on(input) {
+      switch (input.kind) {
+        case 'menu': {
+          if (running > 0) return
+          const page = currentPage(self.session)
+          const own = page.menu?.length ?? 0
+          if (input.id <= own) return void runInApp(page.menu?.[input.id - 1]?.do)
+          return hostAction(effectiveHostMenu(page, hostMenu())[input.id - own - 1])
+        }
+        case 'double':
+          return goHome(host) // leaving saves the state
+        case 'tap':
+        case 'swipe_up':
+        case 'swipe_down': {
+          if (running > 0) return
+          const page = currentPage(self.session)
+          const list = input.kind === 'tap' ? input.list : undefined
+          if (list) {
+            const c = page.containers.find(c => c.id === list.container && c.type === 'list')
+            if (c?.type === 'list' && c.onSelect) {
+              // Null for the "(empty)" placeholder line, which is not an item: the tap does nothing.
+              const sel = selectItem(self.session, list.container, list.index, list.name)
+              if (!sel) return
+              return void runInApp(sel.actions, sel.extra)
+            }
+          }
+          return void runInApp(page.on?.[input.kind])
+        }
+        // A long press belongs to the system's contextual menu here; audio and releases mean nothing.
+      }
+    },
+  }
+  return self
+}

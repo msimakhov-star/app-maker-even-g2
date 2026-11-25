@@ -77,3 +77,19 @@ export class Recording {
     return out
   }
 }
+
+/** How a recording ended: the wearer let go, tapped, cancelled, or the recorder stopped it. */
+export type EndReason = 'release' | 'tap' | 'cancel' | StopReason
+
+/** Why a recording is not usable. */
+export type Miss = 'silent' | 'short' | 'cancelled'
+
+/** Whether a finished recording is worth sending to speech to text, and if not, why not.
+ * `acceptSilence` is a dev switch that skips the "nobody spoke" check. */
+export function verdict(rec: Pick<Recording, 'bytes' | 'seconds' | 'heardSpeech'>, why: EndReason, acceptSilence: boolean): Miss | null {
+  if (why === 'cancel') return 'cancelled'
+  if (rec.bytes().length === 0) return 'silent'
+  if (rec.seconds() < MIN_SECONDS) return 'short'
+  if (!rec.heardSpeech && !acceptSilence) return 'silent'
+  return null
+}

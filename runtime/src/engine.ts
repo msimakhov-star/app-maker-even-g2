@@ -1,7 +1,8 @@
 // Runs a generated app: holds its state and current page, and executes actions.
 // Pure apart from the injected Io, so it is tested without glasses or server.
 
-import { fill, isTicked, LIMITS, TICKED, tickText, type Action, type AppSpec, type StateValue } from '@appmaker/shared'
+import { fill, isTicked, LIMITS, TICKED, tickText, type Action, type AppSpec, type Page, type StateValue } from '@appmaker/shared'
+import { isPlaceholder } from './render.ts'
 
 export interface Session {
   spec: AppSpec
@@ -24,6 +25,60 @@ export interface Io {
 
 /** Longest text we store from the server, so a page stays inside the display limits. */
 const MAX_REMOTE_TEXT = 200
+
+/** The page the session is on. */
+export const currentPage = (s: Session): Page => s.spec.pages[s.page]!
+
+/** What a tap on a row of a list container runs: its onSelect actions and the {index, item}
+ * variables they see. Null when the container is not a list, has no onSelect, or shows its
+ * "(empty)" placeholder line (which is not an item). `drawnName` is the row text the glasses
+ * reported; a list bound to state ignores it, because it shows ticks the stored text lacks. */
+export function selectItem(
+  s: Session,
+  containerName: string,
+  index: number,
+  drawnName?: string,
+): { actions: Action[]; extra: { index: number; item: string } } | null {
+  const c = currentPage(s).containers.find(c => c.id === containerName && c.type === 'list')
+  if (c?.type !== 'list' || !c.onSelect) return null
+  if (isPlaceholder(c, s.state)) return null
+  const stored = c.itemsFrom === undefined ? undefined : s.state[c.itemsFrom]
+  const item = Array.isArray(stored) ? tickText(stored[index] ?? '') : (drawnName ?? c.items?.[index] ?? '')
+  return { actions: c.onSelect, extra: { index, item } }
+}
+
+/** Real elapsed time for a page's countdown. The WebView can delay timers, so the host calls
+ * this on a timer and gets the whole seconds that really passed; the remainder carries over. */
+export class CountdownClock {
+  private tracked: Page | null = null
+  private lastTick = 0
+  private carryMs = 0
+
+  constructor(private readonly now: () => number = () => performance.now()) {}
+
+  /** `page` is the page being counted down; `running` is false when nothing is counting (not in
+   * an app, or no countdown above 0). Not running, or a different page than last time, restarts
+   * the baseline and returns 0. */
+  elapsed(page: Page | null, running: boolean): number {
+    if (!running || !page) {
+      this.tracked = null
+      return 0
+    }
+    const now = this.now()
+    if (this.tracked !== page) {
+      this.tracked = page
+      this.lastTick = now
+      this.carryMs = 0
+      return 0
+    }
+    const elapsedMs = now - this.lastTick + this.carryMs
+    const seconds = Math.floor(elapsedMs / 1000)
+    if (seconds < 1) return 0
+    this.lastTick = now
+    this.carryMs = elapsedMs - seconds * 1000
+    return seconds
+  }
+}
 
 export function newSession(spec: AppSpec): Session {
   return { spec, page: spec.start, state: structuredClone(spec.state) }
