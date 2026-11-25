@@ -1,0 +1,139 @@
+{
+  "version": 2,
+  "name": "Intervals",
+  "about": "Work 20 s, rest 10 s, round after round",
+  "state": {
+    "left": 0,
+    "round": 0
+  },
+  "start": "ready",
+  "pages": {
+    "ready": {
+      "containers": [
+        {
+          "id": "title",
+          "type": "text",
+          "text": "INTERVALS"
+        },
+        {
+          "id": "hint",
+          "type": "text",
+          "text": "Tap: start",
+          "input": true
+        }
+      ],
+      "on": {
+        "tap": [
+          {
+            "do": "set",
+            "key": "left",
+            "to": 20
+          },
+          {
+            "do": "go",
+            "page": "work"
+          }
+        ]
+      }
+    },
+    "work": {
+      "containers": [
+        {
+          "id": "title",
+          "type": "text",
+          "text": "WORK"
+        },
+        {
+          "id": "time",
+          "type": "text",
+          "text": "{left:mmss}",
+          "input": true
+        },
+        {
+          "id": "hint",
+          "type": "text",
+          "text": "Rounds done: {round}   Swipe down: stop"
+        }
+      ],
+      "on": {
+        "swipe_down": [
+          {
+            "do": "set",
+            "key": "left",
+            "to": 0
+          },
+          {
+            "do": "go",
+            "page": "ready"
+          }
+        ]
+      },
+      "countdown": {
+        "key": "left",
+        "then": [
+          {
+            "do": "set",
+            "key": "left",
+            "to": 10
+          },
+          {
+            "do": "go",
+            "page": "rest"
+          }
+        ]
+      }
+    },
+    "rest": {
+      "containers": [
+        {
+          "id": "title",
+          "type": "text",
+          "text": "REST"
+        },
+        {
+          "id": "time",
+          "type": "text",
+          "text": "{left:mmss}",
+          "input": true
+        },
+        {
+          "id": "hint",
+          "type": "text",
+          "text": "Swipe down: stop"
+        }
+      ],
+      "on": {
+        "swipe_down": [
+          {
+            "do": "set",
+            "key": "left",
+            "to": 0
+          },
+          {
+            "do": "go",
+            "page": "ready"
+          }
+        ]
+      },
+      "countdown": {
+        "key": "left",
+        "then": [
+          {
+            "do": "add",
+            "key": "round",
+            "by": 1
+          },
+          {
+            "do": "set",
+            "key": "left",
+            "to": 20
+          },
+          {
+            "do": "go",
+            "page": "work"
+          }
+        ]
+      }
+    }
+  }
+}

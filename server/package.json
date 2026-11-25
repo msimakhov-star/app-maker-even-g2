@@ -8,7 +8,8 @@
     "start": "tsx src/index.ts",
     "typecheck": "tsc --noEmit -p .",
     "test": "tsx --test test/*.test.ts",
-    "eval": "tsx eval/run.ts"
+    "eval": "tsx eval/run.ts",
+    "eval:edits": "tsx eval/edits.ts"
   },
   "dependencies": {
     "@appmaker/shared": "0.1.0",

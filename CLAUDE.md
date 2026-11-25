@@ -75,7 +75,8 @@ npm run sim            # G2 simulator window pointing at the runtime
 npm run host:check -w runtime  # drives the real app (home, lists, voice, saved apps) in the simulator; needs a GUI
 npm run check          # typecheck + tests, run before every PR
 npm run stt:local      # optional: local speech to text with whisper.cpp on port 8791
-npm run eval -w server # 20-request tally, writes server/eval/TALLY.md (needs a provider)
+npm run eval -w server # 20-request tally, writes server/eval/TALLY.md (needs a provider); add `-- --runs N` to repeat each request N times
+npm run eval:edits -w server # 8 "change this app" cases, writes server/eval/EDITS.md (needs a provider)
 ```
 
 Speech to text without a key: `npm run stt:local` starts whisper.cpp's server (`brew install whisper-cpp`, model path in `WHISPER_MODEL`, default `~/whisper-models/ggml-small.bin`). Then set `STT_API_KEY=local` and `STT_BASE_URL=http://127.0.0.1:8791/v1` in `server/.env`. The audio then never leaves the computer. Checked 25 Nov: a 2.7 second request came back in 0.4 seconds. The model matters for short phrases: `ggml-small` heard a spoken "oat milk" as "milk", and `ggml-large-v3-turbo` heard it right, in about 1.5 seconds against 0.5. Silence and noise come back as annotations such as `[BLANK_AUDIO]`, or as "Thank you." on the large model: `cleanTranscript` in `server/src/stt.ts` removes the annotations, and the glasses' loudness check is what stops silent audio from being sent at all.

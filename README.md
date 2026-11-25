@@ -18,7 +18,7 @@ Built for the Heads Up: Even Realities Hackathon (DoraHacks, TVM Ventures and Da
                          push, tick, untick_all, remove (lists), listen (voice), pick (random)
 ```
 
-- **Data, not code.** The LLM writes a small JSON spec (`shared/src/spec.ts`), and the runtime on the glasses interprets it. Generated apps can't run arbitrary code, and they can't break the display: `shared/src/validate.ts` checks every spec against the G2 limits before it reaches the glasses.
+- **Data, not code.** The LLM writes a small JSON spec (`shared/src/spec.ts`), and the runtime on the glasses interprets it. Generated apps can't run arbitrary code, and they can't break the display: `shared/src/validate.ts` checks every spec against the G2 limits before it reaches the glasses. A second check (`server/src/lint.ts`) catches apps whose labels promise something the app cannot do, such as "Tap: start" where a tap does nothing, and sends them back to the model once.
 - **One tap to act, one tap to confirm.** Anything that writes (a Telegram message, a Notion row) shows a yes/no on the glasses first.
 - **One server.** The glasses app talks only to our backend, which holds every API key. Nothing secret ships in the app.
 - **Notion** for the hackathon means one workspace through an integration token set on the server (`NOTION_TOKEN`, `NOTION_PAGE_ID`), appending a line to one page. Per-user connect is the next step and is not built.

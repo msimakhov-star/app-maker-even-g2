@@ -118,3 +118,142 @@ test('keyword stub maps the six home requests to their examples', async () => {
     assert.equal(r.kind === 'spec' && r.spec.name, name, request)
   }
 })
+
+// ---- lint in the repair round ---------------------------------------------------
+
+/** Valid, but the screen promises a tap that does nothing. */
+const lying = { version: 2, name: 'Liar', state: {}, start: 'main', pages: { main: { containers: [{ id: 'a', type: 'text', text: 'Tap: start' }] } } }
+
+test('lint findings trigger exactly one repair call that carries the finding', async () => {
+  const llm = fake({ kind: 'spec', spec: lying, missing: [] }, { kind: 'spec', spec: good, missing: [] })
+  const r = await generateApp({ request: 'x' }, llm)
+  assert.equal(llm.calls.length, 2)
+  assert.equal(r.kind, 'spec')
+  assert.equal(r.attempts, 2)
+  assert.match(llm.calls[1]!.user, /valid, but these things on screen are not true/)
+  assert.match(llm.calls[1]!.user, /Page "main" tells the wearer to tap/)
+  assert.equal(r.lint?.first.length, 1)
+  assert.deepEqual(r.lint?.left, [])
+})
+
+test('a clean first answer makes one call and carries no lint field', async () => {
+  const llm = fake({ kind: 'spec', spec: good, missing: [] })
+  const r = await generateApp({ request: 'x' }, llm)
+  assert.equal(llm.calls.length, 1)
+  assert.equal(r.lint, undefined)
+})
+
+test('a second answer that still has findings is accepted and reports lint.left', async () => {
+  const llm = fake({ kind: 'spec', spec: lying, missing: [] }, { kind: 'spec', spec: lying, missing: [] }, 'never reached')
+  const r = await generateApp({ request: 'x' }, llm)
+  assert.equal(r.kind, 'spec')
+  assert.equal(r.attempts, 2)
+  assert.equal(llm.calls.length, 2)
+  assert.equal(r.lint?.left.length, 1)
+})
+
+test('an invalid repair falls back to the valid first answer', async () => {
+  const r = await generateApp({ request: 'x' }, fake({ kind: 'spec', spec: lying, missing: [] }, { kind: 'spec', spec: bad }))
+  assert.equal(r.kind, 'spec')
+  assert.equal(r.attempts, 2)
+  assert.equal(r.lint?.left.length, 1)
+})
+
+test('lint looks at closest on a refusal and prefixes the path', async () => {
+  const llm = fake({ kind: 'cannot', reason: 'No camera.', closest: lying, missing: ['camera'] }, { kind: 'cannot', reason: 'No camera.', closest: good, missing: ['camera'] })
+  const r = await generateApp({ request: 'photo' }, llm)
+  assert.equal(llm.calls.length, 2)
+  assert.match(llm.calls[1]!.user, /closest\.pages\.main/)
+  assert.equal(r.kind, 'cannot')
+})
+
+// ---- input hardening ------------------------------------------------------------
+
+test('invalid current is an error with no model call', async () => {
+  const llm = fake({ kind: 'spec', spec: good, missing: [] })
+  const r = await generateApp({ request: 'x', current: { version: 1 } }, llm)
+  assert.equal(r.kind, 'error')
+  assert.equal(llm.calls.length, 0)
+  assert.ok(r.kind === 'error' && r.errors[0] === 'current: not a valid app spec' && r.errors.length > 1 && r.errors.length <= 4)
+})
+
+test('valid current reaches the prompt', async () => {
+  const llm = fake({ kind: 'spec', spec: good, missing: [] })
+  await generateApp({ request: 'make it count by 5', current: good }, llm)
+  assert.match(llm.calls[0]!.user, /"name":"Push-ups"/)
+})
+
+test('request too long is an error with no model call; the request is trimmed', async () => {
+  const llm = fake({ kind: 'spec', spec: good, missing: [] })
+  const long = await generateApp({ request: 'a'.repeat(501) }, llm)
+  assert.deepEqual(long, { kind: 'error', errors: ['request: at most 500 characters'], attempts: 0 })
+  assert.equal(llm.calls.length, 0)
+  await generateApp({ request: `  ${'a'.repeat(500)}  ` }, llm)
+  assert.match(llm.calls[0]!.user, /Request: a{500}\n/)
+})
+
+test('a bad answer is an error with no model call', async () => {
+  const llm = fake({ kind: 'spec', spec: good, missing: [] })
+  for (const answer of ['', '   ', 'a'.repeat(65), 5 as unknown as string]) {
+    const r = await generateApp({ request: 'x', answer }, llm)
+    assert.equal(r.kind, 'error')
+  }
+  assert.equal(llm.calls.length, 0)
+})
+
+// ---- instant examples -----------------------------------------------------------
+
+test('an example request makes zero model calls', async () => {
+  const llm = fake({ kind: 'spec', spec: good, missing: [] })
+  const r = await generateApp({ request: '  flip a COIN! ' }, llm)
+  assert.equal(llm.calls.length, 0)
+  assert.ok(r.kind === 'spec' && r.spec.name === 'Coin flip' && r.attempts === 0 && r.missing.length === 0)
+})
+
+test('all six example requests resolve to their example', async () => {
+  const llm = fake()
+  const names = ['Count my push-ups', 'Shopping list by voice', '30 second rest timer', 'Flip a coin', "Tell my group I'm late", 'Carbonara step by step']
+  for (const request of names) assert.equal((await generateApp({ request }, llm)).kind, 'spec', request)
+  assert.equal(llm.calls.length, 0)
+})
+
+test('a near miss goes to the model, and so do edits and answers', async () => {
+  const ok = { kind: 'spec', spec: good, missing: [] }
+  const llm = fake(ok, ok, ok)
+  await generateApp({ request: 'count my pushups' }, llm)
+  assert.equal(llm.calls.length, 1)
+  await generateApp({ request: 'Flip a coin', current: good }, llm)
+  assert.equal(llm.calls.length, 2)
+  await generateApp({ request: 'Flip a coin', answer: 'heads' }, llm)
+  assert.equal(llm.calls.length, 3)
+})
+
+test('{ examples: false } sends an example request to the model', async () => {
+  const llm = fake({ kind: 'spec', spec: good, missing: [] })
+  await generateApp({ request: 'Flip a coin' }, llm, { examples: false })
+  assert.equal(llm.calls.length, 1)
+})
+
+test('a bare spec without the envelope is taken as the app, with no repair round', async () => {
+  let calls = 0
+  const llm: Llm = { name: 'fake', text: async () => (calls++, JSON.stringify(good)) }
+  const r = await generateApp({ request: 'count my pushups' }, llm)
+  assert.equal(r.kind, 'spec')
+  assert.equal(r.attempts, 1)
+  assert.equal(calls, 1)
+})
+
+test('a refusal whose closest app still lies after the repair keeps the refusal and drops the closest', async () => {
+  const llm = fake({ kind: 'cannot', reason: 'No camera.', closest: lying, missing: [] }, { kind: 'cannot', reason: 'No camera.', closest: lying, missing: [] })
+  const r = await generateApp({ request: 'read my receipt' }, llm)
+  assert.equal(llm.calls.length, 2)
+  assert.equal(r.kind, 'cannot')
+  assert.equal(r.kind === 'cannot' && r.reason, 'No camera.')
+  assert.equal(r.kind === 'cannot' && r.closest, undefined)
+})
+
+test('a refusal whose closest app is fixed by the repair keeps it', async () => {
+  const llm = fake({ kind: 'cannot', reason: 'No camera.', closest: lying, missing: [] }, { kind: 'cannot', reason: 'No camera.', closest: good, missing: [] })
+  const r = await generateApp({ request: 'read my receipt' }, llm)
+  assert.equal(r.kind === 'cannot' && r.closest?.name, 'Push-ups')
+})

@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { EXAMPLES, LIMITS, validateSpec, type AppSpec } from '@appmaker/shared'
 import { pickLlm, type Llm } from './llm.ts'
+import { lintSpec } from './lint.ts'
 
 export type GenerateReply =
   | { kind: 'spec'; spec: AppSpec; missing: string[] }
@@ -13,7 +14,12 @@ export type GenerateReply =
   | { kind: 'error'; errors: string[] }
 
 export type GenerateInput = { request: string; current?: unknown; answer?: string }
-export type GenerateResult = GenerateReply & { attempts: number }
+/** lint.first: what the first valid answer got wrong on screen. lint.left: what the final answer still gets wrong. */
+export type GenerateResult = GenerateReply & { attempts: number; lint?: { first: string[]; left: string[] } }
+export type GenerateOptions = { examples?: boolean }
+
+const REQUEST_CHARS = 500
+const ANSWER_CHARS = 64
 
 const QUESTION_CHARS = 120
 const OPTION_CHARS = 64
@@ -49,14 +55,18 @@ WHAT THE GLASSES CANNOT DO
 - Real-time games or anything that needs fast animation.
 - Read other apps' notifications.
 - Fetch live web data (bus times, scores, weather, prices).
+- Turn spoken words into a number. listen stores words as text, so it cannot add up prices or amounts the wearer says.
 - Anything the spec has no action for. If no action in the spec can do it, you cannot build it. Never fake a capability.
 
 HOW TO BUILD
-- Step-by-step content (a recipe, a routine, a list of exercises) is one page per step: swipe up goes to the next page, swipe down to the previous. Never try to step through items by setting one state key.
+- Step-by-step content (a recipe, a routine, a list of exercises) is one page per step: swipe up goes to the next page, swipe down to the previous.
+- Short items the wearer reads at a glance (phrases, swaps, ideas, a packing list) are ONE page with a list container, each item under 64 characters, not one page per item. Fewer pages also means the app is ready sooner. Never try to step through items by setting one state key.
 - You may write the content yourself (recipe steps, phrases, a packing list) and do sums yourself. Put the finished text in the spec.
 - A list the wearer adds to or ticks off is a list state key plus a list container with itemsFrom (and ticks: true for tick boxes, with tick in onSelect). Add by voice with listen, then push.
 - A timer is a number state key of seconds plus a page countdown, shown with {key:mmss}. It runs only while the app is open on that page.
+- A timer with phases (work then rest, breathe in then hold then out) is one page per phase: each countdown's then sets the next time and goes to the next page, exactly as in the intervals example.
 - Anything random is pick.
+- The menu opens with a gesture the screen does not show (tap, then hold). So a page with a menu says so in a line that is always on screen (the title or a hint line, never only a list's empty text): "Menu: tap, then hold". Keep what the wearer does every time on tap or a swipe, and use the menu for the rest.
 - Every label on screen must be true. Never show "Tap: start" if a tap cannot start anything, and never show a time that does not count down.
 
 HOW TO ANSWER
@@ -77,6 +87,9 @@ export function buildUserPrompt({ request, current, answer }: GenerateInput): st
   if (current !== undefined) {
     parts.push(`Change this existing app.\nCurrent spec:\n${JSON.stringify(current)}\n\nRequested change: ${request}`)
   } else parts.push(`Request: ${request}`)
+  // A request phrased as a question ("What can I use instead of buttermilk?") was answered in prose
+  // in 2 of 3 runs, which cost a whole repair round. The answer belongs inside the app.
+  parts.push('Treat this as a request for an app, even when it is phrased as a question. If it names no task at all ("a tracker", "something for the kids", "help me with my day"), ask your one question. Reply with one JSON object only (spec, question or cannot), never with a plain-text answer.')
   if (answer) parts.push(`The user already answered your clarifying question with: ${answer}\nDo not ask another question.`)
   return parts.join('\n\n')
 }
@@ -117,6 +130,11 @@ type Envelope =
 /** Checks the envelope by hand. Errors are written so the model can be shown them. */
 export function parseEnvelope(raw: unknown, hasAnswer: boolean): { ok: true; env: Envelope } | { ok: false; errors: string[] } {
   if (!isObj(raw)) return { ok: false, errors: ['answer: must be a JSON object'] }
+  // The examples in the prompt are bare specs, and now and then the model copies that shape and
+  // leaves the envelope out (1 answer in 6 in a measured run). It is still the app that was asked
+  // for, so it is taken as one. Rejecting it would cost a whole repair round for nothing.
+  if (raw.kind === undefined && isObj(raw.pages) && isObj(raw.state))
+    return { ok: true, env: { kind: 'spec', spec: raw, missing: [] } }
   if (raw.kind === 'spec') {
     if (!isObj(raw.spec)) return { ok: false, errors: ['spec: must be an object'] }
     return { ok: true, env: { kind: 'spec', spec: raw.spec, missing: tags(raw.missing) } }
@@ -142,7 +160,15 @@ export function parseEnvelope(raw: unknown, hasAnswer: boolean): { ok: true; env
 
 // ---- the flow -------------------------------------------------------------------
 
-type Checked = { ok: true; reply: GenerateReply } | { ok: false; errors: string[] }
+type Checked = { ok: true; reply: GenerateReply; lint: string[] } | { ok: false; errors: string[] }
+
+/** Findings as lines for the model. A refusal's closest app is linted too: the person may build it. */
+function lintLines(reply: GenerateReply): string[] {
+  const spec = reply.kind === 'spec' ? reply.spec : reply.kind === 'cannot' ? reply.closest : undefined
+  if (!spec) return []
+  const prefix = reply.kind === 'cannot' ? 'closest.' : ''
+  return lintSpec(spec).map(f => `${prefix}${f.path}: ${f.message}`)
+}
 
 function check(text: string, hasAnswer: boolean): Checked {
   let raw: unknown
@@ -154,34 +180,100 @@ function check(text: string, hasAnswer: boolean): Checked {
   const parsed = parseEnvelope(raw, hasAnswer)
   if (!parsed.ok) return parsed
   const { env } = parsed
-  if (env.kind === 'question') return { ok: true, reply: env }
-  if (env.kind === 'spec') {
+  let reply: GenerateReply
+  if (env.kind === 'question') reply = env
+  else if (env.kind === 'spec') {
     const v = validateSpec(env.spec)
-    return v.ok ? { ok: true, reply: { kind: 'spec', spec: v.spec, missing: env.missing } } : { ok: false, errors: v.errors }
+    if (!v.ok) return { ok: false, errors: v.errors }
+    reply = { kind: 'spec', spec: v.spec, missing: env.missing }
+  } else {
+    // An invalid closest is dropped, not repaired: the refusal itself is still true.
+    const closest = env.closest === undefined ? undefined : validateSpec(env.closest)
+    reply = { kind: 'cannot', reason: env.reason, missing: env.missing, ...(closest?.ok ? { closest: closest.spec } : {}) }
   }
-  // An invalid closest is dropped, not repaired: the refusal itself is still true.
-  const closest = env.closest === undefined ? undefined : validateSpec(env.closest)
-  return {
-    ok: true,
-    reply: { kind: 'cannot', reason: env.reason, missing: env.missing, ...(closest?.ok ? { closest: closest.spec } : {}) },
-  }
+  return { ok: true, reply, lint: lintLines(reply) }
 }
 
-export async function generateApp(input: GenerateInput, llm: Llm | null = pickLlm()): Promise<GenerateResult> {
-  if (!llm) return { ...(await stub(input.request)), attempts: 1 }
+/** A refusal is true without its closest app, so a closest that still has on-screen lies after the
+ * repair round is dropped rather than shown. Found by the spoken test: two closest apps said "Tap"
+ * or "menu" with nothing behind it. A spec reply is kept: there it is the app or nothing. */
+function dropLyingClosest(c: Extract<Checked, { ok: true }>): GenerateReply {
+  return c.reply.kind === 'cannot' && c.lint.length ? { kind: 'cannot', reason: c.reply.reason, missing: c.reply.missing } : c.reply
+}
+
+const withLint = (first: string[], left: string[]) => (first.length || left.length ? { lint: { first, left } } : {})
+
+/** Turns input problems into an error before any model call. Returns the validated `current`. */
+function hardenInput(input: GenerateInput): { ok: true; request: string; current?: AppSpec } | { ok: false; errors: string[] } {
+  const request = typeof input.request === 'string' ? input.request.trim() : ''
+  if (request.length > REQUEST_CHARS) return { ok: false, errors: [`request: at most ${REQUEST_CHARS} characters`] }
+  if (input.answer !== undefined && (typeof input.answer !== 'string' || !input.answer.trim() || input.answer.length > ANSWER_CHARS))
+    return { ok: false, errors: [`answer: a non-empty string of at most ${ANSWER_CHARS} characters`] }
+  if (input.current === undefined) return { ok: true, request }
+  const v = validateSpec(input.current)
+  if (!v.ok) return { ok: false, errors: ['current: not a valid app spec', ...v.errors.slice(0, 3)] }
+  return { ok: true, request, current: v.spec }
+}
+
+// ---- the six example requests ---------------------------------------------------
+
+const EXAMPLE_REQUESTS: Record<string, string> = {
+  'Count my push-ups': 'push-ups',
+  'Shopping list by voice': 'shopping-list',
+  '30 second rest timer': 'rest-timer',
+  'Flip a coin': 'coin-flip',
+  "Tell my group I'm late": 'running-late',
+  'Carbonara step by step': 'carbonara',
+}
+
+const normalise = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+const EXAMPLE_BY_REQUEST = new Map(Object.entries(EXAMPLE_REQUESTS).map(([r, name]) => [normalise(r), name]))
+
+/** Exact match only: "count my pushups" is a different request and goes to the model. */
+function exampleFor(request: string): AppSpec | undefined {
+  const name = EXAMPLE_BY_REQUEST.get(normalise(request))
+  const v = name ? validateSpec(EXAMPLES[name]) : undefined
+  return v?.ok ? v.spec : undefined
+}
+
+export async function generateApp(input: GenerateInput, llm: Llm | null = pickLlm(), opts: GenerateOptions = {}): Promise<GenerateResult> {
+  const h = hardenInput(input)
+  if (!h.ok) return { kind: 'error', errors: h.errors, attempts: 0 }
+  const { request, current } = h
+
+  if (opts.examples !== false && current === undefined && input.answer === undefined) {
+    const spec = exampleFor(request)
+    if (spec) return { kind: 'spec', spec, missing: [], attempts: 0 }
+  }
+  if (!llm) return { ...(await stub(request)), attempts: 1 }
 
   const system = buildSystemPrompt()
-  const user = buildUserPrompt(input)
+  const user = buildUserPrompt({ request, current, answer: input.answer })
   const hasAnswer = Boolean(input.answer)
 
   const first = await llm.text({ system, user })
   const a = check(first, hasAnswer)
-  if (a.ok) return { ...a.reply, attempts: 1 }
+  if (a.ok && !a.lint.length) return { ...a.reply, attempts: 1 }
 
-  const repairUser = `${user}\n\nYour previous answer was:\n${first}\n\nIt was rejected for these reasons:\n${a.errors.map(e => `- ${e}`).join('\n')}\n\nAnswer again with ONE corrected JSON object and nothing else.`
-  const second = await llm.text({ system, user: repairUser })
+  const problem = a.ok
+    ? `The spec is valid, but these things on screen are not true:\n${a.lint.map(e => `- ${e}`).join('\n')}`
+    : `It was rejected for these reasons:\n${a.errors.map(e => `- ${e}`).join('\n')}`
+  const repairUser = `${user}\n\nYour previous answer was:\n${first}\n\n${problem}\n\nAnswer again with ONE corrected JSON object and nothing else.`
+  const firstLint = a.ok ? a.lint : []
+
+  let second: string
+  try {
+    second = await llm.text({ system, user: repairUser })
+  } catch (e) {
+    // The first answer was fine apart from lint: a failed extra call must not cost the person their app.
+    if (a.ok) return { ...dropLyingClosest(a), attempts: 2, ...withLint(firstLint, firstLint) }
+    throw e
+  }
   const b = check(second, hasAnswer)
-  return b.ok ? { ...b.reply, attempts: 2 } : { kind: 'error', errors: b.errors, attempts: 2 }
+  if (b.ok) return { ...dropLyingClosest(b), attempts: 2, ...withLint(firstLint, b.lint) }
+  // Lint can only ever cost one more round, never the app itself.
+  if (a.ok) return { ...dropLyingClosest(a), attempts: 2, ...withLint(firstLint, firstLint) }
+  return { kind: 'error', errors: b.errors, attempts: 2 }
 }
 
 // ---- stub (no model configured) -------------------------------------------------

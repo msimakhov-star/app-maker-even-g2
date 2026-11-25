@@ -1,0 +1,714 @@
+{
+  "provider": "claude-cli:claude-haiku-5-5",
+  "model": "claude-haiku-5-5",
+  "date": "2026-11-25",
+  "results": [
+    {
+      "name": "rename shopping list",
+      "example": "shopping-list",
+      "change": "Change the title to groceries",
+      "kind": "spec",
+      "pass": true,
+      "reason": null,
+      "attempts": 1,
+      "seconds": 5.637285875000001,
+      "lintFirst": [],
+      "lintLeft": [],
+      "spec": {
+        "version": 2,
+        "name": "Shopping list",
+        "about": "Add items by voice, tap an item to tick it off",
+        "state": {
+          "items": [],
+          "heard": ""
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "GROCERIES: {items.left} left   Menu: tap, then hold",
+                "x": 0,
+                "y": 0,
+                "w": 576,
+                "h": 40
+              },
+              {
+                "id": "list",
+                "type": "list",
+                "itemsFrom": "items",
+                "ticks": true,
+                "empty": "Nothing yet. Pick \"Add by voice\" in the menu",
+                "input": true,
+                "x": 0,
+                "y": 40,
+                "w": 576,
+                "h": 248,
+                "onSelect": [
+                  {
+                    "do": "tick",
+                    "key": "items"
+                  }
+                ]
+              }
+            ],
+            "menu": [
+              {
+                "label": "Add by voice",
+                "do": [
+                  {
+                    "do": "listen",
+                    "into": "heard",
+                    "hint": "Say an item"
+                  },
+                  {
+                    "do": "push",
+                    "key": "items",
+                    "value": "{heard}"
+                  }
+                ]
+              },
+              {
+                "label": "Clear ticked",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "ticked"
+                  }
+                ]
+              },
+              {
+                "label": "Clear all",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "all"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "rest 45 seconds",
+      "example": "rest-timer",
+      "change": "Make the rest 45 seconds",
+      "kind": "spec",
+      "pass": true,
+      "reason": null,
+      "attempts": 1,
+      "seconds": 5.259801125000001,
+      "lintFirst": [],
+      "lintLeft": [],
+      "spec": {
+        "version": 2,
+        "name": "Rest timer",
+        "about": "Tap for a 45 second rest, counts your sets",
+        "state": {
+          "left": 0,
+          "sets": 0
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "REST"
+              },
+              {
+                "id": "time",
+                "type": "text",
+                "text": "{left:mmss}",
+                "input": true
+              },
+              {
+                "id": "sets",
+                "type": "text",
+                "text": "Sets done: {sets}"
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: start 45 s   Swipe down: stop"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 45
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 0
+                }
+              ]
+            },
+            "countdown": {
+              "key": "left",
+              "then": [
+                {
+                  "do": "add",
+                  "key": "sets",
+                  "by": 1
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "coin to dice",
+      "example": "coin-flip",
+      "change": "Make it a six sided dice",
+      "kind": "spec",
+      "pass": true,
+      "reason": null,
+      "attempts": 1,
+      "seconds": 5.349507083000001,
+      "lintFirst": [],
+      "lintLeft": [],
+      "spec": {
+        "version": 2,
+        "name": "Dice",
+        "about": "Tap to roll a six sided dice",
+        "state": {
+          "result": "Tap to roll"
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "DICE D6"
+              },
+              {
+                "id": "result",
+                "type": "text",
+                "text": "{result}",
+                "input": true
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "pick",
+                  "from": [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6"
+                  ],
+                  "into": "result"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "count down from 20",
+      "example": "push-ups",
+      "change": "Count down from 20 instead",
+      "kind": "spec",
+      "pass": true,
+      "reason": null,
+      "attempts": 1,
+      "seconds": 8.546371749999999,
+      "lintFirst": [],
+      "lintLeft": [],
+      "spec": {
+        "version": 2,
+        "name": "Push-ups",
+        "about": "Tap to count down from 20 push-ups, save the set to Notion",
+        "state": {
+          "count": 20,
+          "status": ""
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "PUSH-UPS"
+              },
+              {
+                "id": "count",
+                "type": "text",
+                "text": "{count}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap -1   Swipe down: reset to 20\n{status}"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "add",
+                  "key": "count",
+                  "by": -1
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "set",
+                  "key": "count",
+                  "to": 20
+                }
+              ]
+            },
+            "menu": [
+              {
+                "label": "Save to Notion",
+                "do": [
+                  {
+                    "do": "call",
+                    "connector": "notion.append",
+                    "args": {
+                      "text": "Push-ups: {count} left of 20"
+                    },
+                    "into": "status",
+                    "confirm": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "late by 10 minutes",
+      "example": "running-late",
+      "change": "Say 10 minutes instead of 5",
+      "kind": "spec",
+      "pass": true,
+      "reason": null,
+      "attempts": 1,
+      "seconds": 5.312768625,
+      "lintFirst": [],
+      "lintLeft": [],
+      "spec": {
+        "version": 2,
+        "name": "Running late",
+        "about": "One tap tells the group chat you are 10 minutes late",
+        "state": {
+          "status": "Tap: tell the group I'm late"
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "msg",
+                "type": "text",
+                "text": "{status}",
+                "input": true
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "call",
+                  "connector": "telegram.send",
+                  "args": {
+                    "text": "Running 10 minutes late, sorry!"
+                  },
+                  "into": "status",
+                  "confirm": true
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "carbonara extra step",
+      "example": "carbonara",
+      "change": "Add a last step: serve with black pepper",
+      "kind": "spec",
+      "pass": true,
+      "reason": null,
+      "attempts": 1,
+      "seconds": 11.883349874999997,
+      "lintFirst": [],
+      "lintLeft": [],
+      "spec": {
+        "version": 2,
+        "name": "Carbonara",
+        "about": "Cook carbonara, one step per page",
+        "state": {},
+        "start": "s1",
+        "pages": {
+          "s1": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "CARBONARA 1/7"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Boil water and salt it well. Cook 200 g spaghetti until al dente.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "s2"
+                }
+              ]
+            }
+          },
+          "s2": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "CARBONARA 2/7"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Fry 100 g diced guanciale or pancetta in a cold pan until crisp. Turn the heat off.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "s3"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s1"
+                }
+              ]
+            }
+          },
+          "s3": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "CARBONARA 3/7"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Whisk 2 eggs, 2 yolks and 50 g grated pecorino with lots of black pepper.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "s4"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s2"
+                }
+              ]
+            }
+          },
+          "s4": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "CARBONARA 4/7"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Save a cup of pasta water. Drain the pasta and add it to the pan, off the heat.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "s5"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s3"
+                }
+              ]
+            }
+          },
+          "s5": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "CARBONARA 5/7"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Pour in the egg mix and toss fast. Add splashes of pasta water until creamy.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "s6"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s4"
+                }
+              ]
+            }
+          },
+          "s6": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "CARBONARA 6/7"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Serve now with more pecorino and pepper. Never put the eggs back on the heat.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "s7"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s5"
+                }
+              ]
+            }
+          },
+          "s7": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "CARBONARA 7/7"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Finish with a generous crack of black pepper on each plate and serve at once.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s6"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "menu sends the list",
+      "example": "shopping-list",
+      "change": "Add a menu item that sends the list to my group chat",
+      "kind": "spec",
+      "pass": true,
+      "reason": null,
+      "attempts": 1,
+      "seconds": 7.657446666000004,
+      "lintFirst": [],
+      "lintLeft": [],
+      "spec": {
+        "version": 2,
+        "name": "Shopping list",
+        "about": "Add items by voice, tap an item to tick it off, send the list to the group chat",
+        "state": {
+          "items": [],
+          "heard": ""
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "SHOPPING: {items.left} left   Menu: tap, then hold",
+                "x": 0,
+                "y": 0,
+                "w": 576,
+                "h": 40
+              },
+              {
+                "id": "list",
+                "type": "list",
+                "itemsFrom": "items",
+                "ticks": true,
+                "empty": "Nothing yet. Pick \"Add by voice\" in the menu",
+                "input": true,
+                "x": 0,
+                "y": 40,
+                "w": 576,
+                "h": 248,
+                "onSelect": [
+                  {
+                    "do": "tick",
+                    "key": "items"
+                  }
+                ]
+              }
+            ],
+            "menu": [
+              {
+                "label": "Add by voice",
+                "do": [
+                  {
+                    "do": "listen",
+                    "into": "heard",
+                    "hint": "Say an item"
+                  },
+                  {
+                    "do": "push",
+                    "key": "items",
+                    "value": "{heard}"
+                  }
+                ]
+              },
+              {
+                "label": "Clear ticked",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "ticked"
+                  }
+                ]
+              },
+              {
+                "label": "Clear all",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "all"
+                  }
+                ]
+              },
+              {
+                "label": "Send to group",
+                "do": [
+                  {
+                    "do": "call",
+                    "connector": "telegram.send",
+                    "args": {
+                      "text": "Shopping list: {items}"
+                    },
+                    "confirm": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "camera counting",
+      "example": "push-ups",
+      "change": "Count them automatically with the camera",
+      "kind": "cannot",
+      "pass": true,
+      "reason": null,
+      "attempts": 1,
+      "seconds": 18.981157207999996,
+      "lintFirst": [],
+      "lintLeft": []
+    }
+  ]
+}

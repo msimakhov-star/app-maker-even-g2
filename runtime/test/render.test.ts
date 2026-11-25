@@ -20,13 +20,13 @@ test('a bound list shows the state, with tick boxes', () => {
   const r = renderPage(shopping(), { items: ['milk', `${TICKED}eggs`], heard: '' })
   assert.deepEqual(r.listObject[0]!.itemContainer!.itemName, [`${UNTICKED}milk`, `${TICKED}eggs`])
   assert.equal(r.listObject[0]!.itemContainer!.itemCount, 2)
-  assert.equal(r.textObject[0]!.content, 'SHOPPING: 1 left')
+  assert.equal(r.textObject[0]!.content, 'SHOPPING: 1 left   Menu: tap, then hold')
 })
 
 test('an empty bound list shows its placeholder line, and asks to ignore selecting it', () => {
   const page = shopping()
   const r = renderPage(page, { items: [], heard: '' })
-  assert.deepEqual(r.listObject[0]!.itemContainer!.itemName, ['Nothing yet. Tap Add in the menu'])
+  assert.deepEqual(r.listObject[0]!.itemContainer!.itemName, ['Nothing yet. Pick "Add by voice" in the menu'])
   assert.equal(isPlaceholder(listOf(page), { items: [] }), true)
   assert.equal(isPlaceholder(listOf(page), { items: ['a'] }), false)
 })
