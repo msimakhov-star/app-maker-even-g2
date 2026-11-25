@@ -26,7 +26,7 @@ Built for the Heads Up: Even Realities Hackathon (DoraHacks, TVM Ventures and Da
 
 - **It accepts any request, and it is honest about the ones it cannot build.** When a request needs something the glasses do not have (running while the app is closed, a camera, a real-time game), the app says why in one line and offers the closest thing it can build.
 - **It never runs generated code.** That is a limit we chose: it is why a generated app cannot crash the glasses or act without a confirm tap.
-- **Your voice leaves our server only for transcription.** The audio goes to the speech-to-text host (Groq by default) and we do not store it.
+- **It listens only when you ask it to.** Audio is recorded only while the wearer holds a long press or after a listen action starts. It goes to the speech-to-text host (Groq by default, or whisper.cpp on your own computer) and we do not store it.
 - **How it differs from OcuClaw**, the agent app already in the Even Hub store that can also build apps by asking: OcuClaw needs you to run your own AI agent server. This app needs no agent, no server and no setup, and is made for people who do not code.
 
 Example spec, the push-up counter (`shared/examples/push-ups.json`):
@@ -60,10 +60,12 @@ npm run sim            # opens the G2 simulator
 ```
 
 In the simulator:
-- Pick an app from the list with a click.
+- On home, click once for the example apps, then pick one with a click.
 - Click to tap, scroll for swipes.
 - Open the menu with a tap, then a long press.
 - Double-click to go back, or to exit from home.
+- Try voice on the home page: hold the mouse button on the glasses for a long press, speak (the simulator uses the computer's microphone), then release.
+- Speech to text needs no key if you run it locally: `brew install whisper-cpp`, put a model at `~/whisper-models/ggml-small.bin` (or set `WHISPER_MODEL`), run `npm run stt:local`, and set `STT_API_KEY=local` and `STT_BASE_URL=http://127.0.0.1:8791/v1` in `server/.env`. The audio then never leaves your computer.
 
 `npm run check` runs the type checks and all tests.
 `npm run sim:check -w runtime` runs every example on the simulator (opens a window, uses ports 5180 and 9899) and fails on a blank screen or a console error.

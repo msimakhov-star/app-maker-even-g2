@@ -70,8 +70,11 @@ npm run dev:server     # http://localhost:8787 (stubs work without keys)
 npm run dev:runtime    # http://localhost:5173
 npm run sim            # G2 simulator window pointing at the runtime
 npm run check          # typecheck + tests, run before every PR
+npm run stt:local      # optional: local speech to text with whisper.cpp on port 8791
 npm run eval -w server # 20-request tally, writes server/eval/TALLY.md (needs a provider)
 ```
+
+Speech to text without a key: `npm run stt:local` starts whisper.cpp's server (`brew install whisper-cpp`, model path in `WHISPER_MODEL`, default `~/whisper-models/ggml-small.bin`). Then set `STT_API_KEY=local` and `STT_BASE_URL=http://127.0.0.1:8791/v1` in `server/.env`. The audio then never leaves the computer. Checked 25 Nov: a 2.7 second request came back in 0.4 seconds.
 
 `/generate` providers: `ANTHROPIC_API_KEY` in `server/.env` (model `GENERATE_MODEL`, default `claude-haiku-5-5`); no key and `LLM_PROVIDER=claude-cli` uses the local Claude Code CLI (development only); neither keeps the keyword stub.
 
@@ -95,6 +98,11 @@ From the Even Hub docs (display and contextual-menu pages, checked 25 Nov 2026):
 Gestures seen in the simulator:
 - Tap arrives with no eventType (CLICK is 0 and gets dropped).
 - Swipe down is SCROLL_BOTTOM_EVENT (2), swipe up is SCROLL_TOP_EVENT (1).
+- On the home page a long press records (LONG_PRESS_EVENT starts the mic, LONG_PRESS_RELEASE_EVENT sends it: hold to talk, release to send). Inside a generated app a long press belongs to the system's contextual menu and the host ignores it.
+- Home is a text page, not a list, on purpose: a long press on a list can also fire a click on the selected row (seen in the simulator, in both orders), which opened an app instead of listening. The host ignores a list click that arrives within 400 ms after a long press is released.
+- The microphone takes a moment to open. The "Listening..." cue is drawn when the first audio arrives, so words are not lost.
+- Voice can be tested without speaking: `say -a "BlackHole 2ch" "..."` plays speech into a virtual audio device, and `evenhub-simulator <url> --aid coreaudio:BlackHole2ch_UID` listens to it (needs the BlackHole audio driver).
+- Dev hooks for automated checks: `VITE_FAKE_HEARD="text"` makes every voice prompt return that text without touching the microphone; `VITE_VOICE_ACCEPT_SILENCE=1` skips the "no speech heard" check so room noise goes through the whole pipeline to `/stt`.
 - Menu picks arrive as `menuItemClickEvent.itemID`, wrapped in FOREGROUND_ENTER (4) and FOREGROUND_EXIT (5) events.
 - The page inside the simulator reports itself as hidden. When the simulator window is covered by other windows, page timers slow down and then stop until the next input, so a countdown appears frozen. Keep the window visible when you check a countdown. With the window visible the countdown kept real time over 30 seconds (checked 25 Nov).
 - A list rebuild puts the selection back on the first row: the SDK has no field to keep the selected row. Not checked on real glasses.

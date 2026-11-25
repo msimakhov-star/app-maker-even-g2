@@ -3,7 +3,8 @@
 
 import { validateSpec, type AppSpec } from '@appmaker/shared'
 
-export const SERVER = (import.meta.env.VITE_SERVER_URL as string | undefined) ?? 'http://localhost:8787'
+// `env` is undefined when this file runs under node:test instead of Vite.
+export const SERVER = (import.meta.env?.VITE_SERVER_URL as string | undefined) ?? 'http://localhost:8787'
 
 async function post<T>(path: string, body: unknown): Promise<T> {
   const res = await fetch(`${SERVER}${path}`, {
@@ -43,6 +44,26 @@ export async function generate(request: string, current?: AppSpec, answer?: stri
     return { kind: 'cannot', reason: r.cannot, ...(closest?.ok ? { closest: closest.spec } : {}) }
   }
   throw new Error('server sent an unknown reply')
+}
+
+/** Sends raw PCM (16 kHz, signed 16-bit little-endian, mono) to the server and returns the words. */
+export async function stt(pcm: Uint8Array): Promise<string> {
+  const res = await fetch(`${SERVER}/stt`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream' },
+    body: pcm as BodyInit,
+  })
+  let json: { text?: unknown; error?: unknown } = {}
+  try {
+    json = (await res.json()) as typeof json
+  } catch {
+    // A non-JSON body (a proxy error page, say) still gets the generic message below.
+  }
+  if (!res.ok) {
+    const message = typeof json.error === 'string' && json.error ? json.error : `Speech to text failed (${res.status})`
+    throw Object.assign(new Error(message), { status: res.status })
+  }
+  return typeof json.text === 'string' ? json.text.trim() : ''
 }
 
 export const ask = async (prompt: string) => (await post<{ text: string }>('/ask', { prompt })).text
