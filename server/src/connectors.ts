@@ -3,20 +3,24 @@
 // Each real connector reads its token from server/.env, never from the request.
 
 import { CONNECTORS, type ConnectorName } from '@appmaker/shared'
+import { telegram } from './telegram.ts'
 
 export type ConnectorResult = { ok: boolean; text: string }
 
-const connectors: Partial<Record<ConnectorName, (args: Record<string, string>) => Promise<ConnectorResult>>> = {
+type Run = (args: Record<string, string>, deviceId?: string) => Promise<ConnectorResult>
+
+const connectors: Partial<Record<ConnectorName, Run>> = {
+  'telegram.send': (args, deviceId) => telegram.send(args, deviceId),
+  'telegram.read': (args, deviceId) => telegram.read(args, deviceId),
   // 'notion.append': async ({ text }) => { ... },
-  // 'telegram.send': async ({ text }) => { ... },
 }
 
-export async function runConnector(name: string, args: Record<string, string>): Promise<ConnectorResult> {
+export async function runConnector(name: string, args: Record<string, string>, deviceId?: string): Promise<ConnectorResult> {
   if (!CONNECTORS.includes(name as ConnectorName)) return { ok: false, text: `Unknown connector ${name}` }
   const run = connectors[name as ConnectorName]
   if (!run) {
     console.log(`[stub] ${name}`, args)
     return { ok: false, text: `${name} not connected yet` }
   }
-  return run(args)
+  return run(args, deviceId)
 }

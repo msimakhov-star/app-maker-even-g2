@@ -48,6 +48,8 @@ Example spec, the push-up counter (`shared/examples/push-ups.json`):
 }
 ```
 
+- **Telegram** works through our own bot: pair once with a short code. A bot can only read chats it was added to, and chat text never reaches the AI.
+
 ## Run it
 
 Needs Node 20+. No glasses needed: the Even Hub simulator is a dev dependency.

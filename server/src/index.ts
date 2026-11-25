@@ -9,13 +9,16 @@
 //                                                     | 422 { errors }
 //        current = edit this app. answer = the user's pick for an earlier question.
 //   POST /ask      { prompt }                      -> { text }
-//   POST /call     { connector, args }             -> { ok, text }
+//   POST /call     { connector, args, deviceId? }  -> { ok, text }
+//   POST /telegram/pair { deviceId }               -> { code, botUsername } | 400/503 { error }
+//   GET  /telegram/status?deviceId=                -> { paired }
 //   POST /stt      raw PCM s16le 16 kHz mono body  -> { text }
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { generateApp } from './generate.ts'
 import { askAi } from './ask.ts'
 import { runConnector } from './connectors.ts'
+import { telegram } from './telegram.ts'
 import { MAX_PCM_BYTES, transcribePcm } from './stt.ts'
 
 try {
@@ -26,7 +29,7 @@ try {
 
 const PORT = Number(process.env.PORT ?? 8787)
 
-type Handler = (body: unknown) => Promise<{ status?: number; json: unknown }>
+type Handler = (body: unknown, url: URL) => Promise<{ status?: number; json: unknown }>
 
 const routes: Record<string, Handler> = {
   'GET /health': async () => ({ json: { ok: true } }),
@@ -50,9 +53,20 @@ const routes: Record<string, Handler> = {
     return r.ok ? { json: { text: r.text } } : { status: r.status, json: { error: r.error } }
   },
   'POST /call': async body => {
-    const { connector, args } = (body ?? {}) as { connector?: unknown; args?: unknown }
+    const { connector, args, deviceId } = (body ?? {}) as { connector?: unknown; args?: unknown; deviceId?: unknown }
     if (typeof connector !== 'string') return { status: 400, json: { ok: false, text: 'connector: required string' } }
-    return { json: await runConnector(connector, (args ?? {}) as Record<string, string>) }
+    return { json: await runConnector(connector, (args ?? {}) as Record<string, string>, typeof deviceId === 'string' ? deviceId : undefined) }
+  },
+  'POST /telegram/pair': async body => {
+    const { deviceId } = (body ?? {}) as { deviceId?: unknown }
+    if (typeof deviceId !== 'string' || !deviceId.trim()) return { status: 400, json: { error: 'deviceId: required string' } }
+    const r = await telegram.pair(deviceId)
+    return r.ok ? { json: { code: r.code, botUsername: r.botUsername } } : { status: 503, json: { error: r.error } }
+  },
+  'GET /telegram/status': async (_b, url) => {
+    const deviceId = url.searchParams.get('deviceId')
+    if (!deviceId) return { status: 400, json: { error: 'deviceId: required' } }
+    return { json: telegram.status(deviceId) }
   },
 }
 
@@ -86,13 +100,14 @@ async function readRaw(req: IncomingMessage): Promise<Buffer> {
 const server = createServer(async (req, res) => {
   cors(res)
   if (req.method === 'OPTIONS') return res.writeHead(204).end()
-  const path = new URL(req.url ?? '/', 'http://localhost').pathname
+  const url = new URL(req.url ?? '/', 'http://localhost')
+  const path = url.pathname
   const handler = routes[`${req.method} ${path}`]
   const send = (status: number, json: unknown) =>
     res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(json))
   if (!handler) return send(404, { error: `no route ${req.method} ${path}` })
   try {
-    const { status = 200, json } = await handler(req.method === 'POST' ? (path === '/stt' ? await readRaw(req) : await readJson(req)) : undefined)
+    const { status = 200, json } = await handler(req.method === 'POST' ? (path === '/stt' ? await readRaw(req) : await readJson(req)) : undefined, url)
     send(status, json)
   } catch (e) {
     console.error(e)
