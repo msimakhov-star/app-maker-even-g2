@@ -10,12 +10,13 @@
 //        current = edit this app. answer = the user's pick for an earlier question.
 //   POST /ask      { prompt }                      -> { text }
 //   POST /call     { connector, args }             -> { ok, text }
-//   POST /stt      raw PCM s16le 16 kHz mono body  -> { text }   (not built yet)
+//   POST /stt      raw PCM s16le 16 kHz mono body  -> { text }
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { generateApp } from './generate.ts'
 import { askAi } from './ask.ts'
 import { runConnector } from './connectors.ts'
+import { MAX_PCM_BYTES, transcribePcm } from './stt.ts'
 
 try {
   process.loadEnvFile(new URL('../.env', import.meta.url))
@@ -44,6 +45,10 @@ const routes: Record<string, Handler> = {
     if (typeof prompt !== 'string' || !prompt.trim()) return { status: 400, json: { error: 'prompt: required string' } }
     return { json: { text: await askAi(prompt) } }
   },
+  'POST /stt': async body => {
+    const r = await transcribePcm(body)
+    return r.ok ? { json: { text: r.text } } : { status: r.status, json: { error: r.error } }
+  },
   'POST /call': async body => {
     const { connector, args } = (body ?? {}) as { connector?: unknown; args?: unknown }
     if (typeof connector !== 'string') return { status: 400, json: { ok: false, text: 'connector: required string' } }
@@ -66,6 +71,18 @@ async function readJson(req: IncomingMessage): Promise<unknown> {
   return raw ? JSON.parse(raw) : undefined
 }
 
+/** Raw body for /stt. Stops reading past the limit so a huge upload cannot fill memory. */
+async function readRaw(req: IncomingMessage): Promise<Buffer> {
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const chunk of req) {
+    chunks.push(chunk as Buffer)
+    size += (chunk as Buffer).length
+    if (size > MAX_PCM_BYTES) break
+  }
+  return Buffer.concat(chunks)
+}
+
 const server = createServer(async (req, res) => {
   cors(res)
   if (req.method === 'OPTIONS') return res.writeHead(204).end()
@@ -75,7 +92,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(json))
   if (!handler) return send(404, { error: `no route ${req.method} ${path}` })
   try {
-    const { status = 200, json } = await handler(req.method === 'POST' ? await readJson(req) : undefined)
+    const { status = 200, json } = await handler(req.method === 'POST' ? (path === '/stt' ? await readRaw(req) : await readJson(req)) : undefined)
     send(status, json)
   } catch (e) {
     console.error(e)
