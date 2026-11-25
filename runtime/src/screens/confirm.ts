@@ -7,6 +7,7 @@ import { messagePage } from './message.ts'
 
 export function confirmScreen(host: Host, question: string, answer: (yes: boolean) => void): Screen {
   const self: Screen = {
+    kind: 'confirm',
     view: () => ({ page: messagePage(`${question}\n\nTap: yes    Swipe: cancel`) }),
     on(input) {
       if (input.kind !== 'tap' && input.kind !== 'double' && input.kind !== 'swipe_up' && input.kind !== 'swipe_down') return

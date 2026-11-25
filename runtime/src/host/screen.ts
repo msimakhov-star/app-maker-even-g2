@@ -5,6 +5,8 @@ import type { View } from './display.ts'
 import type { Input } from './input.ts'
 
 export interface Screen {
+  /** What kind of screen this is ('home', 'app', 'busy', ...), for code that has to know what is showing. */
+  readonly kind?: string
   view(): View
   on(input: Input): void
   /** Became the top of the stack (shown for the first time, or uncovered). */
@@ -69,6 +71,12 @@ export class Nav {
     old?.leave?.(true)
     s.enter?.()
     this.redraw()
+  }
+
+  /** The screen in the stack that `is` accepts, searched from the top. */
+  find<T extends Screen>(is: (s: Screen) => s is T): T | undefined {
+    for (let i = this.stack.length - 1; i >= 0; i--) if (is(this.stack[i]!)) return this.stack[i] as T
+    return undefined
   }
 
   isTop(s: Screen): boolean {

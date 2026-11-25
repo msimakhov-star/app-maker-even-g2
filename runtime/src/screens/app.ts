@@ -148,6 +148,7 @@ export function appScreen(host: Host, session: Session, savedId?: string): AppSc
   }
 
   const self: AppScreen = {
+    kind: 'app',
     session,
     savedId,
     retire: () => void (retired = true),

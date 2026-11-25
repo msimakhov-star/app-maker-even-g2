@@ -37,6 +37,8 @@ export interface Fake {
   generateCalls: Array<{ request: string; current?: AppSpec; answer?: string }>
   askCalls: string[]
   callCalls: Array<{ connector: string; args: Record<string, string> }>
+  /** What the host told the phone page's reply box, in order ('clear' is clearReply). */
+  replies: Array<{ kind: string; text: string; options?: string[] }>
   /** What generate() answers; a test can replace it. */
   generate: { answer: (request: string) => Promise<GenerateOutcome> }
   stt: { answer: (pcm: Uint8Array) => Promise<string> }
@@ -60,6 +62,7 @@ export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[] } = {}): 
   const generateCalls: Fake['generateCalls'] = []
   const askCalls: string[] = []
   const callCalls: Fake['callCalls'] = []
+  const replies: Fake['replies'] = []
   const data: Record<string, string> = {}
   const kv: KeyValue = { get: async k => data[k] ?? '', set: async (k, v) => void (data[k] = v) }
   let clock = 0
@@ -98,6 +101,8 @@ export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[] } = {}): 
     apps,
     status: (text, error) => void statuses.push(error ? `ERROR ${text}` : text),
     detail: () => {},
+    reply: (kind, text, options) => void replies.push({ kind, text, options }),
+    clearReply: () => void replies.push({ kind: 'clear', text: '' }),
     now: () => (clock += 1),
     random: () => 0.5,
     server: 'fake-server',
@@ -118,6 +123,7 @@ export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[] } = {}): 
     generateCalls,
     askCalls,
     callCalls,
+    replies,
     topIds: () => topView().page.containers.map(c => c.id),
     topText: () => {
       const c = topView().page.containers.find(c => c.type === 'text')

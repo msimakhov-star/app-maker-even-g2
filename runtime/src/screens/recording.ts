@@ -33,6 +33,7 @@ export function recordingScreen(host: Host, prompt: string, holdToTalk: boolean)
   let started: Promise<unknown> = Promise.resolve()
 
   const self: RecordingScreen = {
+    kind: 'recording',
     rec,
     ended,
     get started() {

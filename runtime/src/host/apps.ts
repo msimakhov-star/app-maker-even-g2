@@ -2,6 +2,7 @@
 // functions in store.ts; this class only owns the list and the one chain of writes.
 
 import type { AppSpec, StateValue } from '@appmaker/shared'
+import { renameApp } from '../rename.ts'
 import { addApp, byRecent, loadApps, removeApp, replaceSpec, saveApps, touch, uniqueName, type KeyValue, type SavedApp } from '../store.ts'
 
 type State = Record<string, StateValue>
@@ -60,6 +61,15 @@ export class AppsStore {
     if (!app) return undefined
     this.saveState(id, app.state)
     return app
+  }
+
+  /** Renames an app (trimmed, cut to the name limit, unique among the others). Null when the name is empty or the app is gone. */
+  rename(id: string, name: string): SavedApp | null {
+    const next = renameApp(this.apps, id, name)
+    if (!next) return null
+    this.apps = next
+    this.persist()
+    return this.find(id) ?? null
   }
 
   remove(id: string): void {

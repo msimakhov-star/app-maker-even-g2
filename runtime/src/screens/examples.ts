@@ -23,6 +23,7 @@ const page: Page = {
 
 export function examplesScreen(host: Host): Screen {
   return {
+    kind: 'examples',
     view: () => ({ page }),
     on(input) {
       if (input.kind === 'double') return goHome(host)

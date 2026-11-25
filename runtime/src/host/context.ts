@@ -1,5 +1,5 @@
 // Everything a screen may use from the outside world, in one object. No screen imports the
-// bridge, phone.ts or api.ts: main.ts builds this and a test builds a fake.
+// bridge, the phone page module or the server client: main.ts builds this and a test builds a fake.
 // Only types are imported from api.ts, so this file loads in Node.
 
 import type { ask, call, generate, GenerateOutcome, stt } from '../api.ts'
@@ -18,6 +18,9 @@ export interface Host {
   /** A line for the phone (and the console). `error` marks it red. */
   status(text: string, error?: boolean): void
   detail(value: unknown): void
+  /** The phone page's reply box. A no-op where there is no phone page (tests). */
+  reply(kind: 'ok' | 'cannot' | 'question' | 'error', text: string, options?: string[]): void
+  clearReply(): void
   /** A clock in milliseconds for measuring elapsed time (the countdown, the recorder). Not a date. */
   now(): number
   random(): number

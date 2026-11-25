@@ -49,11 +49,13 @@ export function applyChange(host: Host, from: AppScreen, spec: AppSpec): AppScre
     const state = migrateState(old.state, spec)
     const saved = host.apps.keep(spec, state)
     host.status(`Changed and kept "${saved.spec.name}"`)
+    host.reply('ok', `Changed. The glasses show "${saved.spec.name}".`)
     host.detail(saved.spec)
     return appScreen(host, { spec: saved.spec, page, state }, saved.id)
   }
   const replaced = host.apps.replace(existing, spec, old.state)
   host.status(`Changed "${replaced.spec.name}"`)
+  host.reply('ok', `Changed. The glasses show "${replaced.spec.name}".`)
   host.detail(replaced.spec)
   return appScreen(host, { spec: replaced.spec, page, state: replaced.state }, replaced.id)
 }
@@ -74,6 +76,7 @@ export function handleOutcome(host: Host, request: string, r: GenerateOutcome, a
       host.status(`Cannot ${change ? 'change' : 'build'} that: ${r.reason}`, true)
       if (change) {
         // The closest app is for a new app; a change that cannot be done leaves the app as it is.
+        host.reply('cannot', `Can't change that: ${r.reason}`)
         return place(host, change, noticeScreen(host, `Can't change that:\n${reason}\n\nTap: back to your app`, back, back))
       }
       host.detail(r.closest ?? r.reason)
@@ -95,6 +98,7 @@ export function handleOutcome(host: Host, request: string, r: GenerateOutcome, a
         return place(host, change, noticeScreen(host, 'Could not make the app.\nThe server asked again.\n\nTap: back'))
       }
       host.status(`Question: ${r.question}`)
+      host.reply('question', r.question, r.options)
       host.detail({ question: r.question, options: r.options })
       return place(host, change, questionScreen(host, request, r.question, r.options, { change, unsaved }))
   }
@@ -108,6 +112,7 @@ export interface RequestOptions {
 }
 
 export async function openRequest(host: Host, request: string, { answer, change, unsaved = false }: RequestOptions = {}): Promise<void> {
+  host.clearReply()
   // The wait is the one moment the wearer reads anything, so it teaches the gesture nothing
   // else on screen explains: the menu, where "Change by voice" and "Delete app" live.
   const tip = change ? '' : '\n\nTip: in any app, tap then hold\nfor its menu, to change or delete it.'
@@ -132,6 +137,7 @@ export async function openRequest(host: Host, request: string, { answer, change,
     const serverMessage = (details as { error?: unknown } | undefined)?.error
     const why = clip(typeof serverMessage === 'string' ? serverMessage : (e as Error).message, 100)
     if (change) {
+      host.reply('error', `Could not change the app: ${why}`)
       const back = () => host.nav.popTo(change)
       place(host, change, noticeScreen(host, `Could not change the app.\n${why}\n\nTap: back to your app`, back, back))
     } else {

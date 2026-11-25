@@ -31,6 +31,7 @@ export function mineScreen(host: Host): Screen {
   const list = host.apps.recent()
   const page = myAppsPage(list)
   return {
+    kind: 'mine',
     view: () => ({ page }),
     on(input) {
       if (input.kind === 'double') return goHome(host)

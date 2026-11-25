@@ -9,8 +9,9 @@ import { AppsStore } from './host/apps.ts'
 import type { Host } from './host/context.ts'
 import { createDisplay } from './host/display.ts'
 import { InputReader } from './host/input.ts'
+import { phoneLink } from './host/phone-link.ts'
 import { Nav } from './host/screen.ts'
-import { setDetail, setStatus } from './phone.ts'
+import { attachPhone, clearReply, publish, setDetail, setReply, setStatus } from './phone.ts'
 import { homeScreen } from './screens/home.ts'
 import type { KeyValue } from './store.ts'
 
@@ -50,7 +51,11 @@ const kv: KeyValue = {
 const apps = await AppsStore.load(kv, setStatus)
 const display = createDisplay(bridge, text => setStatus(text, true))
 let drawn: Promise<unknown> = Promise.resolve()
-const nav = new Nav(view => void (drawn = display.show(view)))
+// The phone page is told what the glasses show after every draw.
+const nav = new Nav(view => {
+  drawn = display.show(view)
+  link.sync()
+})
 
 const host: Host = {
   nav,
@@ -60,6 +65,8 @@ const host: Host = {
   apps,
   status: setStatus,
   detail: setDetail,
+  reply: setReply,
+  clearReply,
   now: () => performance.now(),
   random: Math.random,
   server: SERVER,
@@ -67,6 +74,9 @@ const host: Host = {
   acceptSilence: !!import.meta.env.VITE_VOICE_ACCEPT_SILENCE,
   home: () => homeScreen(host),
 }
+
+const link = phoneLink(host, { publish })
+attachPhone(link.handlers)
 
 const reader = new InputReader()
 const unsubscribe = bridge.onEvenHubEvent((event: EvenHubEvent) => {

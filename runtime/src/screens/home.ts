@@ -27,6 +27,7 @@ const homePage = (saved: number): Page => ({
 
 export function homeScreen(host: Host): Screen {
   return {
+    kind: 'home',
     view: () => ({ page: homePage(host.apps.list().length) }),
     on(input) {
       switch (input.kind) {

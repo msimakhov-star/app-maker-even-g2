@@ -11,6 +11,7 @@ export const messagePage = (text: string): Page => ({ containers: [{ id: 'msg', 
 /** Something is being worked out. Only a double tap does anything: it gives up and goes home. */
 export function busyScreen(host: Host, text: string): Screen {
   return {
+    kind: 'busy',
     view: () => ({ page: messagePage(text) }),
     on(input) {
       if (input.kind === 'double') goHome(host)
@@ -21,6 +22,7 @@ export function busyScreen(host: Host, text: string): Screen {
 /** A message. Tap runs `onTap` (else home), double tap runs `onBack` (else home). */
 export function noticeScreen(host: Host, text: string, onTap?: () => void, onBack?: () => void): Screen {
   return {
+    kind: 'notice',
     view: () => ({ page: messagePage(text) }),
     on(input) {
       if (input.kind === 'double') return onBack ? onBack() : goHome(host)

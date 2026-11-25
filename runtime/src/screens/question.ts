@@ -14,6 +14,11 @@ const questionPage = (question: string, options: string[]): Page => ({
   ],
 })
 
+export interface QuestionScreen extends Screen {
+  /** Answers the question with one of its options (the list tap does this, and so does the phone page). */
+  answer(option: string): Promise<void>
+}
+
 /** `change` is set when the question came while changing an app: the answer call passes the app
  * again, and a double tap goes back to that same app. */
 export function questionScreen(
@@ -22,15 +27,17 @@ export function questionScreen(
   question: string,
   options: string[],
   extra: { change?: AppScreen; unsaved?: boolean },
-): Screen {
+): QuestionScreen {
   const page = questionPage(question, options)
-  return {
+  const self: QuestionScreen = {
+    kind: 'question',
     view: () => ({ page }),
+    answer: option => openRequest(host, request, { answer: option, change: extra.change, unsaved: extra.unsaved }),
     on(input) {
       if (input.kind === 'double') return extra.change ? host.nav.popTo(extra.change) : goHome(host)
       if (input.kind !== 'tap') return
-      const answer = options[input.list?.index ?? 0] ?? options[0]!
-      void openRequest(host, request, { answer, change: extra.change, unsaved: extra.unsaved })
+      void self.answer(options[input.list?.index ?? 0] ?? options[0]!)
     },
   }
+  return self
 }

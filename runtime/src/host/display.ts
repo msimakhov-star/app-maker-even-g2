@@ -1,5 +1,5 @@
 // Drawing to the glasses: turns a view into bridge calls, one at a time. It imports no page
-// code (phone.ts, the DOM), so a test can drive it with a fake bridge.
+// code (the phone page, the DOM), so a test can drive it with a fake bridge.
 
 import { CreateStartUpPageContainer, RebuildPageContainer, TextContainerUpgrade, type StartUpPageCreateResult } from '@evenrealities/even_hub_sdk'
 import type { Page, StateValue } from '@appmaker/shared'
