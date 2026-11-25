@@ -49,6 +49,7 @@ A change to either goes in a PR labelled `contract`. Update the validator, its t
 
 - Small PRs, one issue each. The title says what changed, and the body says `Closes #<n>` plus how you tested it.
 - Before opening: `npm run check` (typecheck plus all tests) must pass.
+- GitHub runs the same check on every pull request and on `main` (`.github/workflows/check.yml`). Never merge while it is red. A red `main` is fixed before anything else.
 - Never push to `main` directly. Never force-push to someone else's branch.
 - Never commit keys. They go in `server/.env` (gitignored), and `.env.example` lists the names.
 
@@ -60,7 +61,7 @@ A change to either goes in a PR labelled `contract`. Update the validator, its t
 - Check three things: does it break a contract, does it break a device limit (below), does `npm run check` pass?
 - The author merges after an approval: `gh pr merge <n> --squash --delete-branch`.
 - **A `contract` PR always waits for the other side's approval.**
-- Any other PR: if nobody has reviewed it 2 hours after it was opened and `npm run check` passes, the author may merge it and say so in a comment. The deadline is too close to block on reviews.
+- Any other PR: if nobody has reviewed it 2 hours after it was opened and the check on the pull request is green, the author may merge it and say so in a comment. The deadline is too close to block on reviews.
 
 ## Run it
 

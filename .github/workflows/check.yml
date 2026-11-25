@@ -1,0 +1,34 @@
+# Runs the same command every pull request must pass locally: npm run check
+# (typecheck plus all tests in shared, runtime and server).
+#
+# Not run here: the simulator harness (npm run sim:check -w runtime) needs a
+# display, and the evals need a model provider. Both stay local.
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# The job only reads the repository.
+permissions:
+  contents: read
+
+# A new push to the same branch makes the older run pointless.
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          # The version the team develops on. package.json allows 20 and up.
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
