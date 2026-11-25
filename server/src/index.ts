@@ -14,6 +14,7 @@
 //   GET  /telegram/status?deviceId=                -> { paired }
 //   POST /stt      raw PCM s16le 16 kHz mono body  -> { text }
 
+import './env.ts' // first: loads server/.env before any module below reads it
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { generateApp } from './generate.ts'
 import { askAi } from './ask.ts'
@@ -21,11 +22,6 @@ import { runConnector } from './connectors.ts'
 import { telegram } from './telegram.ts'
 import { MAX_PCM_BYTES, transcribePcm } from './stt.ts'
 
-try {
-  process.loadEnvFile(new URL('../.env', import.meta.url))
-} catch {
-  // no server/.env yet: everything runs on stubs
-}
 
 const PORT = Number(process.env.PORT ?? 8787)
 
