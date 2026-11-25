@@ -75,7 +75,7 @@ npm run stt:local      # optional: local speech to text with whisper.cpp on port
 npm run eval -w server # 20-request tally, writes server/eval/TALLY.md (needs a provider)
 ```
 
-Speech to text without a key: `npm run stt:local` starts whisper.cpp's server (`brew install whisper-cpp`, model path in `WHISPER_MODEL`, default `~/whisper-models/ggml-small.bin`). Then set `STT_API_KEY=local` and `STT_BASE_URL=http://127.0.0.1:8791/v1` in `server/.env`. The audio then never leaves the computer. Checked 25 Nov: a 2.7 second request came back in 0.4 seconds.
+Speech to text without a key: `npm run stt:local` starts whisper.cpp's server (`brew install whisper-cpp`, model path in `WHISPER_MODEL`, default `~/whisper-models/ggml-small.bin`). Then set `STT_API_KEY=local` and `STT_BASE_URL=http://127.0.0.1:8791/v1` in `server/.env`. The audio then never leaves the computer. Checked 25 Nov: a 2.7 second request came back in 0.4 seconds. The model matters for short phrases: `ggml-small` heard a spoken "oat milk" as "milk", and `ggml-large-v3-turbo` heard it right, in about 1.5 seconds against 0.5. Silence and noise come back as annotations such as `[BLANK_AUDIO]`, or as "Thank you." on the large model: `cleanTranscript` in `server/src/stt.ts` removes the annotations, and the glasses' loudness check is what stops silent audio from being sent at all.
 
 `/generate` providers: `ANTHROPIC_API_KEY` in `server/.env` (model `GENERATE_MODEL`, default `claude-haiku-5-5`); no key and `LLM_PROVIDER=claude-cli` uses the local Claude Code CLI (development only); neither keeps the keyword stub.
 

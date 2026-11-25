@@ -87,13 +87,28 @@ function openAiCompatibleStt(apiKey: string, baseUrl: string, model: string, fet
 
 export type SttResult = { ok: true; text: string } | { ok: false; status: number; error: string }
 
-/** Whole /stt flow: guard, wrap in WAV, call the provider (or the opt-in fake). Never throws. */
+/** Speech models describe what they hear when nobody speaks. Measured on 25 Nov with whisper.cpp:
+ * silence came back as "[BLANK_AUDIO]", loud noise as "(water splashing)" and as ".".
+ * Those are not the wearer's words. Without this they would become an app request, or an item
+ * on a shopping list. Annotations in brackets, parentheses or asterisks are removed, and what
+ * is left must contain a letter or a digit: otherwise nothing was said and the text is ''. */
+export function cleanTranscript(text: string): string {
+  const spoken = text
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\*[^*]*\*/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return /[\p{L}\p{N}]/u.test(spoken) ? spoken : ''
+}
+
+/** Whole /stt flow: guard, wrap in WAV, call the provider (or the opt-in fake), clean the text. Never throws. */
 export async function transcribePcm(pcm: unknown, stt: Stt | null = pickStt()): Promise<SttResult> {
   const bad = checkPcm(pcm)
   if (bad) return { ok: false, status: 400, error: bad }
   if (!stt) return { ok: false, status: 503, error: NO_PROVIDER_ERROR }
   try {
-    return { ok: true, text: await stt.transcribe(pcmToWav(pcm as Buffer)) }
+    return { ok: true, text: cleanTranscript(await stt.transcribe(pcmToWav(pcm as Buffer))) }
   } catch (e) {
     return { ok: false, status: 502, error: (e as Error).message }
   }

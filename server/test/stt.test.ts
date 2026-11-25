@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { MAX_PCM_BYTES, NO_PROVIDER_ERROR, pcmToWav, pickStt, transcribePcm, type Stt } from '../src/stt.ts'
+import { cleanTranscript, MAX_PCM_BYTES, NO_PROVIDER_ERROR, pcmToWav, pickStt, transcribePcm, type Stt } from '../src/stt.ts'
 
 const pcm = (n: number) => Buffer.alloc(n)
 
@@ -80,4 +80,25 @@ test('HTTP provider: request shape, success, failures', async () => {
   await assert.rejects(down.transcribe(Buffer.alloc(0)), /Could not reach/)
   const slow = pickStt({ STT_API_KEY: 'k' }, (async () => { throw Object.assign(new Error('t'), { name: 'TimeoutError' }) }) as unknown as typeof fetch)!
   await assert.rejects(slow.transcribe(Buffer.alloc(0)), /timed out/)
+})
+
+test('cleanTranscript: non-speech annotations are not the wearer\'s words', () => {
+  // What whisper.cpp really answered for silence and noise (25 Nov).
+  assert.equal(cleanTranscript(' [BLANK_AUDIO]\n'), '')
+  assert.equal(cleanTranscript(' (water splashing)\n'), '')
+  assert.equal(cleanTranscript(' .\n'), '')
+  assert.equal(cleanTranscript('*sighs*'), '')
+  assert.equal(cleanTranscript(''), '')
+  // Real speech is kept as it is, apart from the outer spaces.
+  assert.equal(cleanTranscript(' Oat milk.\n'), 'Oat milk.')
+  assert.equal(cleanTranscript('a 30 second rest timer'), 'a 30 second rest timer')
+  assert.equal(cleanTranscript('7'), '7')
+  assert.equal(cleanTranscript('Молоко'), 'Молоко')
+  // An annotation in the middle of speech goes, the speech stays.
+  assert.equal(cleanTranscript('milk [door slams] and eggs'), 'milk and eggs')
+})
+
+test('silence from the provider comes back as empty text, not as words', async () => {
+  const silent: Stt = { name: 'fake', transcribe: async () => ' [BLANK_AUDIO]\n' }
+  assert.deepEqual(await transcribePcm(Buffer.alloc(10), silent), { ok: true, text: '' })
 })
