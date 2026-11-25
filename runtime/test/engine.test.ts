@@ -16,6 +16,8 @@ const fakeIo = (over: Partial<Io> = {}): Io & { calls: unknown[] } => {
     ask: async p => `answer to: ${p}`,
     call: async (connector, args) => (calls.push({ connector, args }), { ok: true, text: 'Sent' }),
     confirm: async () => true,
+    listen: async () => '',
+    random: () => 0,
     changed: () => {},
     ...over,
   }
@@ -48,11 +50,16 @@ test('running late: nothing is sent when the user cancels', async () => {
   assert.equal(s.state.status, 'Cancelled')
 })
 
-test('physics quiz: ask_ai stores the answer in state', async () => {
-  const s = newSession(spec('physics-quiz'))
-  await runActions(s, s.spec.pages.main!.on!.tap, fakeIo())
-  assert.match(String(s.state.question), /^answer to: One short/)
-  assert.equal(s.state.answer, '')
+test('ask_ai stores the answer in state, with the prompt filled', async () => {
+  const s = newSession({
+    version: 2,
+    name: 'Quiz',
+    state: { topic: 'gravity', question: '' },
+    start: 'main',
+    pages: { main: { containers: [{ id: 't', type: 'text', text: '{question}' }] } },
+  })
+  await runActions(s, [{ do: 'ask_ai', prompt: 'One short question about {topic}', into: 'question' }], fakeIo())
+  assert.equal(s.state.question, 'answer to: One short question about gravity')
 })
 
 test('sessions do not share state with the spec', () => {

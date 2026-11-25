@@ -1,10 +1,17 @@
-// Hand-written specs used by tests, the server stub and the demo.
+// Hand-written specs used by tests, the server stub and the demo. The generation
+// prompt shows them to the model as the patterns to copy, so keep each one small and idiomatic.
 import pushUps from '../examples/push-ups.json' with { type: 'json' }
-import physicsQuiz from '../examples/physics-quiz.json' with { type: 'json' }
 import runningLate from '../examples/running-late.json' with { type: 'json' }
+import shoppingList from '../examples/shopping-list.json' with { type: 'json' }
+import restTimer from '../examples/rest-timer.json' with { type: 'json' }
+import coinFlip from '../examples/coin-flip.json' with { type: 'json' }
+import carbonara from '../examples/carbonara.json' with { type: 'json' }
 
 export const EXAMPLES: Record<string, unknown> = {
   'push-ups': pushUps,
-  'physics-quiz': physicsQuiz,
   'running-late': runningLate,
+  'shopping-list': shoppingList,
+  'rest-timer': restTimer,
+  'coin-flip': coinFlip,
+  carbonara,
 }

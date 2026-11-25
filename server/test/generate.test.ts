@@ -103,3 +103,18 @@ test('null llm falls back to the keyword stub', async () => {
   assert.equal(r.kind, 'spec')
   assert.equal(r.attempts, 1)
 })
+
+test('keyword stub maps the six home requests to their examples', async () => {
+  const expected: Record<string, string> = {
+    'Count my push-ups': 'Push-ups',
+    'Shopping list by voice': 'Shopping list',
+    '30 second rest timer': 'Rest timer',
+    'Flip a coin': 'Coin flip',
+    "Tell my group I'm late": 'Running late',
+    'Carbonara step by step': 'Carbonara',
+  }
+  for (const [request, name] of Object.entries(expected)) {
+    const r = await generateApp({ request }, null)
+    assert.equal(r.kind === 'spec' && r.spec.name, name, request)
+  }
+})

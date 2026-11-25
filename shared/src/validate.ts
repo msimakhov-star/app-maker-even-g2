@@ -4,23 +4,39 @@
 
 import { LIMITS } from './limits.ts'
 import {
+  ACTIONS,
   CONNECTORS,
   GESTURES,
+  READ_CONNECTORS,
   SPEC_VERSION,
+  TICKED,
   WRITE_CONNECTORS,
-  type Action,
   type AppSpec,
   type ConnectorName,
 } from './spec.ts'
-import { refsIn, utf8Bytes } from './template.ts'
+import { badRefs, refsIn, utf8Bytes } from './template.ts'
 
 export type ValidationResult = { ok: true; spec: AppSpec } | { ok: false; errors: string[] }
 
 /** Variables a list's onSelect actions may use besides state keys. */
 const SELECT_VARS = ['index', 'item']
 
+type Kind = 'string' | 'number' | 'boolean' | 'list'
+
+/** What an action list may use, depending on where it sits. */
+interface Ctx {
+  /** Extra {vars} besides state keys. */
+  vars: string[]
+  /** Set inside the onSelect of a list bound to a state key. */
+  select?: { key: string; ticks: boolean }
+  /** Set inside countdown.then: nobody is touching the glasses, so no recording can start. */
+  inCountdown?: boolean
+}
+const NO_CTX: Ctx = { vars: [] }
+
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
-const isStateValue = (v: unknown) => ['string', 'number', 'boolean'].includes(typeof v)
+const isScalar = (v: unknown) => ['string', 'number', 'boolean'].includes(typeof v)
+const kindOf = (v: unknown): Kind | undefined => (Array.isArray(v) ? 'list' : isScalar(v) ? (typeof v as Kind) : undefined)
 
 export function validateSpec(input: unknown): ValidationResult {
   const errors: string[] = []
@@ -34,13 +50,18 @@ export function validateSpec(input: unknown): ValidationResult {
   else if (s.name.length > LIMITS.appNameChars) err('name', `max ${LIMITS.appNameChars} chars, got ${s.name.length}`)
   if (s.about !== undefined && typeof s.about !== 'string') err('about', 'must be a string')
 
-  const stateKeys = new Set<string>()
-  if (!isObj(s.state)) err('state', 'must be an object of string, number or boolean values')
+  // key -> kind. A key whose value is invalid is still a key (kind undefined), so one bad value
+  // does not bury the real error under "not a state key" errors.
+  const kinds = new Map<string, Kind | undefined>()
+  if (!isObj(s.state)) err('state', 'must be an object of string, number, boolean or list values')
   else
     for (const [k, v] of Object.entries(s.state)) {
-      if (!isStateValue(v)) err(`state.${k}`, 'must be a string, number or boolean')
-      stateKeys.add(k)
+      kinds.set(k, kindOf(v))
+      if (Array.isArray(v)) checkListValue(`state.${k}`, v, err)
+      else if (!isScalar(v)) err(`state.${k}`, 'must be a string, number, boolean or list of strings')
     }
+  const isKey = (k: unknown): k is string => typeof k === 'string' && kinds.has(k)
+  const isKind = (k: unknown, kind: Kind): k is string => isKey(k) && kinds.get(k) === kind
 
   if (!isObj(s.pages)) {
     err('pages', 'must be an object of pages')
@@ -51,38 +72,63 @@ export function validateSpec(input: unknown): ValidationResult {
   if (pageIds.length > LIMITS.pages) err('pages', `max ${LIMITS.pages} pages, got ${pageIds.length}`)
   if (typeof s.start !== 'string' || !(s.start in s.pages)) err('start', `must name one of the pages: ${pageIds.join(', ')}`)
 
-  const checkText = (path: string, text: string, extraVars: string[] = []) => {
-    for (const ref of refsIn(text))
-      if (!stateKeys.has(ref) && !extraVars.includes(ref)) err(path, `{${ref}} is not a state key`)
+  const checkText = (path: string, text: string, ctx: Ctx = NO_CTX) => {
+    for (const bad of badRefs(text))
+      err(path, `${bad} is not a valid reference. Use {key}, {key:mmss}, {key.length}, {key.left} or {key.done}`)
+    for (const { key, prop, format } of refsIn(text)) {
+      const ref = `{${key}${prop ? `.${prop}` : ''}${format ? `:${format}` : ''}}`
+      if (ctx.vars.includes(key)) {
+        if (prop || format) err(path, `${ref}: {${key}} takes no .length, .left, .done or :mmss`)
+      } else if (!kinds.has(key)) err(path, `{${key}} is not a state key`)
+      else {
+        if (prop && kinds.get(key) !== 'list') err(path, `${ref}: .${prop} needs a list state key`)
+        if (format && kinds.get(key) !== 'number') err(path, `${ref}: :mmss needs a number state key`)
+      }
+    }
   }
 
-  const checkActions = (path: string, actions: unknown, extraVars: string[] = []) => {
+  // Every well-formed action with where it sits, kept for the connector-text safety check below.
+  const seen: { path: string; a: Record<string, unknown>; selectKey?: string }[] = []
+
+  const checkActions = (path: string, actions: unknown, ctx: Ctx = NO_CTX) => {
     if (!Array.isArray(actions)) return err(path, 'must be a list of actions')
     if (actions.length > LIMITS.actionsPerHandler) err(path, `max ${LIMITS.actionsPerHandler} actions`)
-    actions.forEach((a, i) => checkAction(`${path}[${i}]`, a, extraVars))
+    actions.forEach((a, i) => checkAction(`${path}[${i}]`, a, ctx))
   }
 
-  const checkAction = (path: string, a: unknown, extraVars: string[]) => {
+  const checkAction = (path: string, a: unknown, ctx: Ctx) => {
     if (!isObj(a)) return err(path, 'must be an object')
+    seen.push({ path, a, selectKey: ctx.select?.key })
     const needKey = () => {
-      if (typeof a.key !== 'string' || !stateKeys.has(a.key)) err(`${path}.key`, 'must be a state key')
+      if (!isKey(a.key)) err(`${path}.key`, 'must be a state key')
     }
-    switch (a.do as Action['do']) {
+    const needList = (what: string) => {
+      if (!isKind(a.key, 'list')) err(`${path}.key`, `${what} needs a list state key (a state value like [])`)
+    }
+    const needStringKey = (field: 'into') => {
+      if (!isKind(a[field], 'string')) err(`${path}.${field}`, 'must be a string state key')
+    }
+    const needSelect = (what: string, needTicks: boolean) => {
+      const sel = ctx.select
+      if (!sel || sel.key !== a.key)
+        err(path, `${what} is only valid in the onSelect of a list container with itemsFrom "${String(a.key)}"`)
+      else if (needTicks && !sel.ticks) err(path, `${what} needs ticks: true on the list container`)
+    }
+    switch (a.do) {
       case 'set':
         needKey()
-        if (!isStateValue(a.to)) err(`${path}.to`, 'must be a string, number or boolean')
-        else if (typeof a.to === 'string') checkText(`${path}.to`, a.to, extraVars)
+        if (isKind(a.key, 'list')) err(`${path}.key`, 'set cannot change a list; use push, tick, untick_all or remove')
+        if (!isScalar(a.to)) err(`${path}.to`, 'must be a string, number or boolean')
+        else if (typeof a.to === 'string') checkText(`${path}.to`, a.to, ctx)
         break
       case 'add':
         needKey()
         if (typeof a.by !== 'number') err(`${path}.by`, 'must be a number')
-        else if (typeof a.key === 'string' && isObj(s.state) && typeof s.state[a.key] !== 'number')
-          err(`${path}.key`, 'add needs a number state key')
+        else if (isKey(a.key) && kinds.get(a.key) !== 'number') err(`${path}.key`, 'add needs a number state key')
         break
       case 'toggle':
         needKey()
-        if (typeof a.key === 'string' && isObj(s.state) && typeof s.state[a.key] !== 'boolean')
-          err(`${path}.key`, 'toggle needs a boolean state key')
+        if (isKey(a.key) && kinds.get(a.key) !== 'boolean') err(`${path}.key`, 'toggle needs a boolean state key')
         break
       case 'go':
         if (typeof a.page !== 'string' || !(a.page in (s.pages as object))) err(`${path}.page`, 'must name a page')
@@ -96,20 +142,55 @@ export function validateSpec(input: unknown): ValidationResult {
           else
             for (const [k, v] of Object.entries(a.args)) {
               if (typeof v !== 'string') err(`${path}.args.${k}`, 'must be a string')
-              else checkText(`${path}.args.${k}`, v, extraVars)
+              else checkText(`${path}.args.${k}`, v, ctx)
             }
         }
-        if (a.into !== undefined && (typeof a.into !== 'string' || !stateKeys.has(a.into)))
-          err(`${path}.into`, 'must be a state key')
+        if (a.into !== undefined && !isKey(a.into)) err(`${path}.into`, 'must be a state key')
         break
       }
       case 'ask_ai':
         if (typeof a.prompt !== 'string' || !a.prompt.trim()) err(`${path}.prompt`, 'required string')
-        else checkText(`${path}.prompt`, a.prompt, extraVars)
-        if (typeof a.into !== 'string' || !stateKeys.has(a.into)) err(`${path}.into`, 'must be a state key')
+        else checkText(`${path}.prompt`, a.prompt, ctx)
+        if (!isKey(a.into)) err(`${path}.into`, 'must be a state key')
+        break
+      case 'push':
+        needList('push')
+        if (typeof a.value !== 'string' || !a.value.trim()) err(`${path}.value`, 'required non-empty string')
+        else checkText(`${path}.value`, a.value, ctx)
+        break
+      case 'tick':
+        needList('tick')
+        needSelect('tick', true)
+        break
+      case 'untick_all':
+        needList('untick_all')
+        break
+      case 'remove':
+        needList('remove')
+        if (a.which !== 'selected' && a.which !== 'ticked' && a.which !== 'all')
+          err(`${path}.which`, 'must be "selected", "ticked" or "all"')
+        else if (a.which === 'selected') needSelect('remove with which "selected"', false)
+        break
+      case 'listen':
+        needStringKey('into')
+        if (a.hint !== undefined) {
+          if (typeof a.hint !== 'string') err(`${path}.hint`, 'must be a string')
+          else if (a.hint.length > LIMITS.hintChars) err(`${path}.hint`, `max ${LIMITS.hintChars} chars, got ${a.hint.length}`)
+        }
+        if (ctx.inCountdown) err(path, 'listen cannot run in countdown.then: nobody has started a recording')
+        break
+      case 'pick':
+        needStringKey('into')
+        if (!Array.isArray(a.from) || a.from.length < 2 || a.from.length > LIMITS.pickOptions)
+          err(`${path}.from`, `needs 2 to ${LIMITS.pickOptions} options`)
+        else
+          a.from.forEach((o, i) => {
+            if (typeof o !== 'string' || !o.trim()) err(`${path}.from[${i}]`, 'must be a non-empty string')
+            else if (o.length > LIMITS.pickOptionChars) err(`${path}.from[${i}]`, `max ${LIMITS.pickOptionChars} chars`)
+          })
         break
       default:
-        err(`${path}.do`, 'must be one of set, add, toggle, go, call, ask_ai')
+        err(`${path}.do`, `must be one of ${ACTIONS.join(', ')}`)
     }
   }
 
@@ -128,6 +209,7 @@ export function validateSpec(input: unknown): ValidationResult {
 
     const ids = new Set<string>()
     let inputs = 0
+    // Static text only. A list bound to state is clipped to fit when it is drawn.
     let chars = 0
     page.containers.forEach((c, i) => {
       const cp = `${p}.containers[${i}]`
@@ -146,15 +228,34 @@ export function validateSpec(input: unknown): ValidationResult {
         chars += c.text.length
         checkText(`${cp}.text`, c.text)
       } else if (c.type === 'list') {
-        if (!Array.isArray(c.items) || c.items.length === 0) return err(`${cp}.items`, 'needs at least one item')
-        if (c.items.length > LIMITS.listItems) err(`${cp}.items`, `max ${LIMITS.listItems} items, got ${c.items.length}`)
-        c.items.forEach((it, j) => {
-          if (typeof it !== 'string') return err(`${cp}.items[${j}]`, 'must be a string')
-          if (it.length > LIMITS.listItemChars) err(`${cp}.items[${j}]`, `max ${LIMITS.listItemChars} chars`)
-          chars += it.length
-          checkText(`${cp}.items[${j}]`, it)
-        })
-        if (c.onSelect !== undefined) checkActions(`${cp}.onSelect`, c.onSelect, SELECT_VARS)
+        const hasItems = c.items !== undefined
+        const hasFrom = c.itemsFrom !== undefined
+        if (hasItems === hasFrom) err(cp, 'give exactly one of items or itemsFrom')
+        if (hasItems) {
+          if (c.ticks !== undefined) err(`${cp}.ticks`, 'only valid with itemsFrom')
+          if (c.empty !== undefined) err(`${cp}.empty`, 'only valid with itemsFrom')
+          if (!Array.isArray(c.items) || c.items.length === 0) return err(`${cp}.items`, 'needs at least one item')
+          if (c.items.length > LIMITS.listItems) err(`${cp}.items`, `max ${LIMITS.listItems} items, got ${c.items.length}`)
+          c.items.forEach((it, j) => {
+            if (typeof it !== 'string') return err(`${cp}.items[${j}]`, 'must be a string')
+            if (it.length > LIMITS.listItemChars) err(`${cp}.items[${j}]`, `max ${LIMITS.listItemChars} chars`)
+            chars += it.length
+            checkText(`${cp}.items[${j}]`, it)
+          })
+          if (c.onSelect !== undefined) checkActions(`${cp}.onSelect`, c.onSelect, { vars: SELECT_VARS })
+        } else if (hasFrom) {
+          if (!isKind(c.itemsFrom, 'list')) err(`${cp}.itemsFrom`, 'must be a list state key (a state value like [])')
+          if (c.ticks !== undefined && typeof c.ticks !== 'boolean') err(`${cp}.ticks`, 'must be true or false')
+          if (c.empty !== undefined) {
+            if (typeof c.empty !== 'string') err(`${cp}.empty`, 'must be a string')
+            else if (c.empty.length > LIMITS.emptyChars) err(`${cp}.empty`, `max ${LIMITS.emptyChars} chars, got ${c.empty.length}`)
+          }
+          if (c.onSelect !== undefined)
+            checkActions(`${cp}.onSelect`, c.onSelect, {
+              vars: SELECT_VARS,
+              ...(typeof c.itemsFrom === 'string' ? { select: { key: c.itemsFrom, ticks: c.ticks === true } } : {}),
+            })
+        } else if (c.onSelect !== undefined) checkActions(`${cp}.onSelect`, c.onSelect, { vars: SELECT_VARS })
       } else err(`${cp}.type`, 'must be "text" or "list"')
     })
     if (inputs > 1) err(`${p}.containers`, 'only one container per page can have input: true')
@@ -182,9 +283,63 @@ export function validateSpec(input: unknown): ValidationResult {
         })
       }
     }
+
+    if (page.countdown !== undefined) {
+      const cp = `${p}.countdown`
+      if (!isObj(page.countdown)) err(cp, 'must be an object with key and optional then')
+      else {
+        if (!isKind(page.countdown.key, 'number')) err(`${cp}.key`, 'must be a number state key')
+        if (page.countdown.then !== undefined) checkActions(`${cp}.then`, page.countdown.then, { vars: [], inCountdown: true })
+      }
+    }
   }
 
+  checkConnectorText(seen, err)
+
   return errors.length ? { ok: false, errors } : { ok: true, spec: s as unknown as AppSpec }
+}
+
+/** A list state value: at most LIMITS.listItems strings, each at most LIMITS.listStateItemChars
+ * long (a leading tick prefix does not count). */
+function checkListValue(path: string, list: unknown[], err: (p: string, m: string) => void) {
+  if (list.length > LIMITS.listItems) err(path, `a list holds at most ${LIMITS.listItems} items, got ${list.length}`)
+  list.forEach((it, i) => {
+    if (typeof it !== 'string') return err(`${path}[${i}]`, 'list items must be strings')
+    const text = it.startsWith(TICKED) ? it.slice(TICKED.length) : it
+    if (text.length > LIMITS.listStateItemChars) err(`${path}[${i}]`, `max ${LIMITS.listStateItemChars} chars`)
+  })
+}
+
+/** Safety rule: text that came from a read connector must never reach the model.
+ * Keys that a read connector writes are tainted, and so is any key built from a tainted key
+ * (set, push), until nothing changes. An ask_ai prompt may not reference a tainted key.
+ * listen does not taint: the wearer's own words are not third-party text. */
+function checkConnectorText(
+  seen: { path: string; a: Record<string, unknown>; selectKey?: string }[],
+  err: (p: string, m: string) => void,
+) {
+  const tainted = new Set<string>()
+  for (const { a } of seen)
+    if (a.do === 'call' && READ_CONNECTORS.includes(a.connector as ConnectorName) && typeof a.into === 'string') tainted.add(a.into)
+
+  const reachesTainted = (template: unknown) =>
+    typeof template === 'string' && refsIn(template).some(r => tainted.has(r.key))
+  for (let changed = true; changed; ) {
+    changed = false
+    for (const { a } of seen) {
+      const source = a.do === 'set' ? a.to : a.do === 'push' ? a.value : undefined
+      if (typeof a.key === 'string' && !tainted.has(a.key) && reachesTainted(source)) {
+        tainted.add(a.key)
+        changed = true
+      }
+    }
+  }
+
+  for (const { path, a, selectKey } of seen) {
+    if (a.do !== 'ask_ai' || typeof a.prompt !== 'string') continue
+    const hit = refsIn(a.prompt).find(r => tainted.has(r.key) || (r.key === 'item' && selectKey !== undefined && tainted.has(selectKey)))
+    if (hit) err(`${path}.prompt`, `{${hit.key}} holds text from a connector; text from a connector must never reach the model`)
+  }
 }
 
 function checkLayout(path: string, c: Record<string, unknown>, err: (p: string, m: string) => void) {

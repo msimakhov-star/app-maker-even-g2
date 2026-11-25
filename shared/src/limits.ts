@@ -21,6 +21,14 @@ export const LIMITS = {
   /** Even Hub app names are at most 20 characters; we keep user apps to the same. */
   appNameChars: 20,
   /** Our own cap: keeps generated apps small and the LLM honest. */
-  pages: 6,
+  pages: 12,
   actionsPerHandler: 8,
+  /** A list state item: 64 minus the 4 characters of the tick prefix. */
+  listStateItemChars: 60,
+  pickOptions: 20,
+  pickOptionChars: 64,
+  /** The hint shown while listening. */
+  hintChars: 40,
+  /** The line a bound list shows while it is empty. */
+  emptyChars: 64,
 } as const

@@ -14,7 +14,8 @@ Built for the Heads Up: Even Realities Hackathon (DoraHacks, TVM Ventures and Da
                                          validate against device limits, repair once
                                                          ▼
  glasses ◄── runtime interprets the spec ◄──────────── valid spec
-   tap / swipe / menu ──► actions: set, add, go, ask_ai, call (Notion, Telegram, Calendar)
+   tap / swipe / menu ──► actions: set, add, toggle, go, call (Notion, Telegram, Calendar), ask_ai,
+                         push, tick, untick_all, remove (lists), listen (voice), pick (random)
 ```
 
 - **Data, not code.** The LLM writes a small JSON spec (`shared/src/spec.ts`), and the runtime on the glasses interprets it. Generated apps can't run arbitrary code, and they can't break the display: `shared/src/validate.ts` checks every spec against the G2 limits before it reaches the glasses.
@@ -31,7 +32,7 @@ Example spec, the push-up counter (`shared/examples/push-ups.json`):
 
 ```json
 {
-  "version": 1, "name": "Push-ups",
+  "version": 2, "name": "Push-ups",
   "state": { "count": 0, "status": "" },
   "start": "main",
   "pages": { "main": {

@@ -1,0 +1,38 @@
+{
+  "version": 2,
+  "name": "Shopping list",
+  "about": "Add items by voice, tap an item to tick it off",
+  "state": { "items": [], "heard": "" },
+  "start": "main",
+  "pages": {
+    "main": {
+      "containers": [
+        { "id": "title", "type": "text", "text": "SHOPPING: {items.left} left", "x": 0, "y": 0, "w": 576, "h": 40 },
+        {
+          "id": "list",
+          "type": "list",
+          "itemsFrom": "items",
+          "ticks": true,
+          "empty": "Nothing yet. Tap Add in the menu",
+          "input": true,
+          "x": 0,
+          "y": 40,
+          "w": 576,
+          "h": 248,
+          "onSelect": [{ "do": "tick", "key": "items" }]
+        }
+      ],
+      "menu": [
+        {
+          "label": "Add by voice",
+          "do": [
+            { "do": "listen", "into": "heard", "hint": "Say an item" },
+            { "do": "push", "key": "items", "value": "{heard}" }
+          ]
+        },
+        { "label": "Clear ticked", "do": [{ "do": "remove", "key": "items", "which": "ticked" }] },
+        { "label": "Clear all", "do": [{ "do": "remove", "key": "items", "which": "all" }] }
+      ]
+    }
+  }
+}

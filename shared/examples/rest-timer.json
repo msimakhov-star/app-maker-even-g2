@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "name": "Rest timer",
+  "about": "Tap for a 30 second rest, counts your sets",
+  "state": { "left": 0, "sets": 0 },
+  "start": "main",
+  "pages": {
+    "main": {
+      "containers": [
+        { "id": "title", "type": "text", "text": "REST" },
+        { "id": "time", "type": "text", "text": "{left:mmss}", "input": true },
+        { "id": "sets", "type": "text", "text": "Sets done: {sets}" },
+        { "id": "hint", "type": "text", "text": "Tap: start 30 s   Swipe down: stop" }
+      ],
+      "on": {
+        "tap": [{ "do": "set", "key": "left", "to": 30 }],
+        "swipe_down": [{ "do": "set", "key": "left", "to": 0 }]
+      },
+      "countdown": { "key": "left", "then": [{ "do": "add", "key": "sets", "by": 1 }] }
+    }
+  }
+}

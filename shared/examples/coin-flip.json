@@ -1,0 +1,18 @@
+{
+  "version": 2,
+  "name": "Coin flip",
+  "about": "Tap to flip a coin",
+  "state": { "result": "Tap to flip" },
+  "start": "main",
+  "pages": {
+    "main": {
+      "containers": [
+        { "id": "title", "type": "text", "text": "COIN FLIP" },
+        { "id": "result", "type": "text", "text": "{result}", "input": true }
+      ],
+      "on": {
+        "tap": [{ "do": "pick", "from": ["Heads", "Tails"], "into": "result" }]
+      }
+    }
+  }
+}

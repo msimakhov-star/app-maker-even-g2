@@ -56,11 +56,13 @@ Track 4 (AI Assistants & Work), with Claude at the core, plus the separate Best 
 
 ### 2. Spec v2, sized by the tally (#14, one contract PR)
 
-Baseline, needed by the everyday examples whatever the tally says:
-- **List state:** `string[]` values, actions `push`, `remove`, `clear`, and a list container bound to state with `itemsFrom`.
-- **Voice input:** `{ do: 'listen', into, append? }` stores spoken words in state.
-- **Timer while open:** page-level `every: { seconds, do }`, 1 second floor.
-- **AI-filled list:** `ask_ai` with `as: 'list'`, up to 20 items of 64 characters.
+The four blocks as built:
+- **Timer:** a number state key plus a page `countdown: { key, then? }`. It counts down once a second while that page is open, shown with `{key:mmss}`. It never runs while the app is closed.
+- **Tick-off list:** list state (`string[]`), a list container bound with `itemsFrom` (optionally `ticks`, `empty`), and the actions `push`, `tick`, `untick_all`, `remove`.
+- **Voice input:** `{ do: 'listen', into, hint? }` stores the wearer's words in a string key. Nothing heard skips the rest of the action list. Real capture is issue #7.
+- **Random pick:** `{ do: 'pick', from, into }` (coin flip, dice, pick one for me).
+
+The AI-filled list was dropped: the 20-request tally showed the model writes such content itself at generation time.
 
 Only if the tally ranks them: `if` conditions, `{list[i]}` indexing.
 

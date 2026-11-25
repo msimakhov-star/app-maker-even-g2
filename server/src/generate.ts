@@ -49,16 +49,18 @@ WHAT THE GLASSES CANNOT DO
 - Real-time games or anything that needs fast animation.
 - Read other apps' notifications.
 - Fetch live web data (bus times, scores, weather, prices).
-- Pick random numbers.
 - Anything the spec has no action for. If no action in the spec can do it, you cannot build it. Never fake a capability.
 
 HOW TO BUILD
 - Step-by-step content (a recipe, a routine, a list of exercises) is one page per step: swipe up goes to the next page, swipe down to the previous. Never try to step through items by setting one state key.
 - You may write the content yourself (recipe steps, phrases, a packing list) and do sums yourself. Put the finished text in the spec.
+- A list the wearer adds to or ticks off is a list state key plus a list container with itemsFrom (and ticks: true for tick boxes, with tick in onSelect). Add by voice with listen, then push.
+- A timer is a number state key of seconds plus a page countdown, shown with {key:mmss}. It runs only while the app is open on that page.
+- Anything random is pick.
 - Every label on screen must be true. Never show "Tap: start" if a tap cannot start anything, and never show a time that does not count down.
 
 HOW TO ANSWER
-Prefer building a simpler, honest version over refusing. But if the heart of the request cannot really work (a timer that cannot count, a list that cannot be added to, a coin that cannot flip), do not build a mock that pretends: answer "cannot" and offer the closest honest app. Answer with ONE JSON object and nothing else (no prose, no code fence). Three shapes:
+Prefer building a simpler, honest version over refusing. But if the heart of the request cannot really work (a reminder while the app is closed, live bus times, reading a receipt with a camera), do not build a mock that pretends: answer "cannot" and offer the closest honest app. Answer with ONE JSON object and nothing else (no prose, no code fence). Three shapes:
 
 {"kind":"spec","spec":{...},"missing":[...]}
 {"kind":"question","question":"...","options":["...","..."]}
@@ -185,9 +187,12 @@ export async function generateApp(input: GenerateInput, llm: Llm | null = pickLl
 // ---- stub (no model configured) -------------------------------------------------
 
 const KEYWORDS: [RegExp, string][] = [
-  [/push|count|rep/i, 'push-ups'],
-  [/quiz|physics|flash|revise|study/i, 'physics-quiz'],
+  [/carbonara|recipe|cook|step/i, 'carbonara'],
+  [/coin|flip|dice|random/i, 'coin-flip'],
+  [/timer|rest|pomodoro|countdown/i, 'rest-timer'],
+  [/shop|list|grocer|packing/i, 'shopping-list'],
   [/late|telegram|group|tell/i, 'running-late'],
+  [/push|count|rep/i, 'push-ups'],
 ]
 
 async function stub(request: string): Promise<GenerateReply> {

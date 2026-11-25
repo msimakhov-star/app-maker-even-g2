@@ -96,6 +96,8 @@ Gestures seen in the simulator:
 - Tap arrives with no eventType (CLICK is 0 and gets dropped).
 - Swipe down is SCROLL_BOTTOM_EVENT (2), swipe up is SCROLL_TOP_EVENT (1).
 - Menu picks arrive as `menuItemClickEvent.itemID`, wrapped in FOREGROUND_ENTER (4) and FOREGROUND_EXIT (5) events.
+- The page inside the simulator reports itself as hidden. When the simulator window is covered by other windows, page timers slow down and then stop until the next input, so a countdown appears frozen. Keep the window visible when you check a countdown. With the window visible the countdown kept real time over 30 seconds (checked 25 Nov).
+- A list rebuild puts the selection back on the first row: the SDK has no field to keep the selected row. Not checked on real glasses.
 
 ## Safety rules for generated apps (part of the score)
 

@@ -6,20 +6,29 @@ import {
   CreateStartUpPageContainer,
   OsEventTypeList,
   RebuildPageContainer,
+  TextContainerUpgrade,
   waitForEvenAppBridge,
   type EvenHubEvent,
 } from '@evenrealities/even_hub_sdk'
-import type { Gesture, Page, StateValue } from '@appmaker/shared'
+import { tickText, type Gesture, type Page, type StateValue } from '@appmaker/shared'
 import { ask, call, generate, SERVER } from './api.ts'
-import { newSession, runActions, type Io, type Session } from './engine.ts'
-import { renderPage, type RenderedPage } from './render.ts'
+import { newSession, runActions, tickCountdown, type Io, type Session } from './engine.ts'
+import { isPlaceholder, renderPage, textOnlyChanges, type RenderedPage } from './render.ts'
 import { setDetail, setStatus } from './phone.ts'
+import { listen } from './voice.ts'
 
 const bridge = await waitForEvenAppBridge()
 
 // ---- host pages (not generated) -------------------------------------------
 
-const DEMO_REQUESTS = ['Push-up counter', 'Physics quiz', 'Tell my group I am late']
+const DEMO_REQUESTS = [
+  'Count my push-ups',
+  'Shopping list by voice',
+  '30 second rest timer',
+  'Flip a coin',
+  "Tell my group I'm late",
+  'Carbonara step by step',
+]
 
 const homePage: Page = {
   containers: [
@@ -33,6 +42,8 @@ const messagePage = (text: string): Page => ({ containers: [{ id: 'msg', type: '
 
 let created = false
 let drawing: Promise<unknown> = Promise.resolve()
+/** The last thing sent to the glasses, to tell a text-only change from a real one. */
+let last: { page: Page; rendered: RenderedPage } | null = null
 
 /** Serialises writes to the glasses: the BLE queue cannot take overlapping rebuilds. */
 function draw(page: Page, state: Record<string, StateValue> = {}) {
@@ -43,7 +54,27 @@ function draw(page: Page, state: Record<string, StateValue> = {}) {
     listObject: r.listObject.length ? r.listObject : undefined,
     menuObject: r.menuObject,
   }
+  // Same page and only text changed (a countdown tick): update the text in place.
+  // A rebuild would redraw everything and reset a list's selection.
+  const changes = last && last.page === page && created ? textOnlyChanges(last.rendered, r) : null
+  last = { page, rendered: r }
   drawing = drawing.then(async () => {
+    if (changes) {
+      let ok = true
+      for (const t of changes)
+        ok &&= await bridge.textContainerUpgrade(
+          new TextContainerUpgrade({
+            // No contentOffset / contentLength: the official minimal template replaces the
+            // whole text this way, and a partial replace could leave old characters behind
+            // when the new text is shorter (10:00 to 9:59).
+            containerID: t.containerID,
+            containerName: t.containerName,
+            content: t.content,
+          }),
+        )
+      if (ok) return
+      // The glasses refused the update: fall back to a full rebuild.
+    }
     if (!created) {
       const result = await bridge.createStartUpPageContainer(new CreateStartUpPageContainer(payload))
       created = result === 0
@@ -61,6 +92,7 @@ type Mode =
   | { kind: 'home' }
   | { kind: 'busy' }
   | { kind: 'app'; session: Session }
+  | { kind: 'listening'; session: Session }
   | { kind: 'confirm'; session: Session; answer: (yes: boolean) => void }
 
 let mode: Mode = { kind: 'home' }
@@ -74,7 +106,8 @@ function redraw() {
     case 'app':
       return draw(mode.session.spec.pages[mode.session.page]!, mode.session.state)
     case 'confirm':
-      return // drawn by io.confirm
+    case 'listening':
+      return // drawn by io.confirm / io.listen
   }
 }
 
@@ -82,6 +115,18 @@ const io: Io = {
   ask,
   call,
   changed: () => void redraw(),
+  random: Math.random,
+  listen: async hint => {
+    if (mode.kind !== 'app') return ''
+    const session = mode.session
+    mode = { kind: 'listening', session }
+    void draw(messagePage(hint))
+    try {
+      return await listen(hint)
+    } finally {
+      mode = { kind: 'app', session }
+    }
+  },
   confirm: question =>
     new Promise<boolean>(resolve => {
       if (mode.kind !== 'app') return resolve(false)
@@ -124,14 +169,60 @@ async function openRequest(request: string) {
   void redraw()
 }
 
+/** Counts running action sequences, so the countdown never ticks in the middle of one. */
+let busy = 0
+
 async function runInApp(session: Session, actions: Parameters<typeof runActions>[1], extra?: Record<string, StateValue>) {
+  busy++
   try {
     await runActions(session, actions, io, extra)
   } catch (e) {
     setStatus(`Action failed: ${(e as Error).message}`, true)
+  } finally {
+    busy--
   }
   void redraw()
 }
+
+// ---- countdown ----------------------------------------------------------------
+
+// One timer for the whole app. It measures real elapsed time instead of trusting
+// the interval, because the WebView can delay timers.
+let tracked: Page | null = null
+let lastTick = 0
+let carryMs = 0
+
+setInterval(() => {
+  if (mode.kind !== 'app') {
+    tracked = null
+    return
+  }
+  const session = mode.session
+  const page = session.spec.pages[session.page]!
+  const key = page.countdown?.key
+  if (key === undefined || !(Number(session.state[key]) > 0)) {
+    tracked = null
+    return
+  }
+  if (busy > 0) return
+  const now = performance.now()
+  if (tracked !== page) {
+    tracked = page
+    lastTick = now
+    carryMs = 0
+    return
+  }
+  const elapsedMs = now - lastTick + carryMs
+  const seconds = Math.floor(elapsedMs / 1000)
+  if (seconds < 1) return
+  lastTick = now
+  carryMs = elapsedMs - seconds * 1000
+  busy++
+  tickCountdown(session, seconds, io)
+    .then(changed => changed && void redraw())
+    .catch(e => setStatus(`Countdown failed: ${(e as Error).message}`, true))
+    .finally(() => busy--)
+}, 250)
 
 // ---- input --------------------------------------------------------------------
 
@@ -161,6 +252,8 @@ function onEvent(event: EvenHubEvent) {
 
   if (type === OsEventTypeList.SYSTEM_EXIT_EVENT || type === OsEventTypeList.ABNORMAL_EXIT_EVENT) return cleanup()
 
+  if (mode.kind === 'listening') return // the recording owns the glasses until it ends
+
   if (type === OsEventTypeList.DOUBLE_CLICK_EVENT) {
     if (mode.kind === 'confirm') return mode.answer(false)
     if (mode.kind === 'home') return void bridge.shutDownPageContainer(1) // system exit dialog, required by review
@@ -189,8 +282,12 @@ function onEvent(event: EvenHubEvent) {
       if (list && gesture === 'tap') {
         const c = page.containers.find(c => c.id === list.containerName && c.type === 'list')
         if (c?.type === 'list' && c.onSelect) {
+          if (isPlaceholder(c, session.state)) return // the "(empty)" line is not an item
           const index = list.currentSelectItemIndex ?? 0
-          return void runInApp(session, c.onSelect, { index, item: list.currentSelectItemName ?? c.items[index] ?? '' })
+          // A bound list shows ticks, so read the item from state, not from what was drawn.
+          const stored = c.itemsFrom === undefined ? undefined : session.state[c.itemsFrom]
+          const item = Array.isArray(stored) ? tickText(stored[index] ?? '') : (list.currentSelectItemName ?? c.items?.[index] ?? '')
+          return void runInApp(session, c.onSelect, { index, item })
         }
       }
       return void runInApp(session, page.on?.[gesture])

@@ -10,12 +10,12 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 4.386558958,
+      "seconds": 4.72024225,
       "missing": [],
       "spec": {
-        "version": 1,
-        "name": "Push-up counter",
-        "about": "Tap to add one push-up, swipe down to reset",
+        "version": 2,
+        "name": "Push-ups",
+        "about": "Tap to count push-ups",
         "state": {
           "count": 0
         },
@@ -63,17 +63,92 @@
     {
       "n": 2,
       "request": "A shopping list where I add things by voice and tick them off.",
-      "kind": "cannot",
+      "kind": "spec",
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 11.975922374999998,
-      "missing": [
-        "voice_input",
-        "list_state",
-        "other:text-entry"
-      ],
-      "reason": "Adding items by voice or typing is not possible: the spec has no voice or text input, and lists cannot grow at runtime."
+      "seconds": 5.233376208999999,
+      "missing": [],
+      "spec": {
+        "version": 2,
+        "name": "Shopping list",
+        "about": "Add items by voice, tap an item to tick it off",
+        "state": {
+          "items": [],
+          "heard": ""
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "SHOPPING: {items.left} left",
+                "x": 0,
+                "y": 0,
+                "w": 576,
+                "h": 40
+              },
+              {
+                "id": "list",
+                "type": "list",
+                "itemsFrom": "items",
+                "ticks": true,
+                "empty": "Nothing yet. Tap Add in the menu",
+                "input": true,
+                "x": 0,
+                "y": 40,
+                "w": 576,
+                "h": 248,
+                "onSelect": [
+                  {
+                    "do": "tick",
+                    "key": "items"
+                  }
+                ]
+              }
+            ],
+            "menu": [
+              {
+                "label": "Add by voice",
+                "do": [
+                  {
+                    "do": "listen",
+                    "into": "heard",
+                    "hint": "Say an item"
+                  },
+                  {
+                    "do": "push",
+                    "key": "items",
+                    "value": "{heard}"
+                  }
+                ]
+              },
+              {
+                "label": "Clear ticked",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "ticked"
+                  }
+                ]
+              },
+              {
+                "label": "Clear all",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "all"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
     },
     {
       "n": 3,
@@ -82,10 +157,10 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 5.594678750000003,
+      "seconds": 5.7492534169999985,
       "missing": [],
       "spec": {
-        "version": 1,
+        "version": 2,
         "name": "Running late",
         "about": "One tap tells the group chat you are 5 minutes late",
         "state": {
@@ -122,20 +197,19 @@
     {
       "n": 4,
       "request": "A 30 second rest timer between sets.",
-      "kind": "cannot",
+      "kind": "spec",
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 8.291828625000003,
+      "seconds": 6.439294875,
       "missing": [],
-      "reason": "Cannot count down 30 seconds: the glasses run no timers and no background alerts.",
-      "closest": {
-        "version": 1,
-        "name": "Set counter",
-        "about": "Tap to log each set, save the total to Notion",
+      "spec": {
+        "version": 2,
+        "name": "Rest timer",
+        "about": "Tap for a 30 second rest between sets, counts the sets you finish",
         "state": {
-          "sets": 0,
-          "status": ""
+          "left": 0,
+          "sets": 0
         },
         "start": "main",
         "pages": {
@@ -144,52 +218,51 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "SETS"
+                "text": "REST"
               },
               {
-                "id": "count",
+                "id": "time",
                 "type": "text",
-                "text": "Sets done: {sets}",
+                "text": "{left:mmss}",
                 "input": true
+              },
+              {
+                "id": "sets",
+                "type": "text",
+                "text": "Sets done: {sets}"
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: +1 set   Swipe down: reset\nRest 30 s on your own clock\n{status}"
+                "text": "Tap: start 30 s   Swipe down: stop"
               }
             ],
             "on": {
               "tap": [
                 {
-                  "do": "add",
-                  "key": "sets",
-                  "by": 1
+                  "do": "set",
+                  "key": "left",
+                  "to": 30
                 }
               ],
               "swipe_down": [
                 {
                   "do": "set",
-                  "key": "sets",
+                  "key": "left",
                   "to": 0
                 }
               ]
             },
-            "menu": [
-              {
-                "label": "Save to Notion",
-                "do": [
-                  {
-                    "do": "call",
-                    "connector": "notion.append",
-                    "args": {
-                      "text": "Sets done: {sets}"
-                    },
-                    "into": "status",
-                    "confirm": true
-                  }
-                ]
-              }
-            ]
+            "countdown": {
+              "key": "left",
+              "then": [
+                {
+                  "do": "add",
+                  "key": "sets",
+                  "by": 1
+                }
+              ]
+            }
           }
         }
       }
@@ -201,12 +274,12 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 13.844926374999998,
+      "seconds": 8.951593541000001,
       "missing": [],
       "spec": {
-        "version": 1,
+        "version": 2,
         "name": "Carbonara",
-        "about": "Step-by-step Roman carbonara, swipe to move between steps",
+        "about": "Cook carbonara, one step per page",
         "state": {},
         "start": "s1",
         "pages": {
@@ -215,13 +288,18 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "CARBONARA (serves 2)",
+                "text": "CARBONARA 1/6"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Bring a large pot of water to a boil and salt it well. Cook 200 g spaghetti until al dente.",
                 "input": true
               },
               {
-                "id": "ing",
+                "id": "hint",
                 "type": "text",
-                "text": "200g spaghetti\n100g guanciale or pancetta\n2 egg yolks + 1 whole egg\n50g pecorino romano, finely grated\nBlack pepper, salt\n\nSwipe up: next"
+                "text": "Swipe up: next"
               }
             ],
             "on": {
@@ -238,13 +316,18 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "1. PREP",
+                "text": "CARBONARA 2/6"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Cut 100 g guanciale or pancetta into small cubes. Put them in a cold pan and heat slowly until crisp.",
                 "input": true
               },
               {
-                "id": "body",
+                "id": "hint",
                 "type": "text",
-                "text": "Cut the guanciale into strips about 1cm wide.\n\nIn a bowl, beat the 3 eggs with the grated pecorino and a good grind of black pepper. Set both aside.\n\nSwipe up: next   Swipe down: back"
+                "text": "Swipe up: next   Swipe down: back"
               }
             ],
             "on": {
@@ -267,13 +350,18 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "2. BOIL PASTA",
+                "text": "CARBONARA 3/6"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Whisk 2 whole eggs and 2 yolks with 50 g grated pecorino and plenty of black pepper.",
                 "input": true
               },
               {
-                "id": "body",
+                "id": "hint",
                 "type": "text",
-                "text": "Bring a large pot of water to a rolling boil.\n\nSalt it well. It should taste like the sea.\n\nAdd the spaghetti and cook 1 minute less than the packet says.\n\nSwipe up: next   Swipe down: back"
+                "text": "Swipe up: next   Swipe down: back"
               }
             ],
             "on": {
@@ -296,13 +384,18 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "3. CRISP GUANCIALE",
+                "text": "CARBONARA 4/6"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Reserve a cup of pasta water. Drain the spaghetti and add it to the pan with the guanciale, off the heat.",
                 "input": true
               },
               {
-                "id": "body",
+                "id": "hint",
                 "type": "text",
-                "text": "Put the guanciale in a cold, dry pan.\n\nHeat over medium, stirring now and then, for 5 to 7 minutes until crisp and the fat has rendered.\n\nTurn the heat off. Leave the pan on the hob.\n\nSwipe up: next   Swipe down: back"
+                "text": "Swipe up: next   Swipe down: back"
               }
             ],
             "on": {
@@ -325,13 +418,18 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "4. COMBINE",
+                "text": "CARBONARA 5/6"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Pour in the egg and cheese mix and toss quickly. Add splashes of pasta water until the sauce is creamy.",
                 "input": true
               },
               {
-                "id": "body",
+                "id": "hint",
                 "type": "text",
-                "text": "Before draining, scoop out a mug of pasta water.\n\nDrain the pasta and add it to the guanciale pan.\n\nOff the heat, pour in the egg and cheese, and toss fast.\n\nAdd a splash of pasta water to make it creamy. It must not scramble.\n\nSwipe up: next   Swipe down: back"
+                "text": "Swipe up: next   Swipe down: back"
               }
             ],
             "on": {
@@ -354,13 +452,18 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "5. SERVE",
+                "text": "CARBONARA 6/6"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Serve right away with extra pecorino and pepper. Never return the pan to the heat, or the eggs will scramble.",
                 "input": true
               },
               {
-                "id": "body",
+                "id": "hint",
                 "type": "text",
-                "text": "Serve straight away in warm bowls.\n\nTop with more pecorino and black pepper.\n\nEat it hot. Carbonara does not wait.\n\nSwipe down: back"
+                "text": "Swipe down: back"
               }
             ],
             "on": {
@@ -382,18 +485,18 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 9.746295832999996,
+      "seconds": 10.242643375,
       "missing": [
-        "timer",
         "background"
       ],
-      "reason": "The glasses cannot count down or send a reminder while the app is closed, so a 10-minute alert is not possible.",
+      "reason": "Glasses can't remind you while the app is closed. A 10-minute timer works only while it is open on screen.",
       "closest": {
-        "version": 1,
-        "name": "Pasta check",
-        "about": "A note to check the pasta. Not a timer.",
+        "version": 2,
+        "name": "Pasta timer",
+        "about": "Tap to start a 10 minute pasta timer, open on screen",
         "state": {
-          "status": "Tap when drained"
+          "left": 0,
+          "msg": "Tap to start 10 min"
         },
         "start": "main",
         "pages": {
@@ -402,26 +505,53 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "PASTA"
+                "text": "PASTA TIMER"
               },
               {
-                "id": "tip",
+                "id": "time",
                 "type": "text",
-                "text": "Set a phone timer for the packet time, then drain."
+                "text": "{left:mmss}",
+                "input": true
               },
               {
                 "id": "msg",
                 "type": "text",
-                "text": "{status}",
-                "input": true
+                "text": "{msg}"
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: start 10 min   Swipe down: stop"
               }
             ],
             "on": {
               "tap": [
                 {
                   "do": "set",
-                  "key": "status",
-                  "to": "Drained. Serve now."
+                  "key": "left",
+                  "to": 600
+                },
+                {
+                  "do": "set",
+                  "key": "msg",
+                  "to": ""
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 0
+                }
+              ]
+            },
+            "countdown": {
+              "key": "left",
+              "then": [
+                {
+                  "do": "set",
+                  "key": "msg",
+                  "to": "Take the pasta off now!"
                 }
               ]
             }
@@ -436,14 +566,12 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 7.251328416999997,
-      "missing": [
-        "other:daily reset"
-      ],
+      "seconds": 6.7705792919999945,
+      "missing": [],
       "spec": {
-        "version": 1,
+        "version": 2,
         "name": "Water today",
-        "about": "Tap to count each glass of water you drink today",
+        "about": "Tap to add a glass of water, swipe down to reset for a new day",
         "state": {
           "glasses": 0
         },
@@ -465,7 +593,7 @@
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap +1   Swipe down: reset"
+                "text": "Tap +1   Swipe down: reset to 0"
               }
             ],
             "on": {
@@ -495,14 +623,12 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 9.441576541000002,
-      "missing": [
-        "math"
-      ],
+      "seconds": 7.645472457999997,
+      "missing": [],
       "spec": {
-        "version": 1,
+        "version": 2,
         "name": "Bill split",
-        "about": "£84 bill, 12% tip, split 4 ways",
+        "about": "Split 84 pounds between 4 people with 12% tip",
         "state": {},
         "start": "main",
         "pages": {
@@ -514,9 +640,15 @@
                 "text": "BILL SPLIT"
               },
               {
-                "id": "result",
+                "id": "total",
                 "type": "text",
-                "text": "Bill: £84.00\nTip 12%: £10.08\nTotal: £94.08\nEach of 4: £23.52"
+                "text": "Bill 84.00 + tip 10.08 = 94.08 pounds"
+              },
+              {
+                "id": "each",
+                "type": "text",
+                "text": "Each of 4 pays 23.52 pounds",
+                "input": true
               }
             ]
           }
@@ -530,58 +662,102 @@
       "attempts": 2,
       "validFirstTime": false,
       "validAfterRepair": true,
-      "seconds": 11.199517291999989,
-      "missing": [
-        "list_state"
-      ],
+      "seconds": 11.854007207999995,
+      "missing": [],
       "spec": {
-        "version": 1,
-        "name": "Weekend packpack",
-        "about": "Packing list for a weekend trip. Tap an item to tick it off",
+        "version": 2,
+        "name": "Weekend packing",
+        "about": "Tick off your weekend trip packing list",
         "state": {
-          "done": 0,
-          "total": 20,
-          "status": "Tap an item to tick it off"
+          "items": [
+            "Clothes for 2 days",
+            "Toothbrush and toothpaste",
+            "Phone charger",
+            "Medications",
+            "Underwear and socks",
+            "Pajamas",
+            "Wallet and ID",
+            "Keys",
+            "Toiletries",
+            "Jacket or sweater"
+          ],
+          "heard": ""
         },
-        "start": "list",
+        "start": "main",
         "pages": {
-          "list": {
+          "main": {
             "containers": [
               {
                 "id": "title",
                 "type": "text",
-                "text": "WEEKEND PACK"
+                "text": "PACKING: {items.left} left",
+                "x": 0,
+                "y": 0,
+                "w": 576,
+                "h": 40
               },
               {
-                "id": "progress",
-                "type": "text",
-                "text": "Packed {done} of {total}"
-              },
-              {
-                "id": "items",
+                "id": "list",
                 "type": "list",
+                "itemsFrom": "items",
+                "ticks": true,
+                "empty": "Nothing yet. Tap Add in the menu",
                 "input": true,
-                "items": [
-                  "[ ] Clothes x2 days",
-                  "[ ] Underwear and socks",
-                  "[ ] Sleepwear",
-                  "[ ] Toothbrush and paste",
-                  "[ ] Deodorant",
-                  "[ ] Medication",
-                  "[ ] Phone and charger",
-                  "[ ] Wallet and ID",
-                  "[ ] Keys",
-                  "[ ] Headphones",
-                  "[ ] Jacket",
-                  "[ ] Comfortable shoes",
-                  "[ ] Sunglasses",
-                  "[ ] Water bottle",
-                  "[ ] Snacks",
-                  "[ ] Travel pillow",
-                  "[ ] Book or e-reader",
-                  "[ ] Hairbrush",
-                  "[ ] Toiletries bag",
-                  "[ ] Laundry bag"
+                "x": 0,
+                "y": 40,
+                "w": 576,
+                "h": 248,
+                "onSelect": [
+                  {
+                    "do": "tick",
+                    "key": "items"
+                  }
+                ]
+              }
+            ],
+            "menu": [
+              {
+                "label": "Add by voice",
+                "do": [
+                  {
+                    "do": "listen",
+                    "into": "heard",
+                    "hint": "Say an item"
+                  },
+                  {
+                    "do": "push",
+                    "key": "items",
+                    "value": "{heard}"
+                  }
+                ]
+              },
+              {
+                "label": "Untick all",
+                "do": [
+                  {
+                    "do": "untick_all",
+                    "key": "items"
+                  }
+                ]
+              },
+              {
+                "label": "Clear ticked",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "ticked"
+                  }
+                ]
+              },
+              {
+                "label": "Clear all",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "all"
+                  }
                 ]
               }
             ]
@@ -596,17 +772,18 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 5.927834625000004,
+      "seconds": 9.887518458999999,
       "missing": [
         "live_data"
       ],
-      "reason": "Glasses cannot fetch live bus times; the spec has no live data action.",
+      "reason": "Live bus times need a live data feed, which the glasses cannot fetch.",
       "closest": {
-        "version": 1,
+        "version": 2,
         "name": "Bus times",
-        "about": "Type your next bus times into Notes-style list, read them on the glasses",
+        "about": "Save your bus times by voice and check them here",
         "state": {
-          "times": "Edit the list in the spec"
+          "times": [],
+          "heard": ""
         },
         "start": "main",
         "pages": {
@@ -615,24 +792,51 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "NEXT BUSES"
+                "text": "BUS TIMES",
+                "x": 0,
+                "y": 0,
+                "w": 576,
+                "h": 40
               },
               {
-                "id": "times",
-                "type": "text",
-                "text": "{times}",
-                "input": true
+                "id": "list",
+                "type": "list",
+                "itemsFrom": "times",
+                "empty": "No times yet. Add one in the menu",
+                "input": true,
+                "x": 0,
+                "y": 40,
+                "w": 576,
+                "h": 248
               }
             ],
-            "on": {
-              "tap": [
-                {
-                  "do": "set",
-                  "key": "times",
-                  "to": "Update this app with the times you see at the stop"
-                }
-              ]
-            }
+            "menu": [
+              {
+                "label": "Add time by voice",
+                "do": [
+                  {
+                    "do": "listen",
+                    "into": "heard",
+                    "hint": "Say the bus time, e.g. 8:15"
+                  },
+                  {
+                    "do": "push",
+                    "key": "times",
+                    "value": "{heard}"
+                  }
+                ]
+              },
+              {
+                "label": "Clear all",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "times",
+                    "which": "all"
+                  }
+                ]
+              }
+            ]
           }
         }
       }
@@ -640,22 +844,18 @@
     {
       "n": 11,
       "request": "Flip a coin when I tap.",
-      "kind": "cannot",
+      "kind": "spec",
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 10.447327749999996,
-      "missing": [
-        "random"
-      ],
-      "reason": "The glasses cannot pick random results, so they cannot flip a coin. Closest: you flip a real coin and log the result.",
-      "closest": {
-        "version": 1,
-        "name": "Coin tally",
-        "about": "Flip a real coin, log heads or tails from the menu",
+      "seconds": 5.485363415999993,
+      "missing": [],
+      "spec": {
+        "version": 2,
+        "name": "Coin flip",
+        "about": "Tap to flip a coin",
         "state": {
-          "heads": 0,
-          "tails": 0
+          "result": "Tap to flip"
         },
         "start": "main",
         "pages": {
@@ -664,56 +864,27 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "COIN TALLY"
+                "text": "COIN FLIP"
               },
               {
-                "id": "count",
+                "id": "result",
                 "type": "text",
-                "text": "Heads {heads}   Tails {tails}",
+                "text": "{result}",
                 "input": true
-              },
-              {
-                "id": "hint",
-                "type": "text",
-                "text": "Flip a real coin. Menu: Heads or Tails.\nSwipe down: reset"
               }
             ],
             "on": {
-              "swipe_down": [
+              "tap": [
                 {
-                  "do": "set",
-                  "key": "heads",
-                  "to": 0
-                },
-                {
-                  "do": "set",
-                  "key": "tails",
-                  "to": 0
+                  "do": "pick",
+                  "from": [
+                    "Heads",
+                    "Tails"
+                  ],
+                  "into": "result"
                 }
               ]
-            },
-            "menu": [
-              {
-                "label": "Heads",
-                "do": [
-                  {
-                    "do": "add",
-                    "key": "heads",
-                    "by": 1
-                  }
-                ]
-              },
-              {
-                "label": "Tails",
-                "do": [
-                  {
-                    "do": "add",
-                    "key": "tails",
-                    "by": 1
-                  }
-                ]
-              }
-            ]
+            }
           }
         }
       }
@@ -725,14 +896,12 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 9.070962291999997,
-      "missing": [
-        "condition"
-      ],
+      "seconds": 8.627530624999999,
+      "missing": [],
       "spec": {
-        "version": 1,
+        "version": 2,
         "name": "Table tennis",
-        "about": "Keep score: tap for your point, swipe up for Sam's",
+        "about": "Keep score for your table tennis match against Sam",
         "state": {
           "me": 0,
           "sam": 0
@@ -744,18 +913,18 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "ME vs SAM"
+                "text": "TABLE TENNIS: YOU vs SAM"
               },
               {
                 "id": "score",
                 "type": "text",
-                "text": "{me} - {sam}",
+                "text": "{me}  -  {sam}",
                 "input": true
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: my point   Swipe up: Sam's point"
+                "text": "Tap: you +1   Swipe up: Sam +1"
               }
             ],
             "on": {
@@ -802,19 +971,50 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 11.287486749999996,
-      "missing": [
-        "timer"
-      ],
+      "seconds": 12.175758417000004,
+      "missing": [],
       "spec": {
-        "version": 1,
+        "version": 2,
         "name": "Breathe 4-4-4",
-        "about": "Tap through in, hold, out. You set the pace, there is no timer.",
+        "about": "Breathe in 4 s, hold 4 s, out 4 s, repeat",
         "state": {
-          "cycles": 0
+          "t": 0
         },
-        "start": "in",
+        "start": "ready",
         "pages": {
+          "ready": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "BREATHING 4-4-4"
+              },
+              {
+                "id": "info",
+                "type": "text",
+                "text": "In 4 s, hold 4 s, out 4 s",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: start"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "set",
+                  "key": "t",
+                  "to": 4
+                },
+                {
+                  "do": "go",
+                  "page": "in"
+                }
+              ]
+            }
+          },
           "in": {
             "containers": [
               {
@@ -823,19 +1023,38 @@
                 "text": "BREATHE IN"
               },
               {
-                "id": "guide",
+                "id": "count",
                 "type": "text",
-                "text": "Count to 4 in your head\nTap when done",
+                "text": "{t}",
                 "input": true
               },
               {
-                "id": "cycles",
+                "id": "hint",
                 "type": "text",
-                "text": "Cycles: {cycles}"
+                "text": "Swipe down: stop"
               }
             ],
             "on": {
-              "tap": [
+              "swipe_down": [
+                {
+                  "do": "set",
+                  "key": "t",
+                  "to": 0
+                },
+                {
+                  "do": "go",
+                  "page": "ready"
+                }
+              ]
+            },
+            "countdown": {
+              "key": "t",
+              "then": [
+                {
+                  "do": "set",
+                  "key": "t",
+                  "to": 4
+                },
                 {
                   "do": "go",
                   "page": "hold"
@@ -851,19 +1070,38 @@
                 "text": "HOLD"
               },
               {
-                "id": "guide",
+                "id": "count",
                 "type": "text",
-                "text": "Count to 4 in your head\nTap when done",
+                "text": "{t}",
                 "input": true
               },
               {
-                "id": "cycles",
+                "id": "hint",
                 "type": "text",
-                "text": "Cycles: {cycles}"
+                "text": "Swipe down: stop"
               }
             ],
             "on": {
-              "tap": [
+              "swipe_down": [
+                {
+                  "do": "set",
+                  "key": "t",
+                  "to": 0
+                },
+                {
+                  "do": "go",
+                  "page": "ready"
+                }
+              ]
+            },
+            "countdown": {
+              "key": "t",
+              "then": [
+                {
+                  "do": "set",
+                  "key": "t",
+                  "to": 4
+                },
                 {
                   "do": "go",
                   "page": "out"
@@ -879,23 +1117,37 @@
                 "text": "BREATHE OUT"
               },
               {
-                "id": "guide",
+                "id": "count",
                 "type": "text",
-                "text": "Count to 4 in your head\nTap when done. Next tap starts a new cycle.",
+                "text": "{t}",
                 "input": true
               },
               {
-                "id": "cycles",
+                "id": "hint",
                 "type": "text",
-                "text": "Cycles: {cycles}"
+                "text": "Swipe down: stop"
               }
             ],
             "on": {
-              "tap": [
+              "swipe_down": [
                 {
-                  "do": "add",
-                  "key": "cycles",
-                  "by": 1
+                  "do": "set",
+                  "key": "t",
+                  "to": 0
+                },
+                {
+                  "do": "go",
+                  "page": "ready"
+                }
+              ]
+            },
+            "countdown": {
+              "key": "t",
+              "then": [
+                {
+                  "do": "set",
+                  "key": "t",
+                  "to": 4
                 },
                 {
                   "do": "go",
@@ -910,15 +1162,69 @@
     {
       "n": 14,
       "request": "Let me dictate a quick thought and save it to Notion.",
-      "kind": "cannot",
+      "kind": "spec",
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 7.476336832999994,
-      "missing": [
-        "voice_input"
-      ],
-      "reason": "Dictation is not possible: the spec has no voice input, and long press (voice) is reserved by the runtime."
+      "seconds": 8.232076541000001,
+      "missing": [],
+      "spec": {
+        "version": 2,
+        "name": "Quick note",
+        "about": "Dictate a thought and save it to Notion",
+        "state": {
+          "heard": "",
+          "status": "Not saved yet"
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "QUICK NOTE"
+              },
+              {
+                "id": "note",
+                "type": "text",
+                "text": "{heard}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: dictate   Menu: save to Notion\n{status}"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "listen",
+                  "into": "heard",
+                  "hint": "Say your thought"
+                }
+              ]
+            },
+            "menu": [
+              {
+                "label": "Save to Notion",
+                "do": [
+                  {
+                    "do": "call",
+                    "connector": "notion.append",
+                    "args": {
+                      "text": "{heard}"
+                    },
+                    "into": "status",
+                    "confirm": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
     },
     {
       "n": 15,
@@ -927,37 +1233,39 @@
       "attempts": 2,
       "validFirstTime": false,
       "validAfterRepair": true,
-      "seconds": 15.07388233400001,
+      "seconds": 18.420211874999993,
       "missing": [],
       "spec": {
-        "version": 1,
+        "version": 2,
         "name": "Restaurant Spanish",
-        "about": "10 useful restaurant phrases, 6 pages of rotating sets",
+        "about": "10 useful Spanish phrases for ordering at a restaurant",
         "state": {
-          "n": 1
+          "i": 1
         },
         "start": "p1",
         "pages": {
           "p1": {
             "containers": [
               {
-                "id": "num",
+                "id": "title",
                 "type": "text",
-                "text": "1-2 / 10"
+                "text": "RESTAURANT 1/10"
               },
               {
                 "id": "es",
-                "type": "list",
-                "items": [
-                  "Una mesa para dos, por favor.",
-                  "La carta, por favor."
-                ],
+                "type": "text",
+                "text": "Una mesa para dos, por favor.",
                 "input": true
               },
               {
                 "id": "en",
                 "type": "text",
-                "text": "A table for two. / The menu, please."
+                "text": "A table for two, please."
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next"
               }
             ],
             "on": {
@@ -972,23 +1280,25 @@
           "p2": {
             "containers": [
               {
-                "id": "num",
+                "id": "title",
                 "type": "text",
-                "text": "3 / 10"
+                "text": "RESTAURANT 2/10"
               },
               {
                 "id": "es",
-                "type": "list",
-                "items": [
-                  "¿Qué me recomienda?",
-                  "Quisiera agua, por favor."
-                ],
+                "type": "text",
+                "text": "La carta, por favor.",
                 "input": true
               },
               {
                 "id": "en",
                 "type": "text",
-                "text": "What do you recommend? / I would like water, please."
+                "text": "The menu, please."
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
               }
             ],
             "on": {
@@ -1009,23 +1319,25 @@
           "p3": {
             "containers": [
               {
-                "id": "num",
+                "id": "title",
                 "type": "text",
-                "text": "5-6 / 10"
+                "text": "RESTAURANT 3/10"
               },
               {
                 "id": "es",
-                "type": "list",
-                "items": [
-                  "Una cerveza, por favor.",
-                  "¿Puedo ver la carta de vinos?"
-                ],
+                "type": "text",
+                "text": "Quisiera el pollo, por favor.",
                 "input": true
               },
               {
                 "id": "en",
                 "type": "text",
-                "text": "A beer, please. / Can I see the wine list?"
+                "text": "I would like the chicken, please."
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
               }
             ],
             "on": {
@@ -1046,9 +1358,9 @@
           "p4": {
             "containers": [
               {
-                "id": "num",
+                "id": "title",
                 "type": "text",
-                "text": "7 / 10"
+                "text": "RESTAURANT 4/10"
               },
               {
                 "id": "es",
@@ -1060,6 +1372,11 @@
                 "id": "en",
                 "type": "text",
                 "text": "Do you have gluten-free options?"
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
               }
             ],
             "on": {
@@ -1080,23 +1397,25 @@
           "p5": {
             "containers": [
               {
-                "id": "num",
+                "id": "title",
                 "type": "text",
-                "text": "8-9 / 10"
+                "text": "RESTAURANT 5/10"
               },
               {
                 "id": "es",
-                "type": "list",
-                "items": [
-                  "La cuenta, por favor.",
-                  "¿Se puede pagar con tarjeta?"
-                ],
+                "type": "text",
+                "text": "¿Qué me recomienda?",
                 "input": true
               },
               {
                 "id": "en",
                 "type": "text",
-                "text": "The check, please. / Can I pay by card?"
+                "text": "What do you recommend?"
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
               }
             ],
             "on": {
@@ -1117,27 +1436,188 @@
           "p6": {
             "containers": [
               {
-                "id": "num",
+                "id": "title",
                 "type": "text",
-                "text": "10 / 10"
+                "text": "RESTAURANT 6/10"
               },
               {
                 "id": "es",
                 "type": "text",
-                "text": "¡Estaba delicioso, gracias!",
+                "text": "La cuenta, por favor.",
                 "input": true
               },
               {
                 "id": "en",
                 "type": "text",
-                "text": "It was delicious, thank you!"
+                "text": "The check, please."
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "p7"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "p5"
+                }
+              ]
+            }
+          },
+          "p7": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "RESTAURANT 7/10"
+              },
+              {
+                "id": "es",
+                "type": "text",
+                "text": "¿Puede traerme agua, por favor?",
+                "input": true
+              },
+              {
+                "id": "en",
+                "type": "text",
+                "text": "Can you bring me water, please?"
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "p8"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "p6"
+                }
+              ]
+            }
+          },
+          "p8": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "RESTAURANT 8/10"
+              },
+              {
+                "id": "es",
+                "type": "text",
+                "text": "¿Dónde está el baño?",
+                "input": true
+              },
+              {
+                "id": "en",
+                "type": "text",
+                "text": "Where is the bathroom?"
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "p9"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "p7"
+                }
+              ]
+            }
+          },
+          "p9": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "RESTAURANT 9/10"
+              },
+              {
+                "id": "es",
+                "type": "text",
+                "text": "Está delicioso. ¡Gracias!",
+                "input": true
+              },
+              {
+                "id": "en",
+                "type": "text",
+                "text": "It is delicious. Thank you!"
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "p10"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "p8"
+                }
+              ]
+            }
+          },
+          "p10": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "RESTAURANT 10/10"
+              },
+              {
+                "id": "es",
+                "type": "text",
+                "text": "La cuenta, por favor, y gracias.",
+                "input": true
+              },
+              {
+                "id": "en",
+                "type": "text",
+                "text": "The check, please, and thank you."
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe down: back"
               }
             ],
             "on": {
               "swipe_down": [
                 {
                   "do": "go",
-                  "page": "p5"
+                  "page": "p9"
                 }
               ]
             }
@@ -1148,23 +1628,161 @@
     {
       "n": 16,
       "request": "A pomodoro timer: 25 minutes work, 5 minutes break.",
+      "kind": "spec",
+      "attempts": 1,
+      "validFirstTime": true,
+      "validAfterRepair": false,
+      "seconds": 15.420272042000025,
+      "missing": [],
+      "spec": {
+        "version": 2,
+        "name": "Pomodoro",
+        "about": "25 min work, 5 min break, repeating",
+        "state": {
+          "left": 0,
+          "rounds": 0
+        },
+        "start": "work",
+        "pages": {
+          "work": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "WORK 25 min"
+              },
+              {
+                "id": "time",
+                "type": "text",
+                "text": "{left:mmss}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: start   Swipe down: stop\nPomodoros done: {rounds}"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 1500
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 0
+                }
+              ]
+            },
+            "countdown": {
+              "key": "left",
+              "then": [
+                {
+                  "do": "add",
+                  "key": "rounds",
+                  "by": 1
+                },
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 300
+                },
+                {
+                  "do": "go",
+                  "page": "break"
+                }
+              ]
+            }
+          },
+          "break": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "BREAK 5 min"
+              },
+              {
+                "id": "time",
+                "type": "text",
+                "text": "{left:mmss}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: skip break"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 0
+                },
+                {
+                  "do": "go",
+                  "page": "work"
+                }
+              ]
+            },
+            "countdown": {
+              "key": "left",
+              "then": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 1500
+                },
+                {
+                  "do": "go",
+                  "page": "work"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "n": 17,
+      "request": "Play snake.",
       "kind": "cannot",
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 11.126143624999997,
+      "seconds": 7.215554750000011,
       "missing": [
-        "timer",
-        "background"
+        "realtime_game"
       ],
-      "reason": "Glasses cannot count down 25 or 5 minutes or alert you when a phase ends.",
-      "closest": {
-        "version": 1,
-        "name": "Pomodoro log",
-        "about": "Count finished 25 min work sessions. Time them on your phone.",
+      "reason": "Snake needs continuous real-time movement, which the glasses cannot run."
+    },
+    {
+      "n": 18,
+      "request": "A checklist before I leave the house: keys, wallet, phone, charger.",
+      "kind": "spec",
+      "attempts": 2,
+      "validFirstTime": false,
+      "validAfterRepair": true,
+      "seconds": 11.18467291699999,
+      "missing": [],
+      "spec": {
+        "version": 2,
+        "name": "Leaving checklist",
+        "about": "Tick off keys, wallet, phone and charger before you leave",
         "state": {
-          "done": 0,
-          "status": ""
+          "items": [
+            "Keys",
+            "Wallet",
+            "Phone",
+            "Charger"
+          ],
+          "heard": ""
         },
         "start": "main",
         "pages": {
@@ -1173,48 +1791,63 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "POMODORO LOG"
+                "text": "LEAVING: {items.left} left",
+                "x": 0,
+                "y": 0,
+                "w": 576,
+                "h": 40
               },
               {
-                "id": "count",
-                "type": "text",
-                "text": "Done: {done}",
-                "input": true
-              },
-              {
-                "id": "hint",
-                "type": "text",
-                "text": "Work 25 min, break 5 min\nTap: +1 session done\nSwipe down: reset\n{status}"
+                "id": "list",
+                "type": "list",
+                "itemsFrom": "items",
+                "ticks": true,
+                "empty": "Nothing yet. Tap Add in the menu",
+                "input": true,
+                "x": 0,
+                "y": 40,
+                "w": 576,
+                "h": 248,
+                "onSelect": [
+                  {
+                    "do": "tick",
+                    "key": "items"
+                  }
+                ]
               }
             ],
-            "on": {
-              "tap": [
-                {
-                  "do": "add",
-                  "key": "done",
-                  "by": 1
-                }
-              ],
-              "swipe_down": [
-                {
-                  "do": "set",
-                  "key": "done",
-                  "to": 0
-                }
-              ]
-            },
             "menu": [
               {
-                "label": "Save count to Notion",
+                "label": "Add item by voice",
                 "do": [
                   {
-                    "do": "call",
-                    "connector": "notion.append",
-                    "args": {
-                      "text": "Pomodoros done: {done}"
-                    },
-                    "into": "status",
-                    "confirm": true
+                    "do": "listen",
+                    "into": "heard",
+                    "hint": "Say an item"
+                  },
+                  {
+                    "do": "push",
+                    "key": "items",
+                    "value": "{heard}"
+                  }
+                ]
+              },
+              {
+                "label": "Reset checklist",
+                "do": [
+                  {
+                    "do": "untick_all",
+                    "key": "items"
+                  }
+                ]
+              },
+              {
+                "label": "Clear all",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "all"
                   }
                 ]
               }
@@ -1224,97 +1857,23 @@
       }
     },
     {
-      "n": 17,
-      "request": "Play snake.",
+      "n": 19,
+      "request": "Take a photo of this receipt and add it up.",
       "kind": "cannot",
-      "attempts": 2,
-      "validFirstTime": false,
-      "validAfterRepair": true,
-      "seconds": 12.625792874999984,
-      "missing": [
-        "realtime_game",
-        "timer",
-        "random",
-        "condition"
-      ],
-      "reason": "Snake needs live movement and a running clock, which the glasses cannot run.",
-      "closest": {
-        "version": 1,
-        "name": "Snake moves",
-        "about": "Tap to step a snake along a fixed path, one move per tap",
-        "state": {
-          "step": 0,
-          "move": "Tap to move the snake"
-        },
-        "start": "main",
-        "pages": {
-          "main": {
-            "containers": [
-              {
-                "id": "title",
-                "type": "text",
-                "text": "SNAKE"
-              },
-              {
-                "id": "board",
-                "type": "text",
-                "text": "Step {step}",
-                "input": true
-              },
-              {
-                "id": "hint",
-                "type": "text",
-                "text": "{move}"
-              }
-            ],
-            "on": {
-              "tap": [
-                {
-                  "do": "add",
-                  "key": "step",
-                  "by": 1
-                },
-                {
-                  "do": "set",
-                  "key": "move",
-                  "to": "Moved one square"
-                }
-              ],
-              "swipe_down": [
-                {
-                  "do": "set",
-                  "key": "step",
-                  "to": 0
-                },
-                {
-                  "do": "set",
-                  "key": "move",
-                  "to": "Reset to start"
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "n": 18,
-      "request": "A checklist before I leave the house: keys, wallet, phone, charger.",
-      "kind": "spec",
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 4.740551917000004,
+      "seconds": 13.66436854200001,
       "missing": [],
-      "spec": {
-        "version": 1,
-        "name": "Leaving checklist",
-        "about": "Tap each item as you check it, swipe down to reset",
+      "reason": "The glasses have no camera, so they cannot read a receipt photo. Say each line and price instead.",
+      "closest": {
+        "version": 2,
+        "name": "Receipt total",
+        "about": "Say each receipt line and price, get the total",
         "state": {
-          "keys": "[ ] Keys",
-          "wallet": "[ ] Wallet",
-          "phone": "[ ] Phone",
-          "charger": "[ ] Charger"
+          "lines": [],
+          "heard": "",
+          "total": ""
         },
         "start": "main",
         "pages": {
@@ -1323,107 +1882,82 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "LEAVING CHECKLIST"
+                "text": "RECEIPT TOTAL",
+                "x": 0,
+                "y": 0,
+                "w": 576,
+                "h": 40
               },
               {
                 "id": "list",
                 "type": "list",
-                "items": [
-                  "{keys}",
-                  "{wallet}",
-                  "{phone}",
-                  "{charger}"
-                ],
-                "input": true
-              }
-            ],
-            "on": {
-              "swipe_down": [
-                {
-                  "do": "set",
-                  "key": "keys",
-                  "to": "[ ] Keys"
-                },
-                {
-                  "do": "set",
-                  "key": "wallet",
-                  "to": "[ ] Wallet"
-                },
-                {
-                  "do": "set",
-                  "key": "phone",
-                  "to": "[ ] Phone"
-                },
-                {
-                  "do": "set",
-                  "key": "charger",
-                  "to": "[ ] Charger"
-                }
-              ]
-            }
-          }
-        }
-      }
-    },
-    {
-      "n": 19,
-      "request": "Take a photo of this receipt and add it up.",
-      "kind": "cannot",
-      "attempts": 2,
-      "validFirstTime": false,
-      "validAfterRepair": true,
-      "seconds": 14.214814207999996,
-      "missing": [
-        "camera",
-        "image",
-        "number entry"
-      ],
-      "reason": "No camera to photograph the receipt, and no way to enter amounts to add up.",
-      "closest": {
-        "version": 1,
-        "name": "Receipt total",
-        "about": "Type-free tally: tap to add each item price you set",
-        "state": {
-          "total": 0,
-          "status": ""
-        },
-        "start": "main",
-        "pages": {
-          "main": {
-            "containers": [
-              {
-                "id": "title",
-                "type": "text",
-                "text": "RECEIPT TOTAL"
+                "itemsFrom": "lines",
+                "empty": "No lines yet. Tap Add in the menu",
+                "input": true,
+                "x": 0,
+                "y": 40,
+                "w": 576,
+                "h": 190,
+                "onSelect": [
+                  {
+                    "do": "remove",
+                    "key": "lines",
+                    "which": "selected"
+                  }
+                ]
               },
               {
                 "id": "total",
                 "type": "text",
-                "text": "{total}",
-                "input": true
-              },
-              {
-                "id": "hint",
-                "type": "text",
-                "text": "Tap +1 to add 1 unit\nSwipe down: reset\n{status}"
+                "text": "Total: {total}",
+                "x": 0,
+                "y": 236,
+                "w": 576,
+                "h": 52
               }
             ],
-            "on": {
-              "tap": [
-                {
-                  "do": "add",
-                  "key": "total",
-                  "by": 1
-                }
-              ],
-              "swipe_down": [
-                {
-                  "do": "set",
-                  "key": "total",
-                  "to": 0
-                }
-              ]
-            }
+            "menu": [
+              {
+                "label": "Add line",
+                "do": [
+                  {
+                    "do": "listen",
+                    "into": "heard",
+                    "hint": "Say item and price"
+                  },
+                  {
+                    "do": "push",
+                    "key": "lines",
+                    "value": "{heard}"
+                  }
+                ]
+              },
+              {
+                "label": "Work out total",
+                "do": [
+                  {
+                    "do": "ask_ai",
+                    "prompt": "These are receipt lines, each with a price. Reply with only the sum of the prices as a number with two decimals: {lines}",
+                    "into": "total"
+                  }
+                ]
+              },
+              {
+                "label": "Clear all",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "lines",
+                    "which": "all"
+                  },
+                  {
+                    "do": "set",
+                    "key": "total",
+                    "to": ""
+                  }
+                ]
+              }
+            ]
           }
         }
       }
@@ -1435,24 +1969,32 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 11.814689790999983,
-      "missing": [
-        "timer"
-      ],
+      "seconds": 10.87434479199999,
+      "missing": [],
       "spec": {
-        "version": 1,
+        "version": 2,
         "name": "Stretch routine",
-        "about": "Five stretches, one at a time. Tap for the next.",
+        "about": "Six stretches, one per screen. Tap for the next",
         "state": {},
         "start": "s1",
         "pages": {
           "s1": {
             "containers": [
               {
-                "id": "body",
+                "id": "title",
                 "type": "text",
-                "text": "1/5 NECK SIDE\n\nTilt your right ear toward your right shoulder. Breathe slowly.\n\nTap: next",
+                "text": "STRETCH 1/6"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "NECK TILT\nTilt your ear toward your shoulder. Hold 20 s, then switch sides.",
                 "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: next"
               }
             ],
             "on": {
@@ -1467,10 +2009,20 @@
           "s2": {
             "containers": [
               {
-                "id": "body",
+                "id": "title",
                 "type": "text",
-                "text": "2/5 CHEST OPENER\n\nClasp your hands behind your back. Lift your chest and open your shoulders.\n\nTap: next",
+                "text": "STRETCH 2/6"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "SHOULDER ROLL\nRoll both shoulders back 10 times, then forward 10 times.",
                 "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: next"
               }
             ],
             "on": {
@@ -1479,22 +2031,26 @@
                   "do": "go",
                   "page": "s3"
                 }
-              ],
-              "swipe_down": [
-                {
-                  "do": "go",
-                  "page": "s1"
-                }
               ]
             }
           },
           "s3": {
             "containers": [
               {
-                "id": "body",
+                "id": "title",
                 "type": "text",
-                "text": "3/5 HAMSTRING\n\nSit tall and reach toward your toes. Keep your back long, not rounded.\n\nTap: next",
+                "text": "STRETCH 3/6"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "CHEST OPENER\nClasp your hands behind your back and lift them gently. Hold 20 s.",
                 "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: next"
               }
             ],
             "on": {
@@ -1503,22 +2059,26 @@
                   "do": "go",
                   "page": "s4"
                 }
-              ],
-              "swipe_down": [
-                {
-                  "do": "go",
-                  "page": "s2"
-                }
               ]
             }
           },
           "s4": {
             "containers": [
               {
-                "id": "body",
+                "id": "title",
                 "type": "text",
-                "text": "4/5 CAT-COW\n\nOn hands and knees, round your back up, then let it sag gently. Move with your breath.\n\nTap: next",
+                "text": "STRETCH 4/6"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "STANDING QUAD\nBend one knee and hold your foot behind you. Keep knees together. Hold 20 s per leg.",
                 "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: next"
               }
             ],
             "on": {
@@ -1527,22 +2087,54 @@
                   "do": "go",
                   "page": "s5"
                 }
-              ],
-              "swipe_down": [
-                {
-                  "do": "go",
-                  "page": "s3"
-                }
               ]
             }
           },
           "s5": {
             "containers": [
               {
-                "id": "body",
+                "id": "title",
                 "type": "text",
-                "text": "5/5 QUAD\n\nStand and pull one heel toward your seat. Hold a wall for balance. Switch sides.\n\nTap: finish",
+                "text": "STRETCH 5/6"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "HAMSTRING REACH\nStand with feet hip width. Fold forward from the hips and let your hands hang. Hold 20 s.",
                 "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: next"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "go",
+                  "page": "s6"
+                }
+              ]
+            }
+          },
+          "s6": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "STRETCH 6/6"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "CHILD'S POSE\nKneel, sit back on your heels, and reach your arms forward. Breathe slowly for 30 s.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: finish"
               }
             ],
             "on": {
@@ -1551,22 +2143,26 @@
                   "do": "go",
                   "page": "done"
                 }
-              ],
-              "swipe_down": [
-                {
-                  "do": "go",
-                  "page": "s4"
-                }
               ]
             }
           },
           "done": {
             "containers": [
               {
-                "id": "body",
+                "id": "title",
                 "type": "text",
-                "text": "ROUTINE DONE\n\nNice work. Tap to start again.",
+                "text": "ROUTINE COMPLETE"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Nice work. Your body thanks you.",
                 "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: start over"
               }
             ],
             "on": {

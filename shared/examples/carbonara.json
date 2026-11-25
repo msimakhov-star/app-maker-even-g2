@@ -1,0 +1,57 @@
+{
+  "version": 2,
+  "name": "Carbonara",
+  "about": "Cook carbonara, one step per page",
+  "state": {},
+  "start": "s1",
+  "pages": {
+    "s1": {
+      "containers": [
+        { "id": "title", "type": "text", "text": "CARBONARA 1/6" },
+        { "id": "step", "type": "text", "text": "Boil water and salt it well. Cook 200 g spaghetti until al dente.", "input": true },
+        { "id": "hint", "type": "text", "text": "Swipe up: next" }
+      ],
+      "on": { "swipe_up": [{ "do": "go", "page": "s2" }] }
+    },
+    "s2": {
+      "containers": [
+        { "id": "title", "type": "text", "text": "CARBONARA 2/6" },
+        { "id": "step", "type": "text", "text": "Fry 100 g diced guanciale or pancetta in a cold pan until crisp. Turn the heat off.", "input": true },
+        { "id": "hint", "type": "text", "text": "Swipe up: next   Swipe down: back" }
+      ],
+      "on": { "swipe_up": [{ "do": "go", "page": "s3" }], "swipe_down": [{ "do": "go", "page": "s1" }] }
+    },
+    "s3": {
+      "containers": [
+        { "id": "title", "type": "text", "text": "CARBONARA 3/6" },
+        { "id": "step", "type": "text", "text": "Whisk 2 eggs, 2 yolks and 50 g grated pecorino with lots of black pepper.", "input": true },
+        { "id": "hint", "type": "text", "text": "Swipe up: next   Swipe down: back" }
+      ],
+      "on": { "swipe_up": [{ "do": "go", "page": "s4" }], "swipe_down": [{ "do": "go", "page": "s2" }] }
+    },
+    "s4": {
+      "containers": [
+        { "id": "title", "type": "text", "text": "CARBONARA 4/6" },
+        { "id": "step", "type": "text", "text": "Save a cup of pasta water. Drain the pasta and add it to the pan, off the heat.", "input": true },
+        { "id": "hint", "type": "text", "text": "Swipe up: next   Swipe down: back" }
+      ],
+      "on": { "swipe_up": [{ "do": "go", "page": "s5" }], "swipe_down": [{ "do": "go", "page": "s3" }] }
+    },
+    "s5": {
+      "containers": [
+        { "id": "title", "type": "text", "text": "CARBONARA 5/6" },
+        { "id": "step", "type": "text", "text": "Pour in the egg mix and toss fast. Add splashes of pasta water until creamy.", "input": true },
+        { "id": "hint", "type": "text", "text": "Swipe up: next   Swipe down: back" }
+      ],
+      "on": { "swipe_up": [{ "do": "go", "page": "s6" }], "swipe_down": [{ "do": "go", "page": "s4" }] }
+    },
+    "s6": {
+      "containers": [
+        { "id": "title", "type": "text", "text": "CARBONARA 6/6" },
+        { "id": "step", "type": "text", "text": "Serve now with more pecorino and pepper. Never put the eggs back on the heat.", "input": true },
+        { "id": "hint", "type": "text", "text": "Swipe down: back" }
+      ],
+      "on": { "swipe_down": [{ "do": "go", "page": "s5" }] }
+    }
+  }
+}

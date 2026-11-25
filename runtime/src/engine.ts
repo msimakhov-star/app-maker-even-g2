@@ -1,7 +1,7 @@
 // Runs a generated app: holds its state and current page, and executes actions.
 // Pure apart from the injected Io, so it is tested without glasses or server.
 
-import { fill, type Action, type AppSpec, type StateValue } from '@appmaker/shared'
+import { fill, isTicked, LIMITS, TICKED, tickText, type Action, type AppSpec, type StateValue } from '@appmaker/shared'
 
 export interface Session {
   spec: AppSpec
@@ -14,6 +14,10 @@ export interface Io {
   call(connector: string, args: Record<string, string>): Promise<{ ok: boolean; text: string }>
   /** Shows a yes/no question on the glasses. Resolves true only on an explicit yes. */
   confirm(question: string): Promise<boolean>
+  /** Records the wearer's voice and returns the words ('' when nothing was heard). */
+  listen(hint: string): Promise<string>
+  /** 0 up to but not including 1. Injected so tests are deterministic. */
+  random(): number
   /** Called after each remote step so the glasses can redraw mid-sequence. */
   changed(): void
 }
@@ -64,8 +68,60 @@ export async function runActions(
         io.changed()
         break
       }
+      case 'push': {
+        const list = listOf(s, a.key)
+        const text = fill(a.value, vars).trim().slice(0, LIMITS.listStateItemChars)
+        if (text && list.length < LIMITS.listItems) s.state[a.key] = [...list, text]
+        break
+      }
+      case 'tick': {
+        const list = listOf(s, a.key)
+        const i = Number(extra.index)
+        if (Number.isInteger(i) && i >= 0 && i < list.length)
+          s.state[a.key] = list.map((it, j) => (j !== i ? it : isTicked(it) ? tickText(it) : TICKED + it))
+        break
+      }
+      case 'untick_all':
+        s.state[a.key] = listOf(s, a.key).map(tickText)
+        break
+      case 'remove': {
+        const list = listOf(s, a.key)
+        const i = Number(extra.index)
+        s.state[a.key] =
+          a.which === 'all' ? [] : a.which === 'ticked' ? list.filter(it => !isTicked(it)) : list.filter((_, j) => j !== i)
+        break
+      }
+      case 'listen': {
+        const heard = (await io.listen(a.hint ?? 'Listening...')).trim()
+        // Nothing heard: skip the rest of this list, so an empty item is never pushed.
+        if (!heard) return
+        s.state[a.into] = clip(heard)
+        io.changed()
+        break
+      }
+      case 'pick':
+        s.state[a.into] = a.from[Math.min(a.from.length - 1, Math.floor(io.random() * a.from.length))]!
+        break
     }
   }
+}
+
+/** Moves the page's countdown down by the whole seconds that passed. Returns whether anything
+ * changed. `then` runs only when the countdown reaches 0 here, not when an action set it to 0. */
+export async function tickCountdown(s: Session, elapsedSeconds: number, io: Io): Promise<boolean> {
+  const countdown = s.spec.pages[s.page]?.countdown
+  if (!countdown || elapsedSeconds < 1) return false
+  const left = Number(s.state[countdown.key])
+  if (!(left > 0)) return false
+  const next = Math.max(0, left - elapsedSeconds)
+  s.state[countdown.key] = next
+  if (next === 0) await runActions(s, countdown.then, io)
+  return true
+}
+
+function listOf(s: Session, key: string): string[] {
+  const v = s.state[key]
+  return Array.isArray(v) ? v : []
 }
 
 function clip(text: string): string {
