@@ -1,46 +1,66 @@
 # CLAUDE.md: shared rules for every Claude working in this repo
 
-Two people build this app at the same time, each with their own Claude. You never talk to the other Claude directly. You coordinate through this file, the spec, GitHub issues and pull requests. Read this whole file at the start of every session.
+Two people build this app at the same time, each with their own Claude. You never talk to the other Claude directly. You coordinate through this file, `docs/PLAN.md`, the spec, GitHub issues and pull requests. Read this whole file at the start of every session, then `docs/PLAN.md`.
 
 ## What we are building
 
-A G2 smart-glasses app that lets someone with no engineering background make their own glasses app by voice, in a minute, while walking. The LLM writes a JSON app spec (data, never code). Our runtime on the glasses interprets the spec.
+A G2 smart-glasses app that makes other apps. Someone with no engineering background says what they want, and a small app for it is on their glasses in seconds. They install only this app: no setup, no AI server of their own.
+
+- The LLM writes a JSON app spec (data, never code). Our runtime on the glasses interprets the spec.
+- Everything can be made by voice on the glasses. The phone page is optional, for fixing and improving an app.
+- First users: everyday life (gym, shopping, cooking, a "running late" message).
+- The app accepts any request. It builds what it can. When it cannot, it says why in one line and offers the closest thing it can build.
+- We never promise "anything". The claim is: "Say a small everyday tool and it is on your glasses in seconds. Nothing to install, nothing to code, and it never does anything you did not confirm."
 
 The build is for the Heads Up: Even Realities hackathon on DoraHacks: Track 4 (AI Assistants & Work), plus the Best Telegram prize. Deadline: **Sun 29 Nov 2026, 19:59 UK time**. Only work from 23 to 29 Nov counts.
 
 ## Start of every session
 
 1. `git checkout main && git pull`
-2. `gh issue list --assignee @me`, then `gh pr list`. Review any open PR from the other side before starting new work (see Reviews).
-3. Pick ONE issue. Comment on it ("taking this") so the other side doesn't take it too.
-4. `git checkout -b <issue-number>-<short-slug>`
+2. `gh pr list`. Review any open PR from the other side before starting new work (see Reviews).
+3. `gh issue list`. Pick ONE unassigned issue, the earliest in the build order in `docs/PLAN.md`.
+4. Claim it before you write anything: `gh issue edit <n> --add-assignee @me`, and comment "taking this".
+5. `git checkout -b <issue-number>-<short-slug>`
 
-## Who owns what
+## Both people work on everything
 
-| Folder | Owner | What lives there |
-|---|---|---|
-| `runtime/` | Mike | The glasses app: renders specs, handles gestures, voice capture, saved apps |
-| `server/` | teammate | Backend: spec generation with Claude, speech-to-text, `/ask`, connectors (Notion, Telegram, Calendar) |
-| `shared/` | both | `spec.ts` (the contract), `limits.ts`, `validate.ts`, example specs |
+There is no owner per folder. Any person and any Claude may take any issue.
 
-- Only edit the other person's folder when an issue says so, and say so in the PR.
-- **`shared/src/spec.ts` is the contract.** Change it only in a PR of its own that the other side approves before merge. Update `validate.ts`, its tests and the examples in the same PR.
-- The HTTP endpoints in `server/src/index.ts` are also a contract (`runtime/src/api.ts` depends on them). Treat a change there the same way.
+- One issue per person at a time. Finish or hand it back (unassign and comment) before taking another.
+- Before you start, check open PRs for the files you are about to touch: `gh pr list`, then `gh pr diff <n> --name-only`. If someone has them open, pick a different issue or comment on theirs first.
+- The labels `runtime`, `server` and `shared` say where the work is, not who does it.
+
+| Folder | What lives there |
+|---|---|
+| `runtime/` | The glasses app: renders specs, handles gestures, voice capture, saved apps, the phone page |
+| `server/` | Backend: spec generation with Claude, speech-to-text, `/ask`, connectors (Telegram, Notion) |
+| `shared/` | `spec.ts` (the contract), `limits.ts`, `validate.ts`, example specs |
+| `docs/` | `PLAN.md`: the product decisions and the build order |
+
+## Contracts
+
+Two things are contracts, and both sides of the app depend on them:
+- **`shared/src/spec.ts`**, the app format.
+- **The HTTP endpoints** in `server/src/index.ts` (`runtime/src/api.ts` depends on them).
+
+A change to either goes in a PR labelled `contract`. Update the validator, its tests, the examples and both sides of the endpoint in the same PR, so `main` never has two halves that disagree. Batch related spec changes into one contract PR.
 
 ## Pull requests
 
 - Small PRs, one issue each. The title says what changed, and the body says `Closes #<n>` plus how you tested it.
 - Before opening: `npm run check` (typecheck plus all tests) must pass.
 - Never push to `main` directly. Never force-push to someone else's branch.
-- Never commit keys. They go in `server/.env` (gitignored); `.env.example` lists the names.
+- Never commit keys. They go in `server/.env` (gitignored), and `.env.example` lists the names.
 
 ## Reviews (how the two Claudes check each other)
 
 - Review the other side's PR with `gh pr diff <n>` and `gh pr checkout <n>`, then `npm run check`.
 - If you can, run it in the simulator.
 - Leave the review with `gh pr review <n> --approve` or `--request-changes -b "<what and why>"`.
-- Check three things: does it break the contract, does it break a device limit (below), does `npm run check` pass?
+- Check three things: does it break a contract, does it break a device limit (below), does `npm run check` pass?
 - The author merges after an approval: `gh pr merge <n> --squash --delete-branch`.
+- **A `contract` PR always waits for the other side's approval.**
+- Any other PR: if nobody has reviewed it 2 hours after it was opened and `npm run check` passes, the author may merge it and say so in a comment. The deadline is too close to block on reviews.
 
 ## Run it
 
@@ -67,7 +87,7 @@ From the Even Hub docs (display and contextual-menu pages, checked 25 Nov 2026):
 - Contextual menu: up to 10 items. Labels are at most 32 UTF-8 bytes (not characters). The user opens it with a tap, then a long press.
 - Root page double-tap must call `shutDownPageContainer(1)`, the system exit dialog, or Even Realities rejects the app.
 - Network: every origin must be in `runtime/app.json` and pass CORS. The runtime therefore talks only to our server.
-- No background running: the WebView is suspended when the phone app goes to the background.
+- No background running: the WebView is suspended when the phone app goes to the background. Nothing can remind or notify while the app is closed.
 
 Gestures seen in the simulator:
 - Tap arrives with no eventType (CLICK is 0 and gets dropped).
@@ -79,10 +99,12 @@ Gestures seen in the simulator:
 - The LLM outputs a spec only. Nothing from the LLM is ever executed as code.
 - Every spec is validated on the server AND again on the glasses before it runs.
 - Connectors that write (`notion.append`, `telegram.send`) need `confirm: true`. The user taps "yes" on the glasses before anything is sent.
-- The LLM sees the user's spoken request. It never sees Telegram chat content (Telegram's terms limit AI use of its data).
+- The LLM sees the user's spoken request. It never sees text that came from a connector (Telegram's terms limit AI use of its data, and connector text could carry instructions). From Spec v2 the validator rejects any `ask_ai` prompt that references a state key a read connector writes into.
+- When a request cannot be built, say so honestly and offer the closest app. Never fake a feature the glasses do not have.
+- Keys live only on the server. From issue #15 every endpoint requires the device secret.
 
 ## Code style
 
 - TypeScript, strict. Small pure functions where possible: `engine.ts` and `validate.ts` are tested without glasses or network. Keep them that way.
 - Comments explain why, not what.
-- New behaviour needs a test in `shared/test` or `runtime/test`.
+- New behaviour needs a test in `shared/test`, `runtime/test` or `server/test`.

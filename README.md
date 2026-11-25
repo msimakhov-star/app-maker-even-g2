@@ -1,10 +1,10 @@
 # App Maker for Even G2
 
-**Make your own smart-glasses app by saying what you want.** "Count my push-ups, tap to add one" turns into a working G2 app in under a minute, while you walk. No code, no setup, no developer account.
+**Say a small everyday tool and it is on your glasses in seconds.** "Count my push-ups, tap to add one" turns into a working G2 app while you walk. Nothing to install beyond this app, nothing to code, and it never does anything you did not confirm.
 
 Built for the Heads Up: Even Realities Hackathon (DoraHacks, TVM Ventures and Daos Hub). Track 4, AI Assistants & Work, with a Telegram integration for the Best Telegram prize.
 
-> Status: work in progress (build week 23 to 29 Nov 2026). The runtime, spec, validator and a stub server work end to end in the simulator. Claude generation, voice and connectors are being built: see the issues.
+> Status: work in progress (build week 23 to 29 Nov 2026). The runtime, spec, validator and a stub server work end to end in the simulator. Claude generation, voice and connectors are being built: see the issues and [`docs/PLAN.md`](docs/PLAN.md).
 
 ## How it works
 
@@ -20,6 +20,12 @@ Built for the Heads Up: Even Realities Hackathon (DoraHacks, TVM Ventures and Da
 - **Data, not code.** The LLM writes a small JSON spec (`shared/src/spec.ts`), and the runtime on the glasses interprets it. Generated apps can't run arbitrary code, and they can't break the display: `shared/src/validate.ts` checks every spec against the G2 limits before it reaches the glasses.
 - **One tap to act, one tap to confirm.** Anything that writes (a Telegram message, a Notion row) shows a yes/no on the glasses first.
 - **One server.** The glasses app talks only to our backend, which holds every API key. Nothing secret ships in the app.
+
+## What it will not do, and why
+
+- **It accepts any request, and it is honest about the ones it cannot build.** When a request needs something the glasses do not have (running while the app is closed, a camera, a real-time game), the app says why in one line and offers the closest thing it can build.
+- **It never runs generated code.** That is a limit we chose: it is why a generated app cannot crash the glasses or act without a confirm tap.
+- **How it differs from OcuClaw**, the agent app already in the Even Hub store that can also build apps by asking: OcuClaw needs you to run your own AI agent server. This app needs no agent, no server and no setup, and is made for people who do not code.
 
 Example spec, the push-up counter (`shared/examples/push-ups.json`):
 
@@ -68,6 +74,7 @@ On real glasses: `npx evenhub qr --url http://<your-lan-ip>:5173`, then scan the
 | `shared/` | The spec (contract), device limits, validator, example specs, tests |
 | `runtime/` | Glasses app: renders specs with the Even Hub SDK, gestures, menu, confirm |
 | `server/` | Backend: `/generate`, `/ask`, `/call`, later `/stt` |
+| `docs/` | [`PLAN.md`](docs/PLAN.md): product decisions and the build order |
 
 ## Team and how we built it
 
