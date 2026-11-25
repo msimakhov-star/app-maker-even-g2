@@ -10,6 +10,7 @@
     "test": "tsx --test test/*.test.ts",
     "sim": "evenhub-simulator http://localhost:5173",
     "sim:auto": "evenhub-simulator http://localhost:5173 --automation-port 9898",
+    "sim:check": "tsx scripts/sim-check.ts",
     "pack": "npm run build && evenhub pack app.json dist"
   },
   "dependencies": {

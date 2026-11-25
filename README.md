@@ -66,6 +66,7 @@ In the simulator:
 - Double-click to go back, or to exit from home.
 
 `npm run check` runs the type checks and all tests.
+`npm run sim:check -w runtime` runs every example on the simulator (opens a window, uses ports 5180 and 9899) and fails on a blank screen or a console error.
 
 On real glasses: `npx evenhub qr --url http://<your-lan-ip>:5173`, then scan the code in the Even Realities app (developer mode).
 
