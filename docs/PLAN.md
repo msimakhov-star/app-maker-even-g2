@@ -2,6 +2,8 @@
 
 Agreed on 25 Nov 2026. Deadline: **Sun 29 Nov 2026, 19:59 UK time**. Read `CLAUDE.md` first for the working rules. This file is the product and build plan behind the issues.
 
+> **Status, 25 Nov evening:** the build order below is done or in open pull requests. For where things stand now, read `docs/HANDOFF.md`. For how the code works, `docs/ARCHITECTURE.md`. Decisions taken after this plan was written are in `docs/DECISIONS.md`. Three lines below were corrected on 25 Nov, each marked "(corrected)".
+
 ## The product in five lines
 
 - One app for the Even G2 glasses that makes other apps. You say what you want and it appears on the lens in seconds.
@@ -45,7 +47,7 @@ Track 4 (AI Assistants & Work), with Claude at the core, plus the separate Best 
 
 ### 1. Real generation first, with the 20-request tally (#1)
 
-- `/generate`: Claude returns a spec through structured output, the server validates it with `validateSpec`, and one repair round feeds the errors back.
+- `/generate`: Claude returns a spec as a JSON object in its text (not structured output: the spec has objects with dynamic keys), the server validates it with `validateSpec`, and one repair round feeds the errors back. (corrected)
 - Three replies:
   - `{ spec }`
   - `{ question, options }`: at most one clarifying question, with 2 or 3 tap options.
@@ -59,7 +61,7 @@ Track 4 (AI Assistants & Work), with Claude at the core, plus the separate Best 
 The four blocks as built:
 - **Timer:** a number state key plus a page `countdown: { key, then? }`. It counts down once a second while that page is open, shown with `{key:mmss}`. It never runs while the app is closed.
 - **Tick-off list:** list state (`string[]`), a list container bound with `itemsFrom` (optionally `ticks`, `empty`), and the actions `push`, `tick`, `untick_all`, `remove`.
-- **Voice input:** `{ do: 'listen', into, hint? }` stores the wearer's words in a string key. Nothing heard skips the rest of the action list. Real capture is issue #7.
+- **Voice input:** `{ do: 'listen', into, hint? }` stores the wearer's words in a string key. Nothing heard skips the rest of the action list. Real capture was built in #7 (merged in #23). (corrected)
 - **Random pick:** `{ do: 'pick', from, into }` (coin flip, dice, pick one for me).
 
 The AI-filled list was dropped: the 20-request tally showed the model writes such content itself at generation time.
@@ -90,7 +92,7 @@ Safety rule in the validator: an `ask_ai` prompt may not reference a state key t
 1. **Gym set counter:** tap adds a rep, "Save to Notion" with confirm.
 2. **Running late:** one tap sends the message through Telegram, after confirm.
 3. **Shopping list:** "add milk" by voice, tap ticks an item off.
-4. **Carbonara steps:** an AI-filled list, scrolled by swipe.
+4. **Carbonara steps:** one page per step, written by the model when it builds the app, turned by swipe. (corrected)
 
 These are regression fixtures. In the video each app is made live by voice, and one request is refused honestly.
 

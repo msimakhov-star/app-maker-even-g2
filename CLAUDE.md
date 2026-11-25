@@ -2,6 +2,8 @@
 
 Two people build this app at the same time, each with their own Claude. You never talk to the other Claude directly. You coordinate through this file, `docs/PLAN.md`, the spec, GitHub issues and pull requests. Read this whole file at the start of every session, then `docs/PLAN.md`.
 
+**New to this repo, or picking it up after a break? Read `docs/HANDOFF.md` first** (where everything stands, what to merge next, what is left), then `docs/ARCHITECTURE.md` and `docs/DECISIONS.md`.
+
 ## What we are building
 
 A G2 smart-glasses app that makes other apps. Someone with no engineering background says what they want, and a small app for it is on their glasses in seconds. They install only this app: no setup, no AI server of their own.
@@ -54,6 +56,8 @@ A change to either goes in a PR labelled `contract`. Update the validator, its t
 - GitHub runs the same check on every pull request and on `main` (`.github/workflows/check.yml`). Never merge while it is red. A red `main` is fixed before anything else.
 - Never push to `main` directly. Never force-push to someone else's branch.
 - Never commit keys. They go in `server/.env` (gitignored), and `.env.example` lists the names.
+- Push your branch after every commit. Work that exists on one machine only does not exist for the other side.
+- `plans/` holds execution plans from the audit of 25 Nov. `plans/README.md` is the index: check it before you pick an issue, because a plan may already cover it.
 
 ## Reviews (how the two Claudes check each other)
 
