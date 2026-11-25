@@ -103,10 +103,18 @@ async function openRequest(request: string) {
   void redraw()
   setStatus(`Asking ${SERVER} for "${request}"...`)
   try {
-    const spec = await generate(request)
-    setStatus(`Running "${spec.name}"`)
-    setDetail(spec)
-    mode = { kind: 'app', session: newSession(spec) }
+    const r = await generate(request)
+    if (r.kind === 'spec') {
+      setStatus(`Running "${r.spec.name}"`)
+      setDetail(r.spec)
+      mode = { kind: 'app', session: newSession(r.spec) }
+    } else {
+      // The glasses UI for questions and refusals is issue #13; show them as text for now.
+      const text = r.kind === 'question' ? `${r.question} (${r.options.join(' / ')})` : `Cannot build that: ${r.reason}`
+      setStatus(text, true)
+      setDetail(r.kind === 'cannot' ? (r.closest ?? text) : text)
+      mode = { kind: 'home' }
+    }
   } catch (e) {
     const details = (e as { details?: unknown }).details
     setStatus(`Could not make the app: ${(e as Error).message}`, true)

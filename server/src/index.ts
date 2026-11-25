@@ -3,13 +3,17 @@
 //
 // Endpoints (the runtime depends on these shapes, see runtime/src/api.ts):
 //   GET  /health                                   -> { ok: true }
-//   POST /generate { request, current? }           -> { spec } | { errors }
+//   POST /generate { request, current?, answer? }  -> 200 { spec }
+//                                                     | 200 { question, options }  (one clarifying question, 2 or 3 options)
+//                                                     | 200 { cannot, closest? }   (cannot = one-line reason, closest = a spec)
+//                                                     | 422 { errors }
+//        current = edit this app. answer = the user's pick for an earlier question.
 //   POST /ask      { prompt }                      -> { text }
 //   POST /call     { connector, args }             -> { ok, text }
 //   POST /stt      raw PCM s16le 16 kHz mono body  -> { text }   (not built yet)
 
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
-import { generateSpec } from './generate.ts'
+import { generateApp } from './generate.ts'
 import { askAi } from './ask.ts'
 import { runConnector } from './connectors.ts'
 
@@ -26,10 +30,14 @@ type Handler = (body: unknown) => Promise<{ status?: number; json: unknown }>
 const routes: Record<string, Handler> = {
   'GET /health': async () => ({ json: { ok: true } }),
   'POST /generate': async body => {
-    const { request, current } = (body ?? {}) as { request?: unknown; current?: unknown }
+    const { request, current, answer } = (body ?? {}) as { request?: unknown; current?: unknown; answer?: unknown }
     if (typeof request !== 'string' || !request.trim()) return { status: 400, json: { errors: ['request: required string'] } }
-    const result = await generateSpec(request, current)
-    return result.ok ? { json: { spec: result.spec } } : { status: 422, json: { errors: result.errors } }
+    if (answer !== undefined && typeof answer !== 'string') return { status: 400, json: { errors: ['answer: must be a string'] } }
+    const r = await generateApp({ request, current, answer })
+    if (r.kind === 'spec') return { json: { spec: r.spec } }
+    if (r.kind === 'question') return { json: { question: r.question, options: r.options } }
+    if (r.kind === 'cannot') return { json: { cannot: r.reason, ...(r.closest ? { closest: r.closest } : {}) } }
+    return { status: 422, json: { errors: r.errors } }
   },
   'POST /ask': async body => {
     const { prompt } = (body ?? {}) as { prompt?: unknown }

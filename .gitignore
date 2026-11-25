@@ -8,3 +8,5 @@ dist/
 *.log
 # simulator screenshots land in the working directory
 *-glasses-*.png
+# local agent worktrees
+.claude/worktrees/

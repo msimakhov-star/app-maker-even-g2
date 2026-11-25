@@ -70,7 +70,10 @@ npm run dev:server     # http://localhost:8787 (stubs work without keys)
 npm run dev:runtime    # http://localhost:5173
 npm run sim            # G2 simulator window pointing at the runtime
 npm run check          # typecheck + tests, run before every PR
+npm run eval -w server # 20-request tally, writes server/eval/TALLY.md (needs a provider)
 ```
+
+`/generate` providers: `ANTHROPIC_API_KEY` in `server/.env` (model `GENERATE_MODEL`, default `claude-haiku-5-5`); no key and `LLM_PROVIDER=claude-cli` uses the local Claude Code CLI (development only); neither keeps the keyword stub.
 
 Automated simulator checks: `npm run sim:auto -w runtime`, then use the HTTP API on port 9898:
 - `GET /api/screenshot/glasses`
