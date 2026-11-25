@@ -21,6 +21,7 @@ Built for the Heads Up: Even Realities Hackathon (DoraHacks, TVM Ventures and Da
 - **Data, not code.** The LLM writes a small JSON spec (`shared/src/spec.ts`), and the runtime on the glasses interprets it. Generated apps can't run arbitrary code, and they can't break the display: `shared/src/validate.ts` checks every spec against the G2 limits before it reaches the glasses.
 - **One tap to act, one tap to confirm.** Anything that writes (a Telegram message, a Notion row) shows a yes/no on the glasses first.
 - **One server.** The glasses app talks only to our backend, which holds every API key. Nothing secret ships in the app.
+- **Notion** for the hackathon means one workspace through an integration token set on the server (`NOTION_TOKEN`, `NOTION_PAGE_ID`), appending a line to one page. Per-user connect is the next step and is not built.
 - **Apps made by voice are kept**, together with their contents (a shopping list still has its items tomorrow). Home then offers "my apps". Apps opened from the example list are kept only when you pick "Keep this app".
 - **"Change by voice" and "Delete app"** are in the app's menu (tap, then long press), after the app's own items.
 - **Where they are stored:** on the phone, in the Even Realities app's storage for this plugin (`bridge.setLocalStorage`), with a copy in the page's own localStorage.

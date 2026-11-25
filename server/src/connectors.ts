@@ -4,6 +4,7 @@
 
 import { CONNECTORS, type ConnectorName } from '@appmaker/shared'
 import { telegram } from './telegram.ts'
+import { notion } from './notion.ts'
 
 export type ConnectorResult = { ok: boolean; text: string }
 
@@ -12,7 +13,7 @@ type Run = (args: Record<string, string>, deviceId?: string) => Promise<Connecto
 const connectors: Partial<Record<ConnectorName, Run>> = {
   'telegram.send': (args, deviceId) => telegram.send(args, deviceId),
   'telegram.read': (args, deviceId) => telegram.read(args, deviceId),
-  // 'notion.append': async ({ text }) => { ... },
+  'notion.append': args => notion.append(args),
 }
 
 export async function runConnector(name: string, args: Record<string, string>, deviceId?: string): Promise<ConnectorResult> {
