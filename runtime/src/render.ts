@@ -34,7 +34,13 @@ function shown(item: string, ticks: boolean | undefined): string {
   return ticks && !isTicked(item) ? UNTICKED + item : item
 }
 
-export function renderPage(page: Page, state: Record<string, StateValue>): RenderedPage {
+/** The host's own menu items for a page: all of them when they fit after the app's items, else none.
+ * main.ts maps menu clicks with this same function, so the menu and the click handler cannot disagree. */
+export function effectiveHostMenu(page: Page, hostMenu: string[] = []): string[] {
+  return (page.menu?.length ?? 0) + hostMenu.length <= LIMITS.menuItems ? hostMenu : []
+}
+
+export function renderPage(page: Page, state: Record<string, StateValue>, hostMenu: string[] = []): RenderedPage {
   const n = page.containers.length
   const inputIndex = Math.max(0, page.containers.findIndex(c => c.input))
   const slot = Math.floor(LIMITS.screenHeight / n)
@@ -93,9 +99,10 @@ export function renderPage(page: Page, state: Record<string, StateValue>): Rende
     )
   })
 
-  const menuObject = page.menu?.length
+  const labels = [...(page.menu ?? []).map(m => m.label), ...effectiveHostMenu(page, hostMenu)]
+  const menuObject = labels.length
     ? new MenuContainerProperty({
-        menuItems: page.menu.map((m, i) => new MenuItemProperty({ itemName: m.label, itemID: i + 1 })),
+        menuItems: labels.map((label, i) => new MenuItemProperty({ itemName: label, itemID: i + 1 })),
       })
     : undefined
 

@@ -99,6 +99,7 @@ Gestures seen in the simulator:
 - Tap arrives with no eventType (CLICK is 0 and gets dropped).
 - Swipe down is SCROLL_BOTTOM_EVENT (2), swipe up is SCROLL_TOP_EVENT (1).
 - On the home page a long press records (LONG_PRESS_EVENT starts the mic, LONG_PRESS_RELEASE_EVENT sends it: hold to talk, release to send). Inside a generated app a long press belongs to the system's contextual menu and the host ignores it.
+- The host adds its own contextual-menu items after the app's own, only when all of them fit in `LIMITS.menuItems` (else none): a saved app gets `Change by voice`, `Delete app`; an unsaved example gets `Keep this app`, `Change by voice`. `effectiveHostMenu` in `render.ts` decides, and the click handler uses the same function.
 - Home is a text page, not a list, on purpose: a long press on a list can also fire a click on the selected row (seen in the simulator, in both orders), which opened an app instead of listening. The host ignores a list click that arrives within 400 ms after a long press is released.
 - The microphone takes a moment to open. The "Listening..." cue is drawn when the first audio arrives, so words are not lost.
 - Voice can be tested without speaking: `say -a "BlackHole 2ch" "..."` plays speech into a virtual audio device, and `evenhub-simulator <url> --aid coreaudio:BlackHole2ch_UID` listens to it (needs the BlackHole audio driver).

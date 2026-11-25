@@ -11,14 +11,68 @@ import {
   waitForEvenAppBridge,
   type EvenHubEvent,
 } from '@evenrealities/even_hub_sdk'
-import { tickText, type Gesture, type Page, type StateValue } from '@appmaker/shared'
+import { tickText, type AppSpec, type Gesture, type Page, type StateValue } from '@appmaker/shared'
 import { ask, call, generate, stt, SERVER, type GenerateOutcome } from './api.ts'
 import { newSession, runActions, tickCountdown, type Io, type Session } from './engine.ts'
-import { isPlaceholder, renderPage, textOnlyChanges, type RenderedPage } from './render.ts'
+import { effectiveHostMenu, isPlaceholder, renderPage, textOnlyChanges, type RenderedPage } from './render.ts'
+import {
+  addApp,
+  byRecent,
+  loadApps,
+  migrateState,
+  removeApp,
+  replaceSpec,
+  saveApps,
+  touch,
+  uniqueName,
+  type KeyValue,
+  type SavedApp,
+} from './store.ts'
 import { setDetail, setStatus } from './phone.ts'
 import { MIN_SECONDS, Recording, type StopReason } from './voice.ts'
 
 const bridge = await waitForEvenAppBridge()
+
+// ---- saved apps -------------------------------------------------------------------
+
+/** Writes to the bridge AND to the page's own localStorage: a host that does not persist its
+ * bridge storage (the simulator, say) must not lose the wearer's apps. Each side fails alone. */
+const kv: KeyValue = {
+  async set(key, value) {
+    try {
+      await bridge.setLocalStorage(key, value)
+    } catch (e) {
+      setStatus(`Bridge storage failed: ${(e as Error).message}`, true)
+    }
+    try {
+      window.localStorage.setItem(key, value)
+    } catch {
+      // Private mode or a blocked store: the bridge copy is still there.
+    }
+  },
+  async get(key) {
+    try {
+      const v = await bridge.getLocalStorage(key)
+      if (v) return v
+    } catch {
+      // Fall through to the page's own storage.
+    }
+    try {
+      return window.localStorage.getItem(key) ?? ''
+    } catch {
+      return ''
+    }
+  },
+}
+
+// Loaded once, before the first draw of home. The list lives in memory; every change goes out
+// through one promise chain so two writes never overlap.
+let apps: SavedApp[] = await loadApps(kv)
+let writing: Promise<unknown> = Promise.resolve()
+function persist() {
+  const snapshot = apps
+  writing = writing.then(() => saveApps(kv, snapshot)).catch(e => setStatus(`Saving apps failed: ${(e as Error).message}`, true))
+}
 
 // ---- host pages (not generated) -------------------------------------------
 
@@ -33,18 +87,44 @@ const DEMO_REQUESTS = [
 
 // Home is a text page on purpose. Seen in the simulator: a long press on a LIST first
 // fires a click on the selected row, so a list here would open an app instead of listening.
-const homePage: Page = {
+const homePage = (): Page => ({
   containers: [
     { id: 'title', type: 'text', text: 'APP MAKER', x: 0, y: 0, w: 576, h: 60 },
-    { id: 'how', type: 'text', text: 'Hold: say the app you want\n\nTap: example apps', input: true, x: 0, y: 60, w: 576, h: 228 },
+    {
+      id: 'how',
+      type: 'text',
+      text: `Hold: say the app you want\n\n${apps.length ? `Tap: my apps (${apps.length})` : 'Tap: example apps'}`,
+      input: true,
+      x: 0,
+      y: 60,
+      w: 576,
+      h: 228,
+    },
   ],
-}
+})
 const appsPage: Page = {
   containers: [
     { id: 'title', type: 'text', text: 'EXAMPLE APPS', x: 0, y: 0, w: 576, h: 48 },
     { id: 'requests', type: 'list', items: DEMO_REQUESTS, input: true, x: 0, y: 48, w: 576, h: 240 },
   ],
 }
+const EXAMPLES_ROW = 'Example apps'
+/** My apps: the saved apps (in the order of `list`, most recent first) and a last row for the examples. */
+const myAppsPage = (list: SavedApp[]): Page => ({
+  containers: [
+    { id: 'title', type: 'text', text: 'MY APPS', x: 0, y: 0, w: 576, h: 48 },
+    {
+      id: 'mine',
+      type: 'list',
+      items: [...list.map(a => clip(a.spec.name, 64)), EXAMPLES_ROW],
+      input: true,
+      x: 0,
+      y: 48,
+      w: 576,
+      h: 240,
+    },
+  ],
+})
 const messagePage = (text: string): Page => ({ containers: [{ id: 'msg', type: 'text', text, input: true }] })
 
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 3)}...` : text)
@@ -65,8 +145,8 @@ let drawing: Promise<unknown> = Promise.resolve()
 let last: { page: Page; rendered: RenderedPage } | null = null
 
 /** Serialises writes to the glasses: the BLE queue cannot take overlapping rebuilds. */
-function draw(page: Page, state: Record<string, StateValue> = {}) {
-  const r: RenderedPage = renderPage(page, state)
+function draw(page: Page, state: Record<string, StateValue> = {}, hostMenu: string[] = []) {
+  const r: RenderedPage = renderPage(page, state, hostMenu)
   const payload = {
     containerTotalNum: r.containerTotalNum,
     textObject: r.textObject.length ? r.textObject : undefined,
@@ -113,33 +193,50 @@ type Mode =
   | { kind: 'home' }
   | { kind: 'apps' }
   | { kind: 'busy'; text: string }
-  | { kind: 'notice'; text: string; onTap?: () => void }
-  | { kind: 'question'; request: string; options: string[]; page: Page }
-  | { kind: 'app'; session: Session }
+  | { kind: 'mine'; list: SavedApp[] }
+  | { kind: 'notice'; text: string; onTap?: () => void; onBack?: () => void }
+  // `change` is set when the question came while changing an app: the answer call passes the app again.
+  | { kind: 'question'; request: string; options: string[]; page: Page; change?: AppMode; unsaved?: boolean }
+  | { kind: 'app'; session: Session; savedId?: string }
   | { kind: 'recording'; holdToTalk: boolean; feed: (pcm: Uint8Array) => void; end: (why: EndReason) => void }
   | { kind: 'confirm'; session: Session; answer: (yes: boolean) => void }
 
+type AppMode = Extract<Mode, { kind: 'app' }>
+
 let mode: Mode = { kind: 'home' }
 
-const noticeMode = (text: string, onTap?: () => void): Mode => ({ kind: 'notice', text, onTap })
-function showNotice(text: string, onTap?: () => void) {
-  mode = noticeMode(text, onTap)
+const noticeMode = (text: string, onTap?: () => void, onBack?: () => void): Mode => ({ kind: 'notice', text, onTap, onBack })
+function showNotice(text: string, onTap?: () => void, onBack?: () => void) {
+  mode = noticeMode(text, onTap, onBack)
+  void redraw()
+}
+
+const HOST_SAVED = ['Change by voice', 'Delete app']
+const HOST_UNSAVED = ['Keep this app', 'Change by voice']
+const hostMenuOf = (m: AppMode) => (m.savedId ? HOST_SAVED : HOST_UNSAVED)
+
+/** Back to the app exactly as it was. The same mode object is restored, so a Keep that happens
+ * meanwhile (it sets savedId on it) is never lost. */
+function backToApp(app: AppMode) {
+  mode = app
   void redraw()
 }
 
 function redraw() {
   switch (mode.kind) {
     case 'home':
-      return draw(homePage)
+      return draw(homePage())
     case 'apps':
       return draw(appsPage)
+    case 'mine':
+      return draw(myAppsPage(mode.list))
     case 'busy':
     case 'notice':
       return draw(messagePage(mode.text))
     case 'question':
       return draw(mode.page)
     case 'app':
-      return draw(mode.session.spec.pages[mode.session.page]!, mode.session.state)
+      return draw(mode.session.spec.pages[mode.session.page]!, mode.session.state, hostMenuOf(mode))
     case 'confirm':
     case 'recording':
       return // drawn by io.confirm / hear
@@ -153,7 +250,7 @@ const io: Io = {
   random: Math.random,
   listen: async hint => {
     if (mode.kind !== 'app') return ''
-    const session = mode.session
+    const app = mode
     try {
       // Speech to text ends a short phrase with a full stop ("Oat milk."), which looks wrong
       // as a list item or a note, so sentence punctuation at the end is dropped.
@@ -163,18 +260,18 @@ const io: Io = {
       setStatus(`Listening failed: ${(e as Error).message}`, true)
       return ''
     } finally {
-      mode = { kind: 'app', session }
+      mode = app
     }
   },
   confirm: question =>
     new Promise<boolean>(resolve => {
       if (mode.kind !== 'app') return resolve(false)
-      const session = mode.session
+      const app = mode
       mode = {
         kind: 'confirm',
-        session,
+        session: app.session,
         answer: yes => {
-          mode = { kind: 'app', session }
+          mode = app
           resolve(yes)
         },
       }
@@ -277,23 +374,84 @@ async function createByVoice() {
 
 // ---- creating an app ------------------------------------------------------------
 
+/** Keeps a state change of a saved app. Called after an action sequence, after a countdown's
+ * `then` and when the wearer leaves the app, never on every tick. */
+function saveState(app: AppMode) {
+  if (!app.savedId) return
+  apps = touch(apps, app.savedId, app.session.state, Date.now())
+  persist()
+}
+
+/** Adds an app to the saved list. A dropped app (the list was full) is told on the phone only. */
+function keep(spec: AppSpec, state?: Record<string, StateValue>): SavedApp {
+  const added = addApp(apps, spec, Date.now())
+  apps = state ? touch(added.apps, added.app.id, state, Date.now()) : added.apps
+  persist()
+  if (added.dropped) setStatus(`Saved apps are full: removed "${added.dropped.spec.name}", the one opened longest ago.`, true)
+  return apps.find(a => a.id === added.app.id)!
+}
+
+/** An example is only tried out: it is not kept unless the wearer picks "Keep this app". */
+function openUnsaved(spec: AppSpec): AppMode {
+  setStatus(`Running "${spec.name}"`)
+  setDetail(spec)
+  return { kind: 'app', session: newSession(spec) }
+}
+
+/** An app made by voice is kept before it opens, so it is still there tomorrow. */
+function openCreated(spec: AppSpec): AppMode {
+  const saved = keep(spec)
+  setStatus(`Running "${saved.spec.name}"`)
+  setDetail(saved.spec)
+  return { kind: 'app', session: newSession(saved.spec), savedId: saved.id }
+}
+
+/** Swaps the changed spec into the running app. State survives where its key and kind still match. */
+function applyChange(from: AppMode, spec: AppSpec): AppMode {
+  const old = from.session
+  const page = spec.pages[old.page] ? old.page : spec.start
+  const existing = from.savedId ? apps.find(a => a.id === from.savedId) : undefined
+  if (!existing) {
+    // An example (or an app deleted in the meantime) becomes a saved app.
+    const state = migrateState(old.state, spec)
+    const saved = keep(spec, state)
+    setStatus(`Changed and kept "${saved.spec.name}"`)
+    setDetail(saved.spec)
+    return { kind: 'app', session: { spec: saved.spec, page, state }, savedId: saved.id }
+  }
+  const named = { ...spec, name: uniqueName(spec.name, apps.filter(a => a.id !== existing.id).map(a => a.spec.name)) }
+  const replaced = replaceSpec(existing, named, old.state)
+  apps = touch(
+    apps.map(a => (a.id === replaced.id ? replaced : a)),
+    replaced.id,
+    replaced.state,
+    Date.now(),
+  )
+  persist()
+  setStatus(`Changed "${named.name}"`)
+  setDetail(named)
+  return { kind: 'app', session: { spec: named, page, state: replaced.state }, savedId: replaced.id }
+}
+
 /** Turns one server reply into the next host mode. The first request and an answered
- * question both end here. */
-function handleOutcome(request: string, r: GenerateOutcome, answered: boolean): Mode {
+ * question both end here. `change` is the app being changed, when this is a change by voice. */
+function handleOutcome(request: string, r: GenerateOutcome, answered: boolean, change?: AppMode, unsaved = false): Mode {
   switch (r.kind) {
     case 'spec':
-      setStatus(`Running "${r.spec.name}"`)
-      setDetail(r.spec)
-      return { kind: 'app', session: newSession(r.spec) }
+      return change ? applyChange(change, r.spec) : unsaved ? openUnsaved(r.spec) : openCreated(r.spec)
     case 'cannot': {
       const reason = clip(r.reason, 160)
-      setStatus(`Cannot build that: ${r.reason}`, true)
+      setStatus(`Cannot ${change ? 'change' : 'build'} that: ${r.reason}`, true)
+      if (change) {
+        // The closest app is for a new app; a change that cannot be done leaves the app as it is.
+        const back = () => backToApp(change)
+        return noticeMode(`Can't change that:\n${reason}\n\nTap: back to your app`, back, back)
+      }
       setDetail(r.closest ?? r.reason)
       const closest = r.closest
       if (!closest) return noticeMode(`Can't build that:\n${reason}\n\nTap: back`)
       return noticeMode(`Can't build that:\n${reason}\n\nTap: use "${clip(closest.name, 30)}" instead\nDouble tap: back`, () => {
-        setStatus(`Running "${closest.name}"`)
-        mode = { kind: 'app', session: newSession(closest) }
+        mode = unsaved ? openUnsaved(closest) : openCreated(closest)
         void redraw()
       })
     }
@@ -301,45 +459,125 @@ function handleOutcome(request: string, r: GenerateOutcome, answered: boolean): 
       // The server allows one question per request. A second one is a server fault, not a loop.
       if (answered || r.options.length === 0) {
         setStatus(`Unexpected question: ${r.question}`, true)
+        if (change) {
+          const back = () => backToApp(change)
+          return noticeMode('Could not change the app.\nThe server asked again.\n\nTap: back to your app', back, back)
+        }
         return noticeMode('Could not make the app.\nThe server asked again.\n\nTap: back')
       }
       setStatus(`Question: ${r.question}`)
       setDetail({ question: r.question, options: r.options })
-      return { kind: 'question', request, options: r.options, page: questionPage(r.question, r.options) }
+      return { kind: 'question', request, options: r.options, page: questionPage(r.question, r.options), change, unsaved }
   }
 }
 
-async function openRequest(request: string, answer?: string) {
-  mode = { kind: 'busy', text: `Making your app...\n\n"${clip(request, 120)}"` }
+/** `unsaved` is true for the example list: those apps are tried out, not kept. */
+async function openRequest(request: string, answer?: string, change?: AppMode, unsaved = false) {
+  mode = { kind: 'busy', text: `${change ? 'Changing' : 'Making'} your app...\n\n"${clip(request, 120)}"` }
   void redraw()
   setStatus(`Asking ${SERVER} for "${request}"${answer === undefined ? '' : ` (answer: ${answer})`}...`)
   try {
-    mode = handleOutcome(request, await generate(request, undefined, answer), answer !== undefined)
+    mode = handleOutcome(request, await generate(request, change?.session.spec, answer), answer !== undefined, change, unsaved)
   } catch (e) {
     const details = (e as { details?: unknown }).details
-    setStatus(`Could not make the app: ${(e as Error).message}`, true)
+    setStatus(`Could not ${change ? 'change' : 'make'} the app: ${(e as Error).message}`, true)
     setDetail(details ?? String(e))
     const serverMessage = (details as { error?: unknown } | undefined)?.error
-    mode = noticeMode(
-      `Could not make the app.\n${clip(typeof serverMessage === 'string' ? serverMessage : (e as Error).message, 100)}\n\nTap: back`,
-    )
+    const why = clip(typeof serverMessage === 'string' ? serverMessage : (e as Error).message, 100)
+    if (change) {
+      const back = () => backToApp(change)
+      mode = noticeMode(`Could not change the app.\n${why}\n\nTap: back to your app`, back, back)
+    } else {
+      mode = noticeMode(`Could not make the app.\n${why}\n\nTap: back`)
+    }
   }
   void redraw()
+}
+
+// ---- saved apps: open, change, delete, keep ----------------------------------------
+
+function openSaved(id: string) {
+  const app = apps.find(a => a.id === id)
+  if (!app) return
+  const session = newSession(app.spec)
+  session.state = structuredClone(app.state)
+  apps = touch(apps, id, session.state, Date.now())
+  persist()
+  setStatus(`Running "${app.spec.name}"`)
+  setDetail(app.spec)
+  mode = { kind: 'app', session, savedId: id }
+  void redraw()
+}
+
+async function changeByVoice(app: AppMode) {
+  let text: string
+  try {
+    text = await hear('Say the change\n\nTap when done', { holdToTalk: false })
+  } catch (e) {
+    setStatus(sttNotice(e), true)
+    const back = () => backToApp(app)
+    return showNotice(`${sttNotice(e)}\n\nTap: back to your app`, back, back)
+  }
+  // Nothing heard shows on the phone status only (hear() already wrote the numbers).
+  if (!text) {
+    setStatus(MISS_TEXT[lastMiss ?? 'silent'])
+    return backToApp(app)
+  }
+  return openRequest(text, undefined, app)
+}
+
+function askDelete(app: AppMode) {
+  if (!app.savedId) return
+  const id = app.savedId
+  showNotice(
+    `Delete "${clip(app.session.spec.name, 30)}"?\n\nTap: delete\nDouble tap: keep`,
+    () => {
+      apps = removeApp(apps, id)
+      persist()
+      setStatus(`Deleted "${app.session.spec.name}"`)
+      mode = { kind: 'home' }
+      void redraw()
+    },
+    () => backToApp(app),
+  )
+}
+
+function keepThis(app: AppMode) {
+  if (app.savedId) return
+  const saved = keep(app.session.spec, app.session.state)
+  app.savedId = saved.id
+  app.session.spec = saved.spec
+  setStatus(`Kept "${saved.spec.name}"`)
+  // The host menu changes to the saved variant on this redraw.
+  void redraw()
+}
+
+/** The host's own menu items, after the app's. A label no longer offered is ignored. */
+function hostAction(app: AppMode, label: string | undefined) {
+  switch (label) {
+    case 'Keep this app':
+      return keepThis(app)
+    case 'Change by voice':
+      return void changeByVoice(app)
+    case 'Delete app':
+      return askDelete(app)
+  }
 }
 
 /** Counts running action sequences, so the countdown never ticks in the middle of one. */
 let busy = 0
 
-async function runInApp(session: Session, actions: Parameters<typeof runActions>[1], extra?: Record<string, StateValue>) {
+async function runInApp(app: AppMode, actions: Parameters<typeof runActions>[1], extra?: Record<string, StateValue>) {
   busy++
   try {
-    await runActions(session, actions, io, extra)
+    await runActions(app.session, actions, io, extra)
   } catch (e) {
     setStatus(`Action failed: ${(e as Error).message}`, true)
   } finally {
     busy--
   }
   void redraw()
+  if (actions?.length) saveState(app)
 }
 
 // ---- countdown ----------------------------------------------------------------
@@ -375,9 +613,15 @@ setInterval(() => {
   if (seconds < 1) return
   lastTick = now
   carryMs = elapsedMs - seconds * 1000
+  const app = mode
+  const reachedZero = seconds >= Number(session.state[key])
   busy++
   tickCountdown(session, seconds, io)
-    .then(changed => changed && void redraw())
+    .then(changed => {
+      if (changed) void redraw()
+      // Only when the countdown ended (its `then` ran), not on every tick.
+      if (changed && reachedZero) saveState(app)
+    })
     .catch(e => setStatus(`Countdown failed: ${(e as Error).message}`, true))
     .finally(() => busy--)
 }, 250)
@@ -411,7 +655,9 @@ function onEvent(event: EvenHubEvent) {
   if (menuId !== undefined) {
     if (mode.kind !== 'app') return
     const page = mode.session.spec.pages[mode.session.page]!
-    return void runInApp(mode.session, page.menu?.[menuId - 1]?.do)
+    const own = page.menu?.length ?? 0
+    if (menuId <= own) return void runInApp(mode, page.menu?.[menuId - 1]?.do)
+    return hostAction(mode, effectiveHostMenu(page, hostMenuOf(mode))[menuId - own - 1])
   }
 
   const type = typeOf(event.listEvent) ?? typeOf(event.textEvent) ?? typeOf(event.sysEvent)
@@ -435,6 +681,9 @@ function onEvent(event: EvenHubEvent) {
   if (type === OsEventTypeList.DOUBLE_CLICK_EVENT) {
     if (mode.kind === 'confirm') return mode.answer(false)
     if (mode.kind === 'home') return void bridge.shutDownPageContainer(1) // system exit dialog, required by review
+    if (mode.kind === 'notice' && mode.onBack) return mode.onBack()
+    if (mode.kind === 'question' && mode.change) return backToApp(mode.change)
+    if (mode.kind === 'app') saveState(mode)
     mode = { kind: 'home' }
     return void redraw()
   }
@@ -449,14 +698,23 @@ function onEvent(event: EvenHubEvent) {
   switch (mode.kind) {
     case 'home':
       if (gesture === 'tap') {
-        mode = { kind: 'apps' }
+        mode = apps.length ? { kind: 'mine', list: byRecent(apps) } : { kind: 'apps' }
+        void redraw()
+      }
+      return
+    case 'mine':
+      if (gesture === 'tap') {
+        const index = event.listEvent?.currentSelectItemIndex ?? 0
+        const picked = mode.list[index]
+        if (picked) return openSaved(picked.id)
+        mode = { kind: 'apps' } // the last row
         void redraw()
       }
       return
     case 'apps':
       if (gesture === 'tap') {
         const index = event.listEvent?.currentSelectItemIndex ?? 0
-        void openRequest(DEMO_REQUESTS[index] ?? DEMO_REQUESTS[0]!)
+        void openRequest(DEMO_REQUESTS[index] ?? DEMO_REQUESTS[0]!, undefined, undefined, true)
       }
       return
     case 'confirm':
@@ -468,12 +726,13 @@ function onEvent(event: EvenHubEvent) {
       return void redraw()
     case 'question':
       if (gesture === 'tap') {
-        const { request, options } = mode
+        const { request, options, change, unsaved } = mode
         const answer = options[event.listEvent?.currentSelectItemIndex ?? 0] ?? options[0]!
-        void openRequest(request, answer)
+        void openRequest(request, answer, change, unsaved)
       }
       return
     case 'app': {
+      const app = mode
       const session = mode.session
       const page = session.spec.pages[session.page]!
       const list = event.listEvent
@@ -485,10 +744,10 @@ function onEvent(event: EvenHubEvent) {
           // A bound list shows ticks, so read the item from state, not from what was drawn.
           const stored = c.itemsFrom === undefined ? undefined : session.state[c.itemsFrom]
           const item = Array.isArray(stored) ? tickText(stored[index] ?? '') : (list.currentSelectItemName ?? c.items?.[index] ?? '')
-          return void runInApp(session, c.onSelect, { index, item })
+          return void runInApp(app, c.onSelect, { index, item })
         }
       }
-      return void runInApp(session, page.on?.[gesture])
+      return void runInApp(app, page.on?.[gesture])
     }
   }
 }
@@ -499,6 +758,7 @@ let cleanedUp = false
 function cleanup() {
   if (cleanedUp) return
   cleanedUp = true
+  if (mode.kind === 'app') saveState(mode)
   unsubscribe()
 }
 window.addEventListener('beforeunload', cleanup)

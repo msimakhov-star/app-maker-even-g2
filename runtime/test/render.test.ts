@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { EXAMPLES, LIMITS, TICKED, UNTICKED, validateSpec, type AppSpec, type ListContainer, type Page } from '@appmaker/shared'
-import { isPlaceholder, renderPage, textOnlyChanges } from '../src/render.ts'
+import { effectiveHostMenu, isPlaceholder, renderPage, textOnlyChanges } from '../src/render.ts'
 
 const shopping = (): Page => {
   const r = validateSpec(EXAMPLES['shopping-list'])
@@ -96,4 +96,29 @@ test('textOnlyChanges: a ticked item changes the list, so it rebuilds', () => {
   const a = renderPage(page, { items: ['a'], heard: '' })
   const b = renderPage(page, { items: [`${TICKED}a`], heard: '' })
   assert.equal(textOnlyChanges(a, b), null)
+})
+
+const labelsOf = (r: ReturnType<typeof renderPage>) => r.menuObject?.menuItems?.map(m => m.itemName)
+const withMenu = (n: number): Page => ({
+  containers: [{ id: 't', type: 'text', text: 'x' }],
+  menu: Array.from({ length: n }, (_, i) => ({ label: `Item ${i + 1}`, do: [] })),
+})
+
+test('host menu items come after the app items, with continuing ids', () => {
+  const r = renderPage(withMenu(2), {}, ['Keep this app', 'Change by voice'])
+  assert.deepEqual(labelsOf(r), ['Item 1', 'Item 2', 'Keep this app', 'Change by voice'])
+  assert.deepEqual(r.menuObject!.menuItems!.map(m => m.itemID), [1, 2, 3, 4])
+})
+
+test('host menu items are left out when they would exceed the menu limit', () => {
+  const host = ['Change by voice', 'Delete app']
+  assert.deepEqual(effectiveHostMenu(withMenu(LIMITS.menuItems - 2), host), host)
+  assert.deepEqual(effectiveHostMenu(withMenu(LIMITS.menuItems - 1), host), [])
+  assert.equal(labelsOf(renderPage(withMenu(LIMITS.menuItems - 1), {}, host))?.length, LIMITS.menuItems - 1)
+})
+
+test('a page without a menu gets a menu with just the host items', () => {
+  const page: Page = { containers: [{ id: 't', type: 'text', text: 'x' }] }
+  assert.deepEqual(labelsOf(renderPage(page, {}, ['Delete app'])), ['Delete app'])
+  assert.equal(renderPage(page, {}).menuObject, undefined)
 })
