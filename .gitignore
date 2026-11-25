@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.ehpk
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+# simulator screenshots land in the working directory
+*-glasses-*.png

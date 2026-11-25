@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "name": "Push-ups",
+  "about": "Tap to count push-ups, save the set to Notion",
+  "state": { "count": 0, "status": "" },
+  "start": "main",
+  "pages": {
+    "main": {
+      "containers": [
+        { "id": "title", "type": "text", "text": "PUSH-UPS" },
+        { "id": "count", "type": "text", "text": "{count}", "input": true },
+        { "id": "hint", "type": "text", "text": "Tap +1   Swipe down: reset\n{status}" }
+      ],
+      "on": {
+        "tap": [{ "do": "add", "key": "count", "by": 1 }],
+        "swipe_down": [{ "do": "set", "key": "count", "to": 0 }]
+      },
+      "menu": [
+        {
+          "label": "Save to Notion",
+          "do": [{ "do": "call", "connector": "notion.append", "args": { "text": "Push-ups: {count}" }, "into": "status", "confirm": true }]
+        }
+      ]
+    }
+  }
+}

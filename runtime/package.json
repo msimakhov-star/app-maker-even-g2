@@ -1,0 +1,27 @@
+{
+  "name": "@appmaker/runtime",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit -p . && vite build",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "tsx --test test/*.test.ts",
+    "sim": "evenhub-simulator http://localhost:5173",
+    "sim:auto": "evenhub-simulator http://localhost:5173 --automation-port 9898",
+    "pack": "npm run build && evenhub pack app.json dist"
+  },
+  "dependencies": {
+    "@appmaker/shared": "0.1.0",
+    "@evenrealities/even_hub_sdk": "^0.0.16"
+  },
+  "devDependencies": {
+    "@evenrealities/evenhub-cli": "^0.2.0",
+    "@evenrealities/evenhub-simulator": "^0.9.5",
+    "@types/node": "^24.10.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  }
+}

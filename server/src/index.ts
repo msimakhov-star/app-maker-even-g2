@@ -1,0 +1,78 @@
+// Backend for the app maker. The glasses app talks only to this server, so
+// app.json needs one whitelist entry and no key ever ships to the phone.
+//
+// Endpoints (the runtime depends on these shapes, see runtime/src/api.ts):
+//   GET  /health                                   -> { ok: true }
+//   POST /generate { request, current? }           -> { spec } | { errors }
+//   POST /ask      { prompt }                      -> { text }
+//   POST /call     { connector, args }             -> { ok, text }
+//   POST /stt      raw PCM s16le 16 kHz mono body  -> { text }   (not built yet)
+
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { generateSpec } from './generate.ts'
+import { askAi } from './ask.ts'
+import { runConnector } from './connectors.ts'
+
+try {
+  process.loadEnvFile(new URL('../.env', import.meta.url))
+} catch {
+  // no server/.env yet: everything runs on stubs
+}
+
+const PORT = Number(process.env.PORT ?? 8787)
+
+type Handler = (body: unknown) => Promise<{ status?: number; json: unknown }>
+
+const routes: Record<string, Handler> = {
+  'GET /health': async () => ({ json: { ok: true } }),
+  'POST /generate': async body => {
+    const { request, current } = (body ?? {}) as { request?: unknown; current?: unknown }
+    if (typeof request !== 'string' || !request.trim()) return { status: 400, json: { errors: ['request: required string'] } }
+    const result = await generateSpec(request, current)
+    return result.ok ? { json: { spec: result.spec } } : { status: 422, json: { errors: result.errors } }
+  },
+  'POST /ask': async body => {
+    const { prompt } = (body ?? {}) as { prompt?: unknown }
+    if (typeof prompt !== 'string' || !prompt.trim()) return { status: 400, json: { error: 'prompt: required string' } }
+    return { json: { text: await askAi(prompt) } }
+  },
+  'POST /call': async body => {
+    const { connector, args } = (body ?? {}) as { connector?: unknown; args?: unknown }
+    if (typeof connector !== 'string') return { status: 400, json: { ok: false, text: 'connector: required string' } }
+    return { json: await runConnector(connector, (args ?? {}) as Record<string, string>) }
+  },
+}
+
+function cors(res: ServerResponse) {
+  // The phone WebView enforces CORS on top of the app.json whitelist.
+  res.setHeader('Access-Control-Allow-Origin', '*')
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type')
+  res.setHeader('Access-Control-Max-Age', '86400')
+}
+
+async function readJson(req: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = []
+  for await (const chunk of req) chunks.push(chunk as Buffer)
+  const raw = Buffer.concat(chunks).toString('utf8')
+  return raw ? JSON.parse(raw) : undefined
+}
+
+const server = createServer(async (req, res) => {
+  cors(res)
+  if (req.method === 'OPTIONS') return res.writeHead(204).end()
+  const path = new URL(req.url ?? '/', 'http://localhost').pathname
+  const handler = routes[`${req.method} ${path}`]
+  const send = (status: number, json: unknown) =>
+    res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(json))
+  if (!handler) return send(404, { error: `no route ${req.method} ${path}` })
+  try {
+    const { status = 200, json } = await handler(req.method === 'POST' ? await readJson(req) : undefined)
+    send(status, json)
+  } catch (e) {
+    console.error(e)
+    send(500, { error: (e as Error).message })
+  }
+})
+
+server.listen(PORT, () => console.log(`app maker server on http://localhost:${PORT}`))

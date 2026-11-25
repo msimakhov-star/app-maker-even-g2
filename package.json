@@ -1,0 +1,21 @@
+{
+  "name": "g2-app-maker",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "runtime",
+    "server"
+  ],
+  "scripts": {
+    "dev:server": "npm run dev -w server",
+    "dev:runtime": "npm run dev -w runtime",
+    "sim": "npm run sim -w runtime",
+    "test": "npm test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "check": "npm run typecheck && npm test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

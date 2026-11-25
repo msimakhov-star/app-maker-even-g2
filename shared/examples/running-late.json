@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "name": "Running late",
+  "about": "One tap tells the group chat you are 5 minutes late",
+  "state": { "status": "Tap: tell the group I'm late" },
+  "start": "main",
+  "pages": {
+    "main": {
+      "containers": [
+        { "id": "msg", "type": "text", "text": "{status}", "input": true }
+      ],
+      "on": {
+        "tap": [
+          { "do": "call", "connector": "telegram.send", "args": { "text": "Running 5 minutes late, sorry!" }, "into": "status", "confirm": true }
+        ]
+      }
+    }
+  }
+}
