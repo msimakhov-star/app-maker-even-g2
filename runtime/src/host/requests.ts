@@ -167,7 +167,8 @@ export async function changeByVoice(host: Host, app: AppScreen): Promise<void> {
     const back = () => host.nav.popTo(app)
     return place(host, app, noticeScreen(host, `${sttNotice(heard.error)}\n\nTap: back to your app`, back, back))
   }
-  // Nothing heard shows on the phone status only (hear() already wrote the numbers).
+  // Nothing heard: the same notice as when making an app, then back to the app (hear() already wrote the numbers).
   host.status(MISS_TEXT[heard.miss])
-  host.nav.popTo(app)
+  const back = () => host.nav.popTo(app)
+  place(host, app, noticeScreen(host, `${MISS_TEXT[heard.miss]}\n\nTap: back to your app`, back, back))
 }

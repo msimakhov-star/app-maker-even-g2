@@ -542,6 +542,32 @@ test('recording: a release does nothing in tap-to-finish mode, a tap ends it', a
   assert.deepEqual(f.micLog, ['start', 'stop'])
 })
 
+test('app: "Change by voice" with nothing heard shows the notice, then a tap returns to the same app (#89)', async t => {
+  const f = make(t)
+  const app = await openExample(f, pushUps())
+  const generated = f.generateCalls.length
+  f.send({ kind: 'menu', id: 3 }) // Change by voice
+  await f.settle()
+  f.send(tap()) // ends the recording with no audio
+  await f.settle()
+  assert.deepEqual(f.micLog, ['start', 'stop'])
+  assert.match(f.topText(), /Didn't hear anything/)
+  assert.equal(f.generateCalls.length, generated)
+  f.send(tap())
+  assert.equal(f.host.nav.top, app)
+})
+
+test('app: the nothing-heard notice of "Change by voice" also goes back on a double tap', async t => {
+  const f = make(t)
+  const app = await openExample(f, pushUps())
+  f.send({ kind: 'menu', id: 3 })
+  await f.settle()
+  f.send(tap())
+  await f.settle()
+  f.send({ kind: 'double' })
+  assert.equal(f.host.nav.top, app)
+})
+
 // ---- stage D: the four bugs of the old structure -----------------------------------
 
 test('D1: a late reply from the server does not take over the screen or save an app', async t => {
