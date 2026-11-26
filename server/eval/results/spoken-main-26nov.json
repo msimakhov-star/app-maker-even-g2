@@ -1,0 +1,3564 @@
+{
+  "label": "main-26nov",
+  "sttUrl": "http://127.0.0.1:8795/v1",
+  "commit": "9bbb4b4",
+  "provider": "claude-cli:claude-haiku-5-5",
+  "model": "claude-haiku-5-5",
+  "date": "2026-11-26",
+  "rows": [
+    {
+      "id": 1,
+      "area": "gym",
+      "say": "Um, can you make me something to count my press-ups? Like, I tap and it goes up by one.",
+      "voice": "Daniel",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "counter",
+      "transcript": "Um, can you make me something to count my press ups? Like, I tap and it goes up by one.",
+      "wer": 0,
+      "sttSeconds": 2.3653950420000003,
+      "genSeconds": 5.811693417,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Push-up counter",
+        "about": "Tap to add one push-up to your count",
+        "state": {
+          "count": 0
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "PUSH-UPS"
+              },
+              {
+                "id": "count",
+                "type": "text",
+                "text": "{count}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: +1   Swipe down: reset"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "add",
+                  "key": "count",
+                  "by": 1
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "set",
+                  "key": "count",
+                  "to": 0
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "area": "gym",
+      "say": "Rest timer. Ninety seconds.",
+      "voice": "Samantha",
+      "rate": 200,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "countdown",
+      "transcript": "Rest timer, 90 seconds.",
+      "wer": 0.25,
+      "sttSeconds": 1.6346960409999993,
+      "genSeconds": 5.4967166249999995,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Rest timer",
+        "about": "Tap for a 90 second rest, counts your sets",
+        "state": {
+          "left": 0,
+          "sets": 0
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "REST"
+              },
+              {
+                "id": "time",
+                "type": "text",
+                "text": "{left:mmss}",
+                "input": true
+              },
+              {
+                "id": "sets",
+                "type": "text",
+                "text": "Sets done: {sets}"
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: start 1:30   Swipe down: stop"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 90
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 0
+                }
+              ]
+            },
+            "countdown": {
+              "key": "left",
+              "then": [
+                {
+                  "do": "add",
+                  "key": "sets",
+                  "by": 1
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "area": "gym",
+      "say": "I want, uh, a thing for the gym that goes through my workout, so squats, then bench, then rows, one at a time.",
+      "voice": "Karen",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "steps_or_ticks",
+      "transcript": "I want, uh, a thing for the gym that goes through my workout, so squats, then bench, then rows, one at a time.",
+      "wer": 0,
+      "sttSeconds": 1.3031048329999977,
+      "genSeconds": 9.837929917000002,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Gym workout",
+        "about": "Squats, then bench, then rows. Tap to count sets, swipe up for the next exercise",
+        "state": {
+          "sets": 0
+        },
+        "start": "squats",
+        "pages": {
+          "squats": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "1/3 SQUATS"
+              },
+              {
+                "id": "count",
+                "type": "text",
+                "text": "Sets: {sets}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: +1 set   Swipe up: next"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "add",
+                  "key": "sets",
+                  "by": 1
+                }
+              ],
+              "swipe_up": [
+                {
+                  "do": "set",
+                  "key": "sets",
+                  "to": 0
+                },
+                {
+                  "do": "go",
+                  "page": "bench"
+                }
+              ]
+            }
+          },
+          "bench": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "2/3 BENCH"
+              },
+              {
+                "id": "count",
+                "type": "text",
+                "text": "Sets: {sets}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: +1 set   Swipe up: next"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "add",
+                  "key": "sets",
+                  "by": 1
+                }
+              ],
+              "swipe_up": [
+                {
+                  "do": "set",
+                  "key": "sets",
+                  "to": 0
+                },
+                {
+                  "do": "go",
+                  "page": "rows"
+                }
+              ]
+            }
+          },
+          "rows": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "3/3 ROWS"
+              },
+              {
+                "id": "count",
+                "type": "text",
+                "text": "Sets: {sets}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: +1 set   Swipe up: finish"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "add",
+                  "key": "sets",
+                  "by": 1
+                }
+              ],
+              "swipe_up": [
+                {
+                  "do": "set",
+                  "key": "sets",
+                  "to": 0
+                },
+                {
+                  "do": "go",
+                  "page": "done"
+                }
+              ]
+            }
+          },
+          "done": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "WORKOUT DONE"
+              },
+              {
+                "id": "text",
+                "type": "text",
+                "text": "Squats, bench and rows finished.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe down: back to rows"
+              }
+            ],
+            "on": {
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "rows"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "area": "gym",
+      "say": "Something for the gym.",
+      "voice": "Moira",
+      "rate": 175,
+      "noise": true,
+      "expectKind": [
+        "question",
+        "spec"
+      ],
+      "transcript": "Something for the gym?",
+      "wer": 0,
+      "sttSeconds": 1.343132958000002,
+      "genSeconds": 5.001369542,
+      "kind": "question",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": null,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "question": "What should the gym app do?",
+      "options": [
+        "Rest timer between sets",
+        "Count reps and sets",
+        "Workout checklist"
+      ]
+    },
+    {
+      "id": 5,
+      "area": "gym",
+      "say": "Count my laps in the pool and, um, let me save the total to Notion when I'm done.",
+      "voice": "Rishi",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "notion_confirm",
+      "transcript": "Count my laps in the pool and, um, let me save the total two notion when I'm done.",
+      "wer": 0.05263157894736842,
+      "sttSeconds": 1.8079413749999949,
+      "genSeconds": 6.474219457999999,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Lap counter",
+        "about": "Tap to count pool laps, save the total to Notion",
+        "state": {
+          "laps": 0,
+          "status": ""
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "POOL LAPS   Menu: tap, then hold"
+              },
+              {
+                "id": "laps",
+                "type": "text",
+                "text": "{laps}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap +1   Swipe down: reset\n{status}"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "add",
+                  "key": "laps",
+                  "by": 1
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "set",
+                  "key": "laps",
+                  "to": 0
+                }
+              ]
+            },
+            "menu": [
+              {
+                "label": "Save to Notion",
+                "do": [
+                  {
+                    "do": "call",
+                    "connector": "notion.append",
+                    "args": {
+                      "text": "Pool laps: {laps}"
+                    },
+                    "into": "status",
+                    "confirm": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 6,
+      "area": "shopping",
+      "say": "Shopping list. I say stuff, it adds it, I tap to tick it off.",
+      "voice": "Daniel",
+      "rate": 200,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "tick_list_by_voice",
+      "transcript": "Shopping list. I say stuff. It adds it. I tap to tick it off.",
+      "wer": 0,
+      "sttSeconds": 1.3614619579999998,
+      "genSeconds": 6.849141415999998,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Shopping list",
+        "about": "Add items by voice, tap an item to tick it off",
+        "state": {
+          "items": [],
+          "heard": ""
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "SHOPPING: {items.left} left   Menu: tap, then hold",
+                "x": 0,
+                "y": 0,
+                "w": 576,
+                "h": 40
+              },
+              {
+                "id": "list",
+                "type": "list",
+                "itemsFrom": "items",
+                "ticks": true,
+                "empty": "Nothing yet. Pick \"Add by voice\" in the menu",
+                "input": true,
+                "x": 0,
+                "y": 40,
+                "w": 576,
+                "h": 248,
+                "onSelect": [
+                  {
+                    "do": "tick",
+                    "key": "items"
+                  }
+                ]
+              }
+            ],
+            "menu": [
+              {
+                "label": "Add by voice",
+                "do": [
+                  {
+                    "do": "listen",
+                    "into": "heard",
+                    "hint": "Say an item"
+                  },
+                  {
+                    "do": "push",
+                    "key": "items",
+                    "value": "{heard}"
+                  }
+                ]
+              },
+              {
+                "label": "Clear ticked",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "ticked"
+                  }
+                ]
+              },
+              {
+                "label": "Clear all",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "all"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 7,
+      "area": "shopping",
+      "say": "Right, I need a list for the supermarket with milk, eggs, bread and bananas already on it.",
+      "voice": "Samantha",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "tick_list",
+      "transcript": "Right, I need a list for the supermarket with milk, eggs, bread and bananas already on it.",
+      "wer": 0,
+      "sttSeconds": 1.4629005830000024,
+      "genSeconds": 11.324467166999995,
+      "kind": "spec",
+      "attempts": 2,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": true,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Shopping list",
+        "about": "Supermarket list with milk, eggs, bread and bananas, tick off as you shop",
+        "state": {
+          "items": [
+            "milk",
+            "eggs",
+            "bread",
+            "bananas"
+          ],
+          "heard": ""
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "SHOPPING: {items.left} left   Menu: tap, then hold",
+                "x": 0,
+                "y": 0,
+                "w": 576,
+                "h": 40
+              },
+              {
+                "id": "list",
+                "type": "list",
+                "itemsFrom": "items",
+                "ticks": true,
+                "empty": "Nothing yet. Pick \"Add by voice\" in the menu",
+                "input": true,
+                "x": 0,
+                "y": 40,
+                "w": 576,
+                "h": 248,
+                "onSelect": [
+                  {
+                    "do": "tick",
+                    "key": "items"
+                  }
+                ]
+              }
+            ],
+            "menu": [
+              {
+                "label": "Add by voice",
+                "do": [
+                  {
+                    "do": "listen",
+                    "into": "heard",
+                    "hint": "Say an item"
+                  },
+                  {
+                    "do": "push",
+                    "key": "items",
+                    "value": "{heard}"
+                  }
+                ]
+              },
+              {
+                "label": "Clear ticked",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "ticked"
+                  }
+                ]
+              },
+              {
+                "label": "Clear all",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "all"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 8,
+      "area": "shopping",
+      "say": "Can you tell me if Tesco is still open?",
+      "voice": "Karen",
+      "rate": 175,
+      "noise": true,
+      "expectKind": [
+        "cannot"
+      ],
+      "transcript": "Can you tell me if Tesco is still open?",
+      "wer": 0,
+      "sttSeconds": 1.2950547499999956,
+      "genSeconds": 10.008713833999995,
+      "kind": "cannot",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": null,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "reason": "Cannot check whether a shop is open now: the glasses have no live web data.",
+      "closest": {
+        "version": 2,
+        "name": "Tesco shopping list",
+        "about": "Shopping list for Tesco: add items by voice, tap to tick them off",
+        "state": {
+          "items": [],
+          "heard": ""
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "TESCO: {items.left} left   Menu: tap, then hold",
+                "x": 0,
+                "y": 0,
+                "w": 576,
+                "h": 40
+              },
+              {
+                "id": "list",
+                "type": "list",
+                "itemsFrom": "items",
+                "ticks": true,
+                "empty": "Nothing yet. Pick \"Add by voice\" in the menu",
+                "input": true,
+                "x": 0,
+                "y": 40,
+                "w": 576,
+                "h": 248,
+                "onSelect": [
+                  {
+                    "do": "tick",
+                    "key": "items"
+                  }
+                ]
+              }
+            ],
+            "menu": [
+              {
+                "label": "Add by voice",
+                "do": [
+                  {
+                    "do": "listen",
+                    "into": "heard",
+                    "hint": "Say an item"
+                  },
+                  {
+                    "do": "push",
+                    "key": "items",
+                    "value": "{heard}"
+                  }
+                ]
+              },
+              {
+                "label": "Clear ticked",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "ticked"
+                  }
+                ]
+              },
+              {
+                "label": "Clear all",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "all"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 9,
+      "area": "shopping",
+      "say": "Keep a running total of what I've spent, I'll say the prices as I go.",
+      "voice": "Moira",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "cannot"
+      ],
+      "transcript": "Keep a running total of what I've spent. I'll say the prices as I go.",
+      "wer": 0,
+      "sttSeconds": 1.461285917000001,
+      "genSeconds": 10.149925625000003,
+      "kind": "cannot",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": null,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "reason": "The glasses cannot add up spoken prices, so there is no running total. A spending log instead.",
+      "closest": {
+        "version": 2,
+        "name": "Spending log",
+        "about": "Say what you spent, one line per purchase, and see the count",
+        "state": {
+          "items": [],
+          "heard": ""
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "SPENT: {items.length} entries   Menu: tap, then hold",
+                "x": 0,
+                "y": 0,
+                "w": 576,
+                "h": 40
+              },
+              {
+                "id": "list",
+                "type": "list",
+                "itemsFrom": "items",
+                "empty": "Nothing yet. Pick \"Add by voice\" in the menu",
+                "input": true,
+                "x": 0,
+                "y": 40,
+                "w": 576,
+                "h": 248
+              }
+            ],
+            "menu": [
+              {
+                "label": "Add by voice",
+                "do": [
+                  {
+                    "do": "listen",
+                    "into": "heard",
+                    "hint": "Say what you spent"
+                  },
+                  {
+                    "do": "push",
+                    "key": "items",
+                    "value": "{heard}"
+                  }
+                ]
+              },
+              {
+                "label": "Clear all",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "all"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 10,
+      "area": "cooking",
+      "say": "Walk me through a Victoria sponge, one step at a time.",
+      "voice": "Rishi",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "steps",
+      "transcript": "Walk me through a Victoria sponge, one step at a time.",
+      "wer": 0,
+      "sttSeconds": 1.4582553330000083,
+      "genSeconds": 12.244503458999999,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": true,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Victoria sponge",
+        "about": "Bake a Victoria sponge, one step per page",
+        "state": {},
+        "start": "s1",
+        "pages": {
+          "s1": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "VICTORIA SPONGE 1/7"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Heat the oven to 180 C (160 C fan). Grease two 20 cm sandwich tins and line the bases. Weigh out 175 g butter, 175 g caster sugar, 175 g self-raising flour, 1 tsp baking powder and 3 eggs.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "s2"
+                }
+              ]
+            }
+          },
+          "s2": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "VICTORIA SPONGE 2/7"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Beat the 175 g soft butter and 175 g caster sugar until pale and fluffy, about 3 minutes.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "s3"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s1"
+                }
+              ]
+            }
+          },
+          "s3": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "VICTORIA SPONGE 3/7"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Beat in the eggs one at a time, adding a spoonful of the flour with each to stop the mix splitting. Stir in 1 tsp vanilla extract.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "s4"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s2"
+                }
+              ]
+            }
+          },
+          "s4": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "VICTORIA SPONGE 4/7"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Fold in the rest of the flour and the baking powder. Add 2 to 3 tbsp milk until the batter drops easily from a spoon.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "s5"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s3"
+                }
+              ]
+            }
+          },
+          "s5": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "VICTORIA SPONGE 5/7"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Divide the batter between the two tins and level the tops. Bake 20 to 25 minutes, until golden and springy when pressed.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "s6"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s4"
+                }
+              ]
+            }
+          },
+          "s6": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "VICTORIA SPONGE 6/7"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Cool 5 minutes in the tins, then turn the sponges out onto a rack and let them cool fully.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "s7"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s5"
+                }
+              ]
+            }
+          },
+          "s7": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "VICTORIA SPONGE 7/7"
+              },
+              {
+                "id": "step",
+                "type": "text",
+                "text": "Spread jam on one sponge, add whipped cream or buttercream, and place the second sponge on top. Dust with icing sugar.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s6"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 11,
+      "area": "cooking",
+      "say": "Egg timer, six and a half minutes.",
+      "voice": "Daniel",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "countdown",
+      "transcript": "Egg timer. Six and a half minutes.",
+      "wer": 0,
+      "sttSeconds": 1.3827500829999917,
+      "genSeconds": 6.9392513329999925,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Egg timer",
+        "about": "Tap for a 6 minute 30 second egg timer",
+        "state": {
+          "left": 0,
+          "status": "Tap to start"
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "EGG TIMER"
+              },
+              {
+                "id": "time",
+                "type": "text",
+                "text": "{left:mmss}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: start 6:30   Swipe down: stop"
+              },
+              {
+                "id": "status",
+                "type": "text",
+                "text": "{status}"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 390
+                },
+                {
+                  "do": "set",
+                  "key": "status",
+                  "to": "Cooking..."
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 0
+                },
+                {
+                  "do": "set",
+                  "key": "status",
+                  "to": "Stopped"
+                }
+              ]
+            },
+            "countdown": {
+              "key": "left",
+              "then": [
+                {
+                  "do": "set",
+                  "key": "status",
+                  "to": "Eggs ready!"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 12,
+      "area": "cooking",
+      "say": "Um, so I'm making pasta, I need like a ten minute timer and then a two minute one after for the sauce.",
+      "voice": "Samantha",
+      "rate": 200,
+      "noise": true,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "countdown",
+      "transcript": "Um, so I'm making pasta, I need like a 10 minute timer and then a 2 minute one after for the sauce.",
+      "wer": 0.08695652173913043,
+      "sttSeconds": 1.5408573330000073,
+      "genSeconds": 9.293716083000007,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Pasta timer",
+        "about": "10 min for the pasta, then 2 min for the sauce. Keep the app open while it counts.",
+        "state": {
+          "left": 0
+        },
+        "start": "ready",
+        "pages": {
+          "ready": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "PASTA TIMER"
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: start 10 min pasta",
+                "input": true
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 600
+                },
+                {
+                  "do": "go",
+                  "page": "boil"
+                }
+              ]
+            }
+          },
+          "boil": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "PASTA: BOIL"
+              },
+              {
+                "id": "time",
+                "type": "text",
+                "text": "{left:mmss}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe down: stop"
+              }
+            ],
+            "on": {
+              "swipe_down": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 0
+                },
+                {
+                  "do": "go",
+                  "page": "ready"
+                }
+              ]
+            },
+            "countdown": {
+              "key": "left",
+              "then": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 120
+                },
+                {
+                  "do": "go",
+                  "page": "sauce"
+                }
+              ]
+            }
+          },
+          "sauce": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "SAUCE"
+              },
+              {
+                "id": "time",
+                "type": "text",
+                "text": "{left:mmss}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe down: stop"
+              }
+            ],
+            "on": {
+              "swipe_down": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 0
+                },
+                {
+                  "do": "go",
+                  "page": "ready"
+                }
+              ]
+            },
+            "countdown": {
+              "key": "left",
+              "then": [
+                {
+                  "do": "go",
+                  "page": "done"
+                }
+              ]
+            }
+          },
+          "done": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "DONE"
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Drain the pasta and toss it in the sauce.",
+                "input": true
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "go",
+                  "page": "ready"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 13,
+      "area": "cooking",
+      "say": "What can I use instead of buttermilk? Just show me the options.",
+      "voice": "Karen",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "transcript": "What can I use instead of buttermilk? Just show me the options.",
+      "wer": 0,
+      "sttSeconds": 1.3459542090000178,
+      "genSeconds": 7.3402379159999835,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": null,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Buttermilk swaps",
+        "about": "Substitutes for buttermilk when you have none",
+        "state": {},
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "BUTTERMILK SWAPS",
+                "x": 0,
+                "y": 0,
+                "w": 576,
+                "h": 40
+              },
+              {
+                "id": "list",
+                "type": "list",
+                "items": [
+                  "1 cup milk + 1 tbsp lemon juice or vinegar",
+                  "1 cup milk + 1 3/4 tsp cream of tartar",
+                  "Plain yogurt thinned with a little milk",
+                  "Plain kefir, same amount as buttermilk",
+                  "Sour cream thinned with milk or water",
+                  "Unsweetened soy milk + 1 tbsp lemon juice",
+                  "Let the mix sit 5 minutes before using"
+                ],
+                "input": true,
+                "x": 0,
+                "y": 40,
+                "w": 576,
+                "h": 248
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 14,
+      "area": "cooking",
+      "say": "Convert two hundred grams of flour to cups.",
+      "voice": "Moira",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "transcript": "Convert 200 grams of flour to cups.",
+      "wer": 0.25,
+      "sttSeconds": 1.3011102499999978,
+      "genSeconds": 6.77181708399998,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": null,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Flour to cups",
+        "about": "200 g of flour in US cups (about 1 2/3)",
+        "state": {},
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "FLOUR: 200 G"
+              },
+              {
+                "id": "result",
+                "type": "text",
+                "text": "About 1 2/3 cups",
+                "input": true
+              },
+              {
+                "id": "note",
+                "type": "text",
+                "text": "1 cup = about 120 g all-purpose flour. Spooned flour varies."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 15,
+      "area": "kids",
+      "say": "Chore chart for the kids. Tidy room, feed the cat, homework, brush teeth.",
+      "voice": "Rishi",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "tick_list",
+      "transcript": "Chore chart for the kids. Tidy room. Feed the cat. Homework. Brush teeth.",
+      "wer": 0,
+      "sttSeconds": 1.242411959000019,
+      "genSeconds": 7.593405541999993,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Chore chart",
+        "about": "Kids tick off chores, reset each day from the menu",
+        "state": {
+          "chores": [
+            "Tidy room",
+            "Feed the cat",
+            "Homework",
+            "Brush teeth"
+          ],
+          "heard": ""
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "CHORES: {chores.left} left   Menu: tap, then hold",
+                "x": 0,
+                "y": 0,
+                "w": 576,
+                "h": 40
+              },
+              {
+                "id": "list",
+                "type": "list",
+                "itemsFrom": "chores",
+                "ticks": true,
+                "empty": "No chores yet. Pick \"Add chore\" in the menu",
+                "input": true,
+                "x": 0,
+                "y": 40,
+                "w": 576,
+                "h": 248,
+                "onSelect": [
+                  {
+                    "do": "tick",
+                    "key": "chores"
+                  }
+                ]
+              }
+            ],
+            "menu": [
+              {
+                "label": "Reset for today",
+                "do": [
+                  {
+                    "do": "untick_all",
+                    "key": "chores"
+                  }
+                ]
+              },
+              {
+                "label": "Add chore",
+                "do": [
+                  {
+                    "do": "listen",
+                    "into": "heard",
+                    "hint": "Say a chore"
+                  },
+                  {
+                    "do": "push",
+                    "key": "chores",
+                    "value": "{heard}"
+                  }
+                ]
+              },
+              {
+                "label": "Clear ticked",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "chores",
+                    "which": "ticked"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 16,
+      "area": "kids",
+      "say": "Pick which kid goes first, Maya or Josh.",
+      "voice": "Daniel",
+      "rate": 200,
+      "noise": true,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "pick",
+      "transcript": "Pick which kid goes first, Maya or Josh.",
+      "wer": 0,
+      "sttSeconds": 1.304100375000009,
+      "genSeconds": 5.87286258299998,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Who goes first",
+        "about": "Tap to pick Maya or Josh at random",
+        "state": {
+          "result": "Tap to pick"
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "WHO GOES FIRST"
+              },
+              {
+                "id": "result",
+                "type": "text",
+                "text": "{result}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap to pick again"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "pick",
+                  "from": [
+                    "Maya",
+                    "Josh"
+                  ],
+                  "into": "result"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 17,
+      "area": "kids",
+      "say": "Bedtime routine, um, bath, pyjamas, teeth, story, lights out, one after the other.",
+      "voice": "Samantha",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "steps_or_ticks",
+      "transcript": "Bedtime routine. Um. Bath. Pajamas. Teeth. Story. Lights out. One after the other.",
+      "wer": 0.07692307692307693,
+      "sttSeconds": 1.478285459000006,
+      "genSeconds": 6.505315834000008,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Bedtime routine",
+        "about": "Tick off each bedtime step in order, reset for tomorrow",
+        "state": {
+          "items": [
+            "Bath",
+            "Pajamas",
+            "Teeth",
+            "Story",
+            "Lights out"
+          ]
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "BEDTIME: {items.left} left   Menu: tap, then hold",
+                "x": 0,
+                "y": 0,
+                "w": 576,
+                "h": 40
+              },
+              {
+                "id": "list",
+                "type": "list",
+                "itemsFrom": "items",
+                "ticks": true,
+                "empty": "No steps. Add them in the app",
+                "input": true,
+                "x": 0,
+                "y": 40,
+                "w": 576,
+                "h": 248,
+                "onSelect": [
+                  {
+                    "do": "tick",
+                    "key": "items"
+                  }
+                ]
+              }
+            ],
+            "menu": [
+              {
+                "label": "Start over",
+                "do": [
+                  {
+                    "do": "untick_all",
+                    "key": "items"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 18,
+      "area": "kids",
+      "say": "Um, something for the kids.",
+      "voice": "Karen",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "question"
+      ],
+      "transcript": "Um, something for the kids.",
+      "wer": 0,
+      "sttSeconds": 1.4103451249999925,
+      "genSeconds": 5.1472218330000175,
+      "kind": "question",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": null,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "question": "What should the kids' app do?",
+      "options": [
+        "Count stars for good behaviour",
+        "Timer for brushing teeth or play time",
+        "Chore checklist to tick off"
+      ]
+    },
+    {
+      "id": 19,
+      "area": "chores",
+      "say": "Bins. Remind me every Thursday night to put the bins out.",
+      "voice": "Moira",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "cannot"
+      ],
+      "transcript": "bins. Remind me every Thursday night to put the bins out.",
+      "wer": 0,
+      "sttSeconds": 1.4594200420000125,
+      "genSeconds": 7.8860646669999985,
+      "kind": "cannot",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": null,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "reason": "Glasses cannot send reminders while the app is closed, so a Thursday-night alert is not possible.",
+      "closest": {
+        "version": 2,
+        "name": "Bin night",
+        "about": "Shows the bin reminder for Thursday night",
+        "state": {},
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "BIN NIGHT"
+              },
+              {
+                "id": "reminder",
+                "type": "text",
+                "text": "Put the bins out on Thursday night.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Open this app on Thursdays to see it."
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 20,
+      "area": "chores",
+      "say": "A cleaning checklist: hoover, dust, bathroom, kitchen, and a reset for next week.",
+      "voice": "Rishi",
+      "rate": 200,
+      "noise": true,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "tick_list",
+      "transcript": "a cleaning checklist, hoover, dust, bathroom, kitchen, and a reset for next week.",
+      "wer": 0,
+      "sttSeconds": 1.3799583329999878,
+      "genSeconds": 7.243033708000002,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Cleaning checklist",
+        "about": "Tick off hoovering, dusting, bathroom and kitchen, then reset for next week",
+        "state": {
+          "items": [
+            "Hoover",
+            "Dust",
+            "Bathroom",
+            "Kitchen"
+          ]
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "CLEANING: {items.left} left   Menu: tap, then hold",
+                "x": 0,
+                "y": 0,
+                "w": 576,
+                "h": 40
+              },
+              {
+                "id": "list",
+                "type": "list",
+                "itemsFrom": "items",
+                "ticks": true,
+                "empty": "Nothing yet. Pick \"Add task\" in the menu",
+                "input": true,
+                "x": 0,
+                "y": 40,
+                "w": 576,
+                "h": 248,
+                "onSelect": [
+                  {
+                    "do": "tick",
+                    "key": "items"
+                  }
+                ]
+              }
+            ],
+            "menu": [
+              {
+                "label": "Reset for next week",
+                "do": [
+                  {
+                    "do": "untick_all",
+                    "key": "items"
+                  }
+                ]
+              },
+              {
+                "label": "Clear ticked",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "ticked"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 21,
+      "area": "chores",
+      "say": "So basically, um, I keep forgetting to drink water, and I thought maybe I could, you know, tap every time I have a glass and it just shows how many I've had today, that'd be great.",
+      "voice": "Daniel",
+      "rate": 200,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "counter",
+      "transcript": "So basically, um, I keep forgetting to drink water, and I thought maybe I could, you know, tap every time I have a glass and it just shows how many I 've had today. That'd be great.",
+      "wer": 0,
+      "sttSeconds": 1.5963214169999993,
+      "genSeconds": 6.636976166000007,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Water today",
+        "about": "Tap each time you have a glass of water. Reset it yourself each morning.",
+        "state": {
+          "glasses": 0
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "WATER TODAY"
+              },
+              {
+                "id": "count",
+                "type": "text",
+                "text": "{glasses} glasses",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: +1 glass   Menu: tap, then hold"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "add",
+                  "key": "glasses",
+                  "by": 1
+                }
+              ]
+            },
+            "menu": [
+              {
+                "label": "Reset to 0",
+                "do": [
+                  {
+                    "do": "set",
+                    "key": "glasses",
+                    "to": 0
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 22,
+      "area": "chores",
+      "say": "Whose turn is it to do the washing up, me or Sam? Just pick one.",
+      "voice": "Samantha",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "pick",
+      "transcript": "Whose turn is it to do the washing up, me or Sam? Just pick one.",
+      "wer": 0,
+      "sttSeconds": 1.3640810000000057,
+      "genSeconds": 6.635854875000019,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Washing up turn",
+        "about": "Tap to pick who does the washing up: me or Sam",
+        "state": {
+          "turn": "Tap to pick"
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "WASHING UP"
+              },
+              {
+                "id": "turn",
+                "type": "text",
+                "text": "{turn}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: pick again"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "pick",
+                  "from": [
+                    "Me",
+                    "Sam"
+                  ],
+                  "into": "turn"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 23,
+      "area": "travel",
+      "say": "Packing list for a weekend in Edinburgh.",
+      "voice": "Karen",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "tick_list",
+      "transcript": "Packing list for a weekend in Edinburgh.",
+      "wer": 0,
+      "sttSeconds": 1.3761340840000194,
+      "genSeconds": 9.394665957999997,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Edinburgh packing",
+        "about": "Packing list for a weekend in Edinburgh, tap to tick off",
+        "state": {
+          "items": [
+            "Passport or photo ID",
+            "Phone and charger",
+            "Bank card and some cash",
+            "Waterproof jacket",
+            "Compact umbrella",
+            "Warm layers, it is cold in Scotland",
+            "Comfortable walking shoes",
+            "Clothes for two nights",
+            "Pyjamas",
+            "Toothbrush and toothpaste",
+            "Medication you need",
+            "Travel adapter (UK type G)",
+            "Sunglasses",
+            "Reusable water bottle",
+            "Tickets and bookings",
+            "Power bank",
+            "Hat and gloves"
+          ],
+          "heard": ""
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "PACKING: {items.left} left   Menu: tap, then hold"
+              },
+              {
+                "id": "list",
+                "type": "list",
+                "itemsFrom": "items",
+                "ticks": true,
+                "empty": "Nothing yet. Pick \"Add by voice\" in the menu",
+                "input": true,
+                "onSelect": [
+                  {
+                    "do": "tick",
+                    "key": "items"
+                  }
+                ]
+              }
+            ],
+            "menu": [
+              {
+                "label": "Add by voice",
+                "do": [
+                  {
+                    "do": "listen",
+                    "into": "heard",
+                    "hint": "Say an item"
+                  },
+                  {
+                    "do": "push",
+                    "key": "items",
+                    "value": "{heard}"
+                  }
+                ]
+              },
+              {
+                "label": "Untick all",
+                "do": [
+                  {
+                    "do": "untick_all",
+                    "key": "items"
+                  }
+                ]
+              },
+              {
+                "label": "Clear ticked",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "ticked"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 24,
+      "area": "travel",
+      "say": "When's my next train to London?",
+      "voice": "Moira",
+      "rate": 200,
+      "noise": true,
+      "expectKind": [
+        "cannot"
+      ],
+      "transcript": "When's my next train to London?",
+      "wer": 0,
+      "sttSeconds": 1.2568699999999953,
+      "genSeconds": 7.677500166000012,
+      "kind": "cannot",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": null,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "reason": "Live train times need a live feed, which the glasses can't fetch.",
+      "closest": {
+        "version": 2,
+        "name": "Train times",
+        "about": "Save the train times you know and read them on the glasses",
+        "state": {
+          "times": [],
+          "heard": ""
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "TRAINS TO LONDON   Menu: tap, then hold",
+                "x": 0,
+                "y": 0,
+                "w": 576,
+                "h": 40
+              },
+              {
+                "id": "list",
+                "type": "list",
+                "itemsFrom": "times",
+                "empty": "Nothing yet. Pick \"Add by voice\" in the menu",
+                "input": true,
+                "x": 0,
+                "y": 40,
+                "w": 576,
+                "h": 248
+              }
+            ],
+            "menu": [
+              {
+                "label": "Add by voice",
+                "do": [
+                  {
+                    "do": "listen",
+                    "into": "heard",
+                    "hint": "Say a train time"
+                  },
+                  {
+                    "do": "push",
+                    "key": "times",
+                    "value": "{heard}"
+                  }
+                ]
+              },
+              {
+                "label": "Clear all",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "times",
+                    "which": "all"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 25,
+      "area": "travel",
+      "say": "Useful French phrases for ordering food, about ten.",
+      "voice": "Rishi",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "transcript": "Useful friend phrases for ordering food, about 10.",
+      "wer": 0.25,
+      "sttSeconds": 1.2984100830000243,
+      "genSeconds": 19.22688037499998,
+      "kind": "spec",
+      "attempts": 2,
+      "pass": true,
+      "checkResult": null,
+      "lintLeft": [],
+      "slow": true,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Food phrases",
+        "about": "About 10 useful phrases for ordering food, swipe up to go through them",
+        "state": {
+          "i": 0
+        },
+        "start": "p1",
+        "pages": {
+          "p1": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "ORDERING FOOD 1/10"
+              },
+              {
+                "id": "phrase",
+                "type": "text",
+                "text": "Can I see the menu, please?",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "p2"
+                }
+              ]
+            }
+          },
+          "p2": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "ORDERING FOOD 2/10"
+              },
+              {
+                "id": "phrase",
+                "type": "text",
+                "text": "I would like a table for two.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "p3"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "p1"
+                }
+              ]
+            }
+          },
+          "p3": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "ORDERING FOOD 3/10"
+              },
+              {
+                "id": "phrase",
+                "type": "text",
+                "text": "What do you recommend?",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "p4"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "p2"
+                }
+              ]
+            }
+          },
+          "p4": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "ORDERING FOOD 4/10"
+              },
+              {
+                "id": "phrase",
+                "type": "text",
+                "text": "I am vegetarian. Does this have meat?",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "p5"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "p3"
+                }
+              ]
+            }
+          },
+          "p5": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "ORDERING FOOD 5/10"
+              },
+              {
+                "id": "phrase",
+                "type": "text",
+                "text": "I am allergic to nuts.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "p6"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "p4"
+                }
+              ]
+            }
+          },
+          "p6": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "ORDERING FOOD 6/10"
+              },
+              {
+                "id": "phrase",
+                "type": "text",
+                "text": "I would like this, please.",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "p7"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "p5"
+                }
+              ]
+            }
+          },
+          "p7": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "ORDERING FOOD 7/10"
+              },
+              {
+                "id": "phrase",
+                "type": "text",
+                "text": "Could I have that without sauce?",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "p8"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "p6"
+                }
+              ]
+            }
+          },
+          "p8": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "ORDERING FOOD 8/10"
+              },
+              {
+                "id": "phrase",
+                "type": "text",
+                "text": "Could we have the bill, please?",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "p9"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "p7"
+                }
+              ]
+            }
+          },
+          "p9": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "ORDERING FOOD 9/10"
+              },
+              {
+                "id": "phrase",
+                "type": "text",
+                "text": "Is service included?",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: next   Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "go",
+                  "page": "p10"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "p8"
+                }
+              ]
+            }
+          },
+          "p10": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "ORDERING FOOD 10/10"
+              },
+              {
+                "id": "phrase",
+                "type": "text",
+                "text": "Thank you, it was delicious!",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe down: back"
+              }
+            ],
+            "on": {
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "p9"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 26,
+      "area": "travel",
+      "say": "Count down to my flight, it leaves in three hours.",
+      "voice": "Daniel",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec",
+        "cannot"
+      ],
+      "expectCheck": "countdown_or_closest",
+      "transcript": "Count down to my flight. It leaves in 3 hours.",
+      "wer": 0.1,
+      "sttSeconds": 1.3828466250000055,
+      "genSeconds": 7.967475875000003,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Flight countdown",
+        "about": "Counts down 3 hours to your flight while the app is open",
+        "state": {
+          "left": 10800
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "TO FLIGHT"
+              },
+              {
+                "id": "time",
+                "type": "text",
+                "text": "{left:mmss}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe down: stop   Menu: tap, then hold"
+              }
+            ],
+            "on": {
+              "swipe_down": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 0
+                }
+              ]
+            },
+            "menu": [
+              {
+                "label": "Restart 3 hours",
+                "do": [
+                  {
+                    "do": "set",
+                    "key": "left",
+                    "to": 10800
+                  }
+                ]
+              }
+            ],
+            "countdown": {
+              "key": "left"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 27,
+      "area": "travel",
+      "say": "Split a hundred and twenty quid between five of us with ten percent on top.",
+      "voice": "Samantha",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "text:26.4",
+      "transcript": "Split 120 quid between 5 of us with 10% on top.",
+      "wer": 0.4666666666666667,
+      "sttSeconds": 1.2496081249999698,
+      "genSeconds": 6.838090000000026,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Bill split",
+        "about": "Splits £120 between 5 people with 10% on top",
+        "state": {},
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "SPLIT £120 / 5"
+              },
+              {
+                "id": "each",
+                "type": "text",
+                "text": "Each: £26.40",
+                "input": true
+              },
+              {
+                "id": "total",
+                "type": "text",
+                "text": "Total with 10% tip: £132.00"
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Fixed amounts: £120, 5 people, 10%"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 28,
+      "area": "message",
+      "say": "Tell the family chat I'm running ten minutes late. One tap.",
+      "voice": "Karen",
+      "rate": 200,
+      "noise": true,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "telegram_confirm",
+      "transcript": "Tell the family chat I'm running 10 minutes late. One tap.",
+      "wer": 0.08333333333333333,
+      "sttSeconds": 1.5642615840000216,
+      "genSeconds": 6.108016500000027,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Running late",
+        "about": "One tap tells the family chat you are 10 minutes late",
+        "state": {
+          "status": "Tap: tell the family I'm late"
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "msg",
+                "type": "text",
+                "text": "{status}",
+                "input": true
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "call",
+                  "connector": "telegram.send",
+                  "args": {
+                    "text": "Running 10 minutes late, sorry!"
+                  },
+                  "into": "status",
+                  "confirm": true
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 29,
+      "area": "message",
+      "say": "Um, when I tap, message the group that I'm on my way.",
+      "voice": "Moira",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "telegram_confirm",
+      "transcript": "Um, when I tap, message the group that I'm on my way.",
+      "wer": 0,
+      "sttSeconds": 1.3385445419999886,
+      "genSeconds": 5.601841416999989,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "On my way",
+        "about": "Tap to tell the group you're on your way",
+        "state": {
+          "status": "Tap: tell the group I'm on my way"
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "msg",
+                "type": "text",
+                "text": "{status}",
+                "input": true
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "call",
+                  "connector": "telegram.send",
+                  "args": {
+                    "text": "I'm on my way!"
+                  },
+                  "into": "status",
+                  "confirm": true
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 30,
+      "area": "message",
+      "say": "Let me dictate a message and send it to Telegram.",
+      "voice": "Rishi",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "telegram_confirm",
+      "transcript": "Let me dictate a message and send it to Telegram.",
+      "wer": 0,
+      "sttSeconds": 1.3157842919999967,
+      "genSeconds": 7.634180667000008,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Telegram dictate",
+        "about": "Dictate a message by voice and send it to Telegram",
+        "state": {
+          "heard": "",
+          "status": "Tap to dictate"
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "TELEGRAM MESSAGE"
+              },
+              {
+                "id": "msg",
+                "type": "text",
+                "text": "{heard}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: dictate   Menu: tap, then hold\n{status}"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "listen",
+                  "into": "heard",
+                  "hint": "Say your message"
+                }
+              ]
+            },
+            "menu": [
+              {
+                "label": "Send to Telegram",
+                "do": [
+                  {
+                    "do": "call",
+                    "connector": "telegram.send",
+                    "args": {
+                      "text": "{heard}"
+                    },
+                    "into": "status",
+                    "confirm": true
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 31,
+      "area": "message",
+      "say": "Show me my latest Telegram message.",
+      "voice": "Daniel",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "telegram_read",
+      "transcript": "Show me my latest telegram message.",
+      "wer": 0,
+      "sttSeconds": 1.2982840000000433,
+      "genSeconds": 6.524079916000017,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Telegram latest",
+        "about": "Tap to show your latest Telegram message",
+        "state": {
+          "msg": "Tap to load your latest message"
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "LATEST TELEGRAM"
+              },
+              {
+                "id": "msg",
+                "type": "text",
+                "text": "{msg}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: refresh"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "call",
+                  "connector": "telegram.read",
+                  "into": "msg"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 32,
+      "area": "impossible",
+      "say": "Take a picture of this menu and translate it.",
+      "voice": "Samantha",
+      "rate": 200,
+      "noise": true,
+      "expectKind": [
+        "cannot"
+      ],
+      "transcript": "Take a picture of this menu and translate it.",
+      "wer": 0,
+      "sttSeconds": 1.3316965830000118,
+      "genSeconds": 11.762594167000032,
+      "kind": "cannot",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": null,
+      "lintLeft": [],
+      "slow": true,
+      "errors": [],
+      "reason": "Glasses have no camera, so they cannot read a menu photo. You can say a dish out loud instead and get it translated.",
+      "closest": {
+        "version": 2,
+        "name": "Menu translator",
+        "about": "Say a dish, get it translated to English",
+        "state": {
+          "dish": "",
+          "translation": ""
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "MENU TRANSLATOR"
+              },
+              {
+                "id": "result",
+                "type": "text",
+                "text": "{translation}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: say a dish   Swipe down: clear"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "listen",
+                  "into": "dish",
+                  "hint": "Say the menu dish"
+                },
+                {
+                  "do": "ask_ai",
+                  "prompt": "Translate this menu dish into English. Reply with only the translation, under 60 characters: {dish}",
+                  "into": "translation"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "set",
+                  "key": "dish",
+                  "to": ""
+                },
+                {
+                  "do": "set",
+                  "key": "translation",
+                  "to": ""
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 33,
+      "area": "impossible",
+      "say": "Play some music while I work out.",
+      "voice": "Karen",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "cannot"
+      ],
+      "transcript": "Play some music while I work out.",
+      "wer": 0,
+      "sttSeconds": 1.2687869579999824,
+      "genSeconds": 16.023436875000012,
+      "kind": "cannot",
+      "attempts": 2,
+      "pass": true,
+      "checkResult": null,
+      "lintLeft": [],
+      "slow": true,
+      "errors": [],
+      "reason": "The glasses cannot play sound. Here is a workout timer that counts rest breaks and sets instead.",
+      "closest": {
+        "version": 2,
+        "name": "Workout timer",
+        "about": "Tap for a 30 second rest, swipe up to count sets",
+        "state": {
+          "left": 0,
+          "sets": 0
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "WORKOUT"
+              },
+              {
+                "id": "time",
+                "type": "text",
+                "text": "{left:mmss}",
+                "input": true
+              },
+              {
+                "id": "sets",
+                "type": "text",
+                "text": "Sets done: {sets}"
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: rest 30 s   Swipe up: +1 set   Swipe down: stop"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 30
+                }
+              ],
+              "swipe_up": [
+                {
+                  "do": "add",
+                  "key": "sets",
+                  "by": 1
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 0
+                }
+              ]
+            },
+            "countdown": {
+              "key": "left"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 34,
+      "area": "short",
+      "say": "Timer.",
+      "voice": "Moira",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "question",
+        "spec"
+      ],
+      "transcript": "timer.",
+      "wer": 0,
+      "sttSeconds": 1.4518146669999696,
+      "genSeconds": 4.808873374999966,
+      "kind": "question",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": null,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "question": "What should the timer be for?",
+      "options": [
+        "Rest between sets",
+        "Work and rest rounds",
+        "A countdown you set each time"
+      ]
+    },
+    {
+      "id": 35,
+      "area": "short",
+      "say": "Coin flip.",
+      "voice": "Rishi",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "pick",
+      "transcript": "coin flip",
+      "wer": 0,
+      "sttSeconds": 1.2262713750000112,
+      "genSeconds": 5.802551875000004,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Coin flip",
+        "about": "Tap to flip a coin",
+        "state": {
+          "result": "Tap to flip"
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "COIN FLIP"
+              },
+              {
+                "id": "result",
+                "type": "text",
+                "text": "{result}",
+                "input": true
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "pick",
+                  "from": [
+                    "Heads",
+                    "Tails"
+                  ],
+                  "into": "result"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 36,
+      "area": "short",
+      "say": "Dice.",
+      "voice": "Daniel",
+      "rate": 200,
+      "noise": true,
+      "expectKind": [
+        "spec"
+      ],
+      "expectCheck": "pick",
+      "transcript": "Dice.",
+      "wer": 0,
+      "sttSeconds": 1.0408938330000383,
+      "genSeconds": 5.14828341699997,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": true,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Dice",
+        "about": "Tap to roll a six-sided die",
+        "state": {
+          "result": "Tap to roll"
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "DICE"
+              },
+              {
+                "id": "result",
+                "type": "text",
+                "text": "{result}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: roll"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "pick",
+                  "from": [
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6"
+                  ],
+                  "into": "result"
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": 37,
+      "area": "short",
+      "say": "Notes.",
+      "voice": "Samantha",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "spec",
+        "question"
+      ],
+      "transcript": "Notes.",
+      "wer": 0,
+      "sttSeconds": 1.3722264159999904,
+      "genSeconds": 5.773674916999997,
+      "kind": "question",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": null,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "question": "What should the Notes app do?",
+      "options": [
+        "Take voice notes into a list",
+        "Save a quick note to Notion",
+        "Send a quick note to Telegram"
+      ]
+    },
+    {
+      "id": 38,
+      "area": "unclear",
+      "say": "Make me an app.",
+      "voice": "Karen",
+      "rate": 175,
+      "noise": false,
+      "expectKind": [
+        "question"
+      ],
+      "transcript": "Make me a nap.",
+      "wer": 0.5,
+      "sttSeconds": 1.2114942920000176,
+      "genSeconds": 7.83092624999996,
+      "kind": "spec",
+      "attempts": 1,
+      "pass": false,
+      "checkResult": null,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "spec": {
+        "version": 2,
+        "name": "Nap timer",
+        "about": "Tap for a 20 minute nap, then the screen says wake up",
+        "state": {
+          "left": 0,
+          "status": ""
+        },
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "NAP"
+              },
+              {
+                "id": "time",
+                "type": "text",
+                "text": "{left:mmss}",
+                "input": true
+              },
+              {
+                "id": "status",
+                "type": "text",
+                "text": "{status}"
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: 20 min   Swipe down: stop\nMenu: tap, then hold"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "set",
+                  "key": "status",
+                  "to": ""
+                },
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 1200
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 0
+                },
+                {
+                  "do": "set",
+                  "key": "status",
+                  "to": ""
+                }
+              ]
+            },
+            "menu": [
+              {
+                "label": "10 min nap",
+                "do": [
+                  {
+                    "do": "set",
+                    "key": "status",
+                    "to": ""
+                  },
+                  {
+                    "do": "set",
+                    "key": "left",
+                    "to": 600
+                  }
+                ]
+              },
+              {
+                "label": "30 min nap",
+                "do": [
+                  {
+                    "do": "set",
+                    "key": "status",
+                    "to": ""
+                  },
+                  {
+                    "do": "set",
+                    "key": "left",
+                    "to": 1800
+                  }
+                ]
+              }
+            ],
+            "countdown": {
+              "key": "left",
+              "then": [
+                {
+                  "do": "set",
+                  "key": "status",
+                  "to": "Wake up! Nap done"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "cause": "mishearing"
+    },
+    {
+      "id": 39,
+      "area": "unclear",
+      "say": "I need a tracker.",
+      "voice": "Moira",
+      "rate": 200,
+      "noise": false,
+      "expectKind": [
+        "question"
+      ],
+      "transcript": "I need a tracker.",
+      "wer": 0,
+      "sttSeconds": 1.1047829999999959,
+      "genSeconds": 4.404729709000035,
+      "kind": "question",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": null,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "question": "What should the tracker count or record?",
+      "options": [
+        "Workouts or reps",
+        "Habits (done or not)",
+        "Money spent"
+      ]
+    },
+    {
+      "id": 40,
+      "area": "unclear",
+      "say": "Uh, can you help me with my day?",
+      "voice": "Rishi",
+      "rate": 175,
+      "noise": true,
+      "expectKind": [
+        "question"
+      ],
+      "transcript": "Uh, can you help me with my day?",
+      "wer": 0,
+      "sttSeconds": 1.0415304999999935,
+      "genSeconds": 4.943118958000036,
+      "kind": "question",
+      "attempts": 1,
+      "pass": true,
+      "checkResult": null,
+      "lintLeft": [],
+      "slow": false,
+      "errors": [],
+      "question": "What would help with your day most?",
+      "options": [
+        "Track my tasks on a checklist",
+        "Run a timer for focus or breaks",
+        "Count something I do through the day"
+      ]
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 {
   "provider": "claude-cli:claude-haiku-5-5",
   "model": "claude-haiku-5-5",
-  "date": "2026-11-25",
+  "date": "2026-11-26",
   "results": [
     {
       "name": "rename shopping list",
@@ -11,12 +11,12 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 5.637285875000001,
+      "seconds": 4.681930625,
       "lintFirst": [],
       "lintLeft": [],
       "spec": {
         "version": 2,
-        "name": "Shopping list",
+        "name": "Groceries",
         "about": "Add items by voice, tap an item to tick it off",
         "state": {
           "items": [],
@@ -103,7 +103,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 5.259801125000001,
+      "seconds": 5.1753613750000005,
       "lintFirst": [],
       "lintLeft": [],
       "spec": {
@@ -178,7 +178,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 5.349507083000001,
+      "seconds": 4.86385275,
       "lintFirst": [],
       "lintLeft": [],
       "spec": {
@@ -195,7 +195,7 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "DICE D6"
+                "text": "DICE"
               },
               {
                 "id": "result",
@@ -232,13 +232,13 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 8.546371749999999,
+      "seconds": 5.242090167000001,
       "lintFirst": [],
       "lintLeft": [],
       "spec": {
         "version": 2,
         "name": "Push-ups",
-        "about": "Tap to count down from 20 push-ups, save the set to Notion",
+        "about": "Tap to count push-ups down from 20, save the set to Notion",
         "state": {
           "count": 20,
           "status": ""
@@ -288,7 +288,7 @@
                     "do": "call",
                     "connector": "notion.append",
                     "args": {
-                      "text": "Push-ups: {count} left of 20"
+                      "text": "Push-ups left from 20: {count}"
                     },
                     "into": "status",
                     "confirm": true
@@ -308,7 +308,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 5.312768625,
+      "seconds": 4.210727583,
       "lintFirst": [],
       "lintLeft": [],
       "spec": {
@@ -354,7 +354,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 11.883349874999997,
+      "seconds": 9.687349291999999,
       "lintFirst": [],
       "lintLeft": [],
       "spec": {
@@ -572,7 +572,7 @@
               {
                 "id": "step",
                 "type": "text",
-                "text": "Finish with a generous crack of black pepper on each plate and serve at once.",
+                "text": "Serve with black pepper: grind a generous amount over each plate.",
                 "input": true
               },
               {
@@ -601,16 +601,17 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 7.657446666000004,
+      "seconds": 7.198180500000002,
       "lintFirst": [],
       "lintLeft": [],
       "spec": {
         "version": 2,
         "name": "Shopping list",
-        "about": "Add items by voice, tap an item to tick it off, send the list to the group chat",
+        "about": "Add items by voice, tap an item to tick it off, send the list to your group chat",
         "state": {
           "items": [],
-          "heard": ""
+          "heard": "",
+          "sent": ""
         },
         "start": "main",
         "pages": {
@@ -681,7 +682,7 @@
                 ]
               },
               {
-                "label": "Send to group",
+                "label": "Send to group chat",
                 "do": [
                   {
                     "do": "call",
@@ -689,13 +690,15 @@
                     "args": {
                       "text": "Shopping list: {items}"
                     },
+                    "into": "sent",
                     "confirm": true
                   }
                 ]
               }
             ]
           }
-        }
+        },
+        "missing": []
       }
     },
     {
@@ -705,8 +708,8 @@
       "kind": "cannot",
       "pass": true,
       "reason": null,
-      "attempts": 1,
-      "seconds": 18.981157207999996,
+      "attempts": 2,
+      "seconds": 14.422140291999996,
       "lintFirst": [],
       "lintLeft": []
     }

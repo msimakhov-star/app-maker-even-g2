@@ -2,6 +2,8 @@
 
 Written on 25 Nov 2026 between 16:00 and 17:00 UK time, so that `ksoc51221-dotcom` and his Claude can take the work from here. It brings together the state reported by all three of Mike's Claude sessions and what GitHub shows. It says where everything stands, what is being merged and what waits for you, what works and what does not, and what is left before the deadline.
 
+**Update, 26 Nov 01:00 UK:** sections 2 to 5 are the state of 25 Nov. Since then #52 (spoken eval) and #53 (misheard requests) merged, and six more pull requests opened (#72 to #77). The live state is the pinned task list, issue #71. The order to merge the open contract pull requests, and how their conflicts resolve, is in the latest comment on issue #68. All ten open pull requests merged together pass `npm run check` on branch `integration-26nov`.
+
 **Deadline: Sun 29 Nov 2026, 19:59 UK time** (DoraHacks, Heads Up: Even Realities hackathon, Track 4 plus the Best Telegram prize). Aim to submit by 16:00.
 
 ## Read in this order
