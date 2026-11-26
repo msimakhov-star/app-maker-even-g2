@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { lastId, type ConsoleEntry } from './console.ts'
 import { countLitPixels } from './png.ts'
+import { EXAMPLES } from '@appmaker/shared'
 
 // Not the usual ports, so simulators and servers Mike already has open are left alone.
 const VITE_PORT = 5181
@@ -94,6 +95,12 @@ async function lit(label: string) {
   if (n < MIN_LIT) throw new Error(`${label}: the glasses screen is blank (${n} lit pixels)`)
 }
 
+/** How many menu items an example app has on its start page (the app made by fake voice is one). */
+function ownMenuItems(example: string): number {
+  const spec = EXAMPLES[example] as { start: string; pages: Record<string, { menu?: unknown[] }> }
+  return spec.pages[spec.start]?.menu?.length ?? 0
+}
+
 const statusText = (e: ConsoleEntry) => {
   const i = e.message.indexOf('[status] ')
   return i < 0 ? null : e.message.slice(i + 9)
@@ -104,9 +111,34 @@ async function status(prefix: string, after: number, timeoutMs = STATUS_TIMEOUT_
   return until(`status "${prefix}"`, timeoutMs, async () => (await entries()).find(e => e.id > after && statusText(e)?.startsWith(prefix)) ?? null)
 }
 
-/** No console error since `after`. Every error-level entry fails the run: nothing here may log one. */
+/** One 401 from our own server is expected at most once per run: after the server lock (#29) the
+ * simulator keeps its device identity between runs, and when the server's device file is new the
+ * first call answers 401 and the app registers again by itself. The step that logged it must still
+ * reach its expected screen, which `step` checks before this runs. A second 401 is a real failure. */
+let allowed401 = 1
+let allowedFull = 1
+const isReRegistration = (e: ConsoleEntry) => /\b401\b/.test(e.message) && e.message.includes(`localhost:${SERVER_PORT}/`)
+
+/** No console error since `after`. Every error-level entry fails the run: nothing here may log one,
+ * apart from the single expected 401 above. */
 async function noErrors(label: string, after: number) {
-  const bad = (await entries()).filter(e => e.id > after && e.level === 'error')
+  const bad = (await entries()).filter(e => {
+    if (e.id <= after || e.level !== 'error') return false
+    if (allowed401 > 0 && isReRegistration(e)) {
+      allowed401--
+      console.log(`    (one 401 then a fresh registration, as designed: ${e.message.slice(0, 80)})`)
+      return false
+    }
+    // Earlier runs may have filled the saved list (before this check deleted its own app). The app
+    // then drops the oldest one, by design, and says so in red. Allowed once: the run deletes the
+    // app it made at the end, so the list never grows again.
+    if (allowedFull > 0 && e.message.includes('Saved apps are full')) {
+      allowedFull--
+      console.log('    (the saved list was full from earlier runs: the oldest app was dropped, as designed)')
+      return false
+    }
+    return true
+  })
   if (bad.length) throw new Error(`${label}: console error: ${bad.map(e => e.message).join(' | ')}`)
 }
 
@@ -141,7 +173,15 @@ async function main() {
 
   // server/.env may name a provider. loadEnvFile never overrides a variable that is already set,
   // so empty values here win and the stub answers.
-  start('npx', ['tsx', 'src/index.ts'], serverDir, { PORT: String(SERVER_PORT), LLM_PROVIDER: '', ANTHROPIC_API_KEY: '', STT_FAKE_TEXT: '' })
+  // ALLOWED_ORIGINS: after the server lock (#29) CORS answers only listed origins, and this page is
+  // served from VITE_PORT. Before #29 the variable is simply unused.
+  start('npx', ['tsx', 'src/index.ts'], serverDir, {
+    PORT: String(SERVER_PORT),
+    LLM_PROVIDER: '',
+    ANTHROPIC_API_KEY: '',
+    STT_FAKE_TEXT: '',
+    ALLOWED_ORIGINS: `http://localhost:${VITE_PORT},http://127.0.0.1:${VITE_PORT}`,
+  })
   await until('the server', 30_000, async () => (await fetch(`http://localhost:${SERVER_PORT}/`)).status > 0)
 
   start('npx', ['vite', '--port', String(VITE_PORT), '--strictPort'], root, {
@@ -197,7 +237,20 @@ async function main() {
     await sleep(SETTLE_MS)
     await lit('saved app')
   })
-  await step('double tap leaves the app', 'double_click', () => lit('home last'))
+  // Every run makes one app by voice, and the saved list is capped, so the run deletes it again
+  // through the app's own menu (#54). This also checks "Delete app". In the simulator the menu opens
+  // with context_menu, each down moves one item, and a click picks it. The menu is the app's own
+  // items, then "Change by voice", then "Delete app".
+  const downs = ownMenuItems('push-ups') + 1
+  await step('the menu picks "Delete app"', 'context_menu', async () => {
+    for (let i = 0; i < downs; i++) await send('down')
+    await send('click')
+    await lit('delete asks first')
+  })
+  await step('tap deletes the app it made and goes home', 'click', async () => {
+    await status('Deleted "', cursor)
+    await lit('home after delete')
+  })
 }
 
 let crashed: Error | null = null
