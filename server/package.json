@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit -p .",
     "test": "tsx --test test/*.test.ts",
     "eval": "tsx eval/run.ts",
-    "eval:edits": "tsx eval/edits.ts"
+    "eval:edits": "tsx eval/edits.ts",
+    "eval:spoken": "tsx eval/spoken.ts"
   },
   "dependencies": {
     "@appmaker/shared": "0.1.0",

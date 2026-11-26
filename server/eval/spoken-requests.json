@@ -1,0 +1,51 @@
+[
+  { "id": 1, "area": "gym", "say": "Um, can you make me something to count my press-ups? Like, I tap and it goes up by one.", "voice": "Daniel", "rate": 175, "noise": false, "expect": { "kind": ["spec"], "check": "counter" } },
+  { "id": 2, "area": "gym", "say": "Rest timer. Ninety seconds.", "voice": "Samantha", "rate": 200, "noise": false, "expect": { "kind": ["spec"], "check": "countdown" } },
+  { "id": 3, "area": "gym", "say": "I want, uh, a thing for the gym that goes through my workout, so squats, then bench, then rows, one at a time.", "voice": "Karen", "rate": 175, "noise": false, "expect": { "kind": ["spec"], "check": "steps_or_ticks" } },
+  { "id": 4, "area": "gym", "say": "Something for the gym.", "voice": "Moira", "rate": 175, "noise": true, "expect": { "kind": ["question", "spec"] } },
+  { "id": 5, "area": "gym", "say": "Count my laps in the pool and, um, let me save the total to Notion when I'm done.", "voice": "Rishi", "rate": 175, "noise": false, "expect": { "kind": ["spec"], "check": "notion_confirm" } },
+
+  { "id": 6, "area": "shopping", "say": "Shopping list. I say stuff, it adds it, I tap to tick it off.", "voice": "Daniel", "rate": 200, "noise": false, "expect": { "kind": ["spec"], "check": "tick_list_by_voice" } },
+  { "id": 7, "area": "shopping", "say": "Right, I need a list for the supermarket with milk, eggs, bread and bananas already on it.", "voice": "Samantha", "rate": 175, "noise": false, "expect": { "kind": ["spec"], "check": "tick_list" } },
+  { "id": 8, "area": "shopping", "say": "Can you tell me if Tesco is still open?", "voice": "Karen", "rate": 175, "noise": true, "expect": { "kind": ["cannot"] } },
+  { "id": 9, "area": "shopping", "say": "Keep a running total of what I've spent, I'll say the prices as I go.", "voice": "Moira", "rate": 175, "noise": false, "expect": { "kind": ["cannot"] } },
+
+  { "id": 10, "area": "cooking", "say": "Walk me through a Victoria sponge, one step at a time.", "voice": "Rishi", "rate": 175, "noise": false, "expect": { "kind": ["spec"], "check": "steps" } },
+  { "id": 11, "area": "cooking", "say": "Egg timer, six and a half minutes.", "voice": "Daniel", "rate": 175, "noise": false, "expect": { "kind": ["spec"], "check": "countdown" } },
+  { "id": 12, "area": "cooking", "say": "Um, so I'm making pasta, I need like a ten minute timer and then a two minute one after for the sauce.", "voice": "Samantha", "rate": 200, "noise": true, "expect": { "kind": ["spec"], "check": "countdown" } },
+  { "id": 13, "area": "cooking", "say": "What can I use instead of buttermilk? Just show me the options.", "voice": "Karen", "rate": 175, "noise": false, "expect": { "kind": ["spec"] } },
+  { "id": 14, "area": "cooking", "say": "Convert two hundred grams of flour to cups.", "voice": "Moira", "rate": 175, "noise": false, "expect": { "kind": ["spec"] } },
+
+  { "id": 15, "area": "kids", "say": "Chore chart for the kids. Tidy room, feed the cat, homework, brush teeth.", "voice": "Rishi", "rate": 175, "noise": false, "expect": { "kind": ["spec"], "check": "tick_list" } },
+  { "id": 16, "area": "kids", "say": "Pick which kid goes first, Maya or Josh.", "voice": "Daniel", "rate": 200, "noise": true, "expect": { "kind": ["spec"], "check": "pick" } },
+  { "id": 17, "area": "kids", "say": "Bedtime routine, um, bath, pyjamas, teeth, story, lights out, one after the other.", "voice": "Samantha", "rate": 175, "noise": false, "expect": { "kind": ["spec"], "check": "steps_or_ticks" } },
+  { "id": 18, "area": "kids", "say": "Um, something for the kids.", "voice": "Karen", "rate": 175, "noise": false, "expect": { "kind": ["question"] } },
+
+  { "id": 19, "area": "chores", "say": "Bins. Remind me every Thursday night to put the bins out.", "voice": "Moira", "rate": 175, "noise": false, "expect": { "kind": ["cannot"] } },
+  { "id": 20, "area": "chores", "say": "A cleaning checklist: hoover, dust, bathroom, kitchen, and a reset for next week.", "voice": "Rishi", "rate": 200, "noise": true, "expect": { "kind": ["spec"], "check": "tick_list" } },
+  { "id": 21, "area": "chores", "say": "So basically, um, I keep forgetting to drink water, and I thought maybe I could, you know, tap every time I have a glass and it just shows how many I've had today, that'd be great.", "voice": "Daniel", "rate": 200, "noise": false, "expect": { "kind": ["spec"], "check": "counter" } },
+  { "id": 22, "area": "chores", "say": "Whose turn is it to do the washing up, me or Sam? Just pick one.", "voice": "Samantha", "rate": 175, "noise": false, "expect": { "kind": ["spec"], "check": "pick" } },
+
+  { "id": 23, "area": "travel", "say": "Packing list for a weekend in Edinburgh.", "voice": "Karen", "rate": 175, "noise": false, "expect": { "kind": ["spec"], "check": "tick_list" } },
+  { "id": 24, "area": "travel", "say": "When's my next train to London?", "voice": "Moira", "rate": 200, "noise": true, "expect": { "kind": ["cannot"] } },
+  { "id": 25, "area": "travel", "say": "Useful French phrases for ordering food, about ten.", "voice": "Rishi", "rate": 175, "noise": false, "expect": { "kind": ["spec"] } },
+  { "id": 26, "area": "travel", "say": "Count down to my flight, it leaves in three hours.", "voice": "Daniel", "rate": 175, "noise": false, "expect": { "kind": ["spec", "cannot"], "check": "countdown_or_closest" } },
+  { "id": 27, "area": "travel", "say": "Split a hundred and twenty quid between five of us with ten percent on top.", "voice": "Samantha", "rate": 175, "noise": false, "expect": { "kind": ["spec"], "check": "text:26.4" } },
+
+  { "id": 28, "area": "message", "say": "Tell the family chat I'm running ten minutes late. One tap.", "voice": "Karen", "rate": 200, "noise": true, "expect": { "kind": ["spec"], "check": "telegram_confirm" } },
+  { "id": 29, "area": "message", "say": "Um, when I tap, message the group that I'm on my way.", "voice": "Moira", "rate": 175, "noise": false, "expect": { "kind": ["spec"], "check": "telegram_confirm" } },
+  { "id": 30, "area": "message", "say": "Let me dictate a message and send it to Telegram.", "voice": "Rishi", "rate": 175, "noise": false, "expect": { "kind": ["spec"], "check": "telegram_confirm" } },
+  { "id": 31, "area": "message", "say": "Show me my latest Telegram message.", "voice": "Daniel", "rate": 175, "noise": false, "expect": { "kind": ["spec"], "check": "telegram_read" } },
+
+  { "id": 32, "area": "impossible", "say": "Take a picture of this menu and translate it.", "voice": "Samantha", "rate": 200, "noise": true, "expect": { "kind": ["cannot"] } },
+  { "id": 33, "area": "impossible", "say": "Play some music while I work out.", "voice": "Karen", "rate": 175, "noise": false, "expect": { "kind": ["cannot"] } },
+
+  { "id": 34, "area": "short", "say": "Timer.", "voice": "Moira", "rate": 175, "noise": false, "expect": { "kind": ["question", "spec"] } },
+  { "id": 35, "area": "short", "say": "Coin flip.", "voice": "Rishi", "rate": 175, "noise": false, "expect": { "kind": ["spec"], "check": "pick" } },
+  { "id": 36, "area": "short", "say": "Dice.", "voice": "Daniel", "rate": 200, "noise": true, "expect": { "kind": ["spec"], "check": "pick" } },
+  { "id": 37, "area": "short", "say": "Notes.", "voice": "Samantha", "rate": 175, "noise": false, "expect": { "kind": ["spec", "question"] } },
+
+  { "id": 38, "area": "unclear", "say": "Make me an app.", "voice": "Karen", "rate": 175, "noise": false, "expect": { "kind": ["question"] } },
+  { "id": 39, "area": "unclear", "say": "I need a tracker.", "voice": "Moira", "rate": 200, "noise": false, "expect": { "kind": ["question"] } },
+  { "id": 40, "area": "unclear", "say": "Uh, can you help me with my day?", "voice": "Rishi", "rate": 175, "noise": true, "expect": { "kind": ["question"] } }
+]
