@@ -4,7 +4,16 @@
 
 Built for the Heads Up: Even Realities Hackathon (DoraHacks, TVM Ventures and Daos Hub). Track 4, AI Assistants & Work, with a Telegram integration for the Best Telegram prize.
 
-> Status: work in progress (build week 23 to 29 Nov 2026). The runtime, spec, validator and a stub server work end to end in the simulator. Claude generation, voice and connectors are being built: see the issues and [`docs/PLAN.md`](docs/PLAN.md).
+> Status (26 Nov 2026): it works end to end in the Even Hub simulator. You hold to talk, speech becomes text, Claude writes the app, a validator and a lint check it, the glasses draw it, and the app is kept. Change it by voice, or by typing on the phone page. Telegram sends are verified live. Real glasses have not been tried yet. What is left is in the pinned [task list](../../issues/71).
+
+| | | |
+|---|---|---|
+| ![Home: hold and say the app you want](docs/img/1-home.png) | ![Making your app, with a tip about the menu](docs/img/2-making.png) | ![A shopping list made by voice](docs/img/3-shopping-list.png) |
+| Home | While Claude writes the app | A shopping list, made by voice |
+| ![One clarifying question with three choices](docs/img/4-question.png) | ![An honest refusal with the closest app](docs/img/5-honest-refusal.png) | |
+| "I need a tracker": one question | "When is my next train?": an honest refusal | |
+
+These are screenshots of the Even Hub simulator, drawn at the glasses' 576 x 288.
 
 ## How it works
 
@@ -73,6 +82,14 @@ In the simulator:
 - Try voice on the home page: hold the mouse button on the glasses for a long press, speak (the simulator uses the computer's microphone), then release.
 - Speech to text needs no key if you run it locally: `brew install whisper-cpp`, then `npm run stt:model` once (downloads the large-v3-turbo model, 1.6 GB, to `~/whisper-models/`), then `npm run stt:local`, and set `STT_API_KEY=local` and `STT_BASE_URL=http://127.0.0.1:8791/v1` in `server/.env`. The audio then never leaves your computer. Use the large model: in our spoken test of 40 requests it got 39 right, the small model 34.
 
+### Keys
+
+Copy `.env.example` to `server/.env`. Every key stays on the server.
+- **`ANTHROPIC_API_KEY`**: Claude writes the apps. Without a key, `LLM_PROVIDER=claude-cli` uses a logged-in Claude Code CLI (for development only). With neither, the server answers from a keyword stub.
+- **`STT_API_KEY`**: speech to text through Groq, or locally through whisper.cpp (below).
+- **`TELEGRAM_BOT_TOKEN`**: your own bot from BotFather. Pairing happens on the glasses the first time an app sends.
+- **`NOTION_TOKEN` and `NOTION_PAGE_ID`**: optional, for "Save to Notion". The steps are in `.env.example`.
+
 `npm run check` runs the type checks and all tests.
 `npm run sim:check -w runtime` runs every example on the simulator (opens a window, uses ports 5180 and 9899) and fails on a blank screen or a console error.
 
@@ -84,8 +101,16 @@ On real glasses: `npx evenhub qr --url http://<your-lan-ip>:5173`, then scan the
 |---|---|
 | `shared/` | The spec (contract), device limits, validator, example specs, tests |
 | `runtime/` | Glasses app: renders specs with the Even Hub SDK, gestures, menu, confirm |
-| `server/` | Backend: `/generate`, `/ask`, `/call`, later `/stt` |
-| `docs/` | [`PLAN.md`](docs/PLAN.md): product decisions and the build order |
+| `server/` | Backend: `/generate`, `/ask`, `/call`, `/stt`, the lint, the evals |
+| `docs/` | [`HANDOFF.md`](docs/HANDOFF.md) (start here), [`ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`DECISIONS.md`](docs/DECISIONS.md), [`PLAN.md`](docs/PLAN.md) |
+
+## How we measure it
+
+Every prompt or format change is measured before it merges:
+- [`server/eval/TALLY.md`](server/eval/TALLY.md): 20 everyday requests, run twice. Is each answer valid first time, and how fast?
+- [`server/eval/EDITS.md`](server/eval/EDITS.md): 8 "change this app" requests, each with a check of the result.
+- [`server/eval/SPOKEN.md`](server/eval/SPOKEN.md): 40 messy spoken requests in five voices, some with background noise, from audio to app. Each result was also read by hand.
+- `npm run host:check -w runtime`: drives the real app in the simulator through 12 steps.
 
 Submission drafts (video shot list, DoraHacks text, checklist): [`docs/SUBMISSION.md`](docs/SUBMISSION.md).
 
