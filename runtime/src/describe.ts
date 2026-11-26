@@ -23,10 +23,8 @@ export interface SpecSummary {
 
 const CONNECTORS: Record<string, string> = {
   'notion.append': 'Adds a note to Notion',
-  'notion.read': 'Reads from Notion',
   'telegram.send': 'Sends a Telegram message',
   'telegram.read': 'Reads Telegram messages',
-  'calendar.next': 'Looks up your next calendar event',
 }
 
 const lowerFirst = (s: string) => s.replace(/^./, c => c.toLowerCase())

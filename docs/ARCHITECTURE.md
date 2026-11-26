@@ -68,7 +68,7 @@ An `AppSpec` is `{ version: 2, name, about?, state, start, pages }`. Its full so
 | `telegram.read` | read: its text is never sent to the model | Working (#25) |
 | `telegram.remind` | write: the server sends it later, so it arrives with the app closed | Working, verified live (#49) |
 | `notion.append` | write | Built, never called live: no token yet (#30) |
-| `notion.read`, `calendar.next` | read | In the contract, **not implemented** (they answer "not connected"). Calendar was cut: remove it from the contract. |
+| `notion.read`, `calendar.next` | read | Removed from the contract (#58): nothing behind them worked, so an app built on them would only say "not connected". |
 
 ### 2.2 `shared/src/limits.ts`
 

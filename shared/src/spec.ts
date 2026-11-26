@@ -28,24 +28,15 @@ export type Gesture = 'tap' | 'swipe_up' | 'swipe_down'
 export const GESTURES: readonly Gesture[] = ['tap', 'swipe_up', 'swipe_down']
 
 /** Connectors the server can run. A connector that writes anywhere
- * must set confirm: true so the user taps once more before it happens. */
-export type ConnectorName =
-  | 'notion.append'
-  | 'notion.read'
-  | 'telegram.send'
-  | 'telegram.read'
-  | 'calendar.next'
-export const CONNECTORS: readonly ConnectorName[] = [
-  'notion.append',
-  'notion.read',
-  'telegram.send',
-  'telegram.read',
-  'calendar.next',
-]
+ * must set confirm: true so the user taps once more before it happens.
+ * Only connectors that really work are listed: an app built on one that does not would only ever
+ * say "not connected" (calendar.next and notion.read were removed for that reason, #58). */
+export type ConnectorName = 'notion.append' | 'telegram.send' | 'telegram.read'
+export const CONNECTORS: readonly ConnectorName[] = ['notion.append', 'telegram.send', 'telegram.read']
 export const WRITE_CONNECTORS: readonly ConnectorName[] = ['notion.append', 'telegram.send']
 /** Connectors that bring in text written by other people. A state key that one of them writes into
  * (or that is built from such a key) must never be used in an ask_ai prompt. */
-export const READ_CONNECTORS: readonly ConnectorName[] = ['telegram.read', 'notion.read', 'calendar.next']
+export const READ_CONNECTORS: readonly ConnectorName[] = ['telegram.read']
 
 export type Action =
   /** Not allowed on a list key: use push, tick, untick_all or remove for lists.

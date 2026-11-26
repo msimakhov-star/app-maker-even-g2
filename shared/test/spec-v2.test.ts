@@ -186,10 +186,6 @@ test('taint: ask_ai may use keys that no read connector touches', () => {
 
 test('taint: a prompt that references a key a read connector writes is rejected', () => {
   assertError(onTap(reader('msg'), { do: 'ask_ai', prompt: 'Summarise {msg}', into: 'heard' }), 'must never reach the model')
-  const notion = onTap({ do: 'call', connector: 'notion.read', into: 'msg' }, { do: 'ask_ai', prompt: '{msg}', into: 'heard' })
-  assertError(notion, 'must never reach the model')
-  const cal = onTap({ do: 'call', connector: 'calendar.next', into: 'msg' }, { do: 'ask_ai', prompt: '{msg}', into: 'heard' })
-  assertError(cal, 'must never reach the model')
 })
 
 test('taint: spreads through set and push, in any order, to a fixed point', () => {
@@ -237,6 +233,14 @@ test('taint: listen does not taint', () => {
   )
 })
 
+test('connectors that do not work are not in the contract (#58)', () => {
+  for (const connector of ['calendar.next', 'notion.read']) {
+    const r = validateSpec({ version: 2, name: 'T', state: { msg: '' }, start: 'main', pages: { main: { containers: [{ id: 'a', type: 'text', text: '{msg}' }], on: { tap: [{ do: 'call', connector, into: 'msg' }] } } } })
+    assert.equal(r.ok, false, connector)
+    assert.ok(!r.ok && r.errors.some(e => e.includes('connector')), connector)
+  }
+})
+
 // ---- validator hardening (plan 001) -------------------------------------------
 
 test('pages: JavaScript built-in names are not pages', () => {
@@ -263,8 +267,8 @@ test('ask_ai: into must be a string key', () => {
 })
 
 test('call: into must be a string key', () => {
-  assertError(onTap({ do: 'call', connector: 'notion.read', into: 'items' }), 'must be a string state key')
-  assertOk(onTap({ do: 'call', connector: 'notion.read', into: 'msg' }))
+  assertError(onTap({ do: 'call', connector: 'telegram.read', into: 'items' }), 'must be a string state key')
+  assertOk(onTap({ do: 'call', connector: 'telegram.read', into: 'msg' }))
 })
 
 test('connector text: {item} of a list with fixed items built from connector text is blocked', () => {

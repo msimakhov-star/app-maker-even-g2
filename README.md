@@ -23,7 +23,7 @@ These are screenshots of the Even Hub simulator, drawn at the glasses' 576 x 288
                                          validate against device limits, repair once
                                                          ▼
  glasses ◄── runtime interprets the spec ◄──────────── valid spec
-   tap / swipe / menu ──► actions: set, add, toggle, go, call (Notion, Telegram, Calendar), ask_ai,
+   tap / swipe / menu ──► actions: set, add, toggle, go, call (Notion, Telegram), ask_ai,
                          push, tick, untick_all, remove (lists), listen (voice), pick (random)
 ```
 
