@@ -188,6 +188,7 @@ function describe(connector: string, args: Record<string, string>): string {
   const what: Record<string, string> = {
     'telegram.send': 'Send to Telegram',
     'notion.append': 'Save to Notion',
+    'telegram.remind': `Remind me on Telegram in ${args.minutes ?? '?'} min`,
   }
   const body = args.text ? `\n"${args.text}"` : ''
   return `${what[connector] ?? connector}?${body}`

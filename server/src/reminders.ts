@@ -1,0 +1,110 @@
+// telegram.remind (issue #17): "remind me in 10 minutes" with the app closed.
+// The glasses cannot run anything in the background, so the SERVER keeps the reminder and sends
+// it to the paired Telegram chat when it is due. Kept in server/data/reminders.json, so a restart
+// still delivers it (late, if the server was down at the time).
+
+import { randomBytes } from 'node:crypto'
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { LIMITS } from '@appmaker/shared'
+
+export type ConnectorResult = { ok: boolean; text: string; code?: 'not_paired' }
+
+export interface Reminder {
+  id: string
+  device?: string
+  text: string
+  /** Epoch ms. */
+  due: number
+}
+
+export interface ReminderDeps {
+  /** telegram.send: the only way a reminder leaves the server. */
+  send(args: Record<string, string>, device?: string): Promise<ConnectorResult>
+  /** Whether this device has a Telegram chat. Checked up front, so the wearer hears it now, not never. */
+  paired(device?: string): boolean
+  file?: string
+  now: () => number
+  /** Injected so tests control time. Returns a cancel function. */
+  later(run: () => void, ms: number): () => void
+  maxPerDevice: number
+  retryMs: number
+}
+
+const defaultFile = fileURLToPath(new URL('../data/reminders.json', import.meta.url))
+
+export function makeReminders(over: Partial<ReminderDeps> & Pick<ReminderDeps, 'send' | 'paired'>) {
+  const deps: ReminderDeps = {
+    file: defaultFile,
+    now: Date.now,
+    later: (run, ms) => {
+      const t = setTimeout(run, ms)
+      t.unref() // a pending reminder never keeps a test or a shutdown waiting
+      return () => clearTimeout(t)
+    },
+    maxPerDevice: 20,
+    retryMs: 60_000,
+    ...over,
+  }
+  const pending = new Map<string, Reminder>()
+  const timers = new Map<string, () => void>()
+
+  function save() {
+    if (!deps.file) return
+    mkdirSync(dirname(deps.file), { recursive: true })
+    writeFileSync(`${deps.file}.tmp`, JSON.stringify([...pending.values()]))
+    renameSync(`${deps.file}.tmp`, deps.file)
+  }
+
+  function schedule(r: Reminder, tries = 0) {
+    timers.get(r.id)?.()
+    timers.set(
+      r.id,
+      deps.later(() => void fire(r, tries), Math.max(0, r.due - deps.now())),
+    )
+  }
+
+  async function fire(r: Reminder, tries: number) {
+    const result = await deps.send({ text: `Reminder: ${r.text}` }, r.device).catch(() => ({ ok: false, text: '' }))
+    // One retry a minute later (Telegram briefly down, say), then give up: a reminder an hour late is noise.
+    if (!result.ok && tries === 0) return schedule({ ...r, due: deps.now() + deps.retryMs }, 1)
+    pending.delete(r.id)
+    timers.delete(r.id)
+    save()
+  }
+
+  return {
+    /** Loads saved reminders and schedules them. Call once at server start. */
+    start() {
+      if (!deps.file) return
+      try {
+        const saved = JSON.parse(readFileSync(deps.file, 'utf8')) as Reminder[]
+        for (const r of saved) if (typeof r.id === 'string' && typeof r.text === 'string' && typeof r.due === 'number') pending.set(r.id, r)
+      } catch {
+        // No file yet.
+      }
+      for (const r of pending.values()) schedule(r)
+    },
+
+    async remind(args: Record<string, string>, device?: string): Promise<ConnectorResult> {
+      const minutes = Number((args.minutes ?? '').trim())
+      if (!Number.isInteger(minutes) || minutes < 1 || minutes > LIMITS.remindMinutes)
+        return { ok: false, text: `Pick 1 to ${LIMITS.remindMinutes} minutes` }
+      const text = (args.text ?? '').trim().slice(0, LIMITS.remindChars)
+      if (!text) return { ok: false, text: 'Nothing to remind you of' }
+      // code lets the glasses open the pairing screen on the spot (pairing at first use, #50).
+      if (!deps.paired(device)) return { ok: false, text: 'Pair Telegram first, then try again', code: 'not_paired' }
+      const mine = [...pending.values()].filter(r => r.device === device).length
+      if (mine >= deps.maxPerDevice) return { ok: false, text: `You already have ${mine} reminders waiting` }
+      const r: Reminder = { id: randomBytes(6).toString('hex'), ...(device ? { device } : {}), text, due: deps.now() + minutes * 60_000 }
+      pending.set(r.id, r)
+      save()
+      schedule(r)
+      return { ok: true, text: `Reminder in ${minutes} min, on Telegram` }
+    },
+
+    /** For tests and the status line. */
+    pending: () => [...pending.values()],
+  }
+}

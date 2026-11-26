@@ -29,11 +29,14 @@ export const GESTURES: readonly Gesture[] = ['tap', 'swipe_up', 'swipe_down']
 
 /** Connectors the server can run. A connector that writes anywhere
  * must set confirm: true so the user taps once more before it happens.
+ * telegram.remind: args.minutes (whole minutes, 1 to LIMITS.remindMinutes) and args.text. The SERVER sends
+ * the text to the wearer's paired Telegram chat that many minutes later, so it arrives even with the app
+ * closed. It is the only way to do anything later.
  * Only connectors that really work are listed: an app built on one that does not would only ever
  * say "not connected" (calendar.next and notion.read were removed for that reason, #58). */
-export type ConnectorName = 'notion.append' | 'telegram.send' | 'telegram.read'
-export const CONNECTORS: readonly ConnectorName[] = ['notion.append', 'telegram.send', 'telegram.read']
-export const WRITE_CONNECTORS: readonly ConnectorName[] = ['notion.append', 'telegram.send']
+export type ConnectorName = 'notion.append' | 'telegram.send' | 'telegram.read' | 'telegram.remind'
+export const CONNECTORS: readonly ConnectorName[] = ['notion.append', 'telegram.send', 'telegram.read', 'telegram.remind']
+export const WRITE_CONNECTORS: readonly ConnectorName[] = ['notion.append', 'telegram.send', 'telegram.remind']
 /** Connectors that bring in text written by other people. A state key that one of them writes into
  * (or that is built from such a key) must never be used in an ask_ai prompt. */
 export const READ_CONNECTORS: readonly ConnectorName[] = ['telegram.read']

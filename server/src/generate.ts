@@ -50,7 +50,7 @@ ${Object.entries(EXAMPLES)
   .join('\n\n')}
 
 WHAT THE GLASSES CANNOT DO
-- Run, count down or notify while the app is closed (nothing runs in the background).
+- Run, count down or notify while the app is closed (nothing runs in the background). The one exception: telegram.remind, where the SERVER sends a Telegram message later. Use it for "remind me in N minutes" and nothing else that needs to happen later.
 - Use the camera, play sound, or show images.
 - Real-time games or anything that needs fast animation.
 - Read other apps' notifications.
@@ -67,10 +67,11 @@ HOW TO BUILD
 - A timer with phases (work then rest, breathe in then hold then out) is one page per phase: each countdown's then sets the next time and goes to the next page, exactly as in the intervals example.
 - Anything random is pick.
 - The menu opens with a gesture the screen does not show (tap, then hold). So a page with a menu says so in a line that is always on screen (the title or a hint line, never only a list's empty text): "Menu: tap, then hold". Keep what the wearer does every time on tap or a swipe, and use the menu for the rest.
+- "Remind me in 10 minutes to X" is a call to telegram.remind with args minutes and text, confirm true, into a status key. Never fake a reminder with a countdown: a countdown stops when the app closes.
 - Every label on screen must be true. Never show "Tap: start" if a tap cannot start anything, and never show a time that does not count down.
 
 HOW TO ANSWER
-Prefer building a simpler, honest version over refusing. But if the heart of the request cannot really work (a reminder while the app is closed, live bus times, reading a receipt with a camera), do not build a mock that pretends: answer "cannot" and offer the closest honest app. Answer with ONE JSON object and nothing else (no prose, no code fence). Three shapes:
+Prefer building a simpler, honest version over refusing. But if the heart of the request cannot really work (an alarm that rings on the glasses while the app is closed, live bus times, reading a receipt with a camera), do not build a mock that pretends: answer "cannot" and offer the closest honest app. Answer with ONE JSON object and nothing else (no prose, no code fence). Three shapes:
 
 {"kind":"spec","spec":{...},"missing":[...]}
 {"kind":"question","question":"...","options":["...","..."]}
@@ -286,6 +287,7 @@ const KEYWORDS: [RegExp, string][] = [
   [/coin|flip|dice|random/i, 'coin-flip'],
   [/timer|rest|pomodoro|countdown/i, 'rest-timer'],
   [/shop|list|grocer|packing/i, 'shopping-list'],
+  [/remind/i, 'remind-me'],
   [/late|telegram|group|tell/i, 'running-late'],
   [/push|count|rep/i, 'push-ups'],
 ]

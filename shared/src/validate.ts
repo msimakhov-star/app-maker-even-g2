@@ -161,6 +161,7 @@ export function validateSpec(input: unknown): ValidationResult {
               else checkText(`${path}.args.${k}`, v, ctx)
             }
         }
+        if (c === 'telegram.remind') checkRemind(path, a.args, err)
         if (a.into !== undefined) needStringKey('into')
         break
       }
@@ -378,4 +379,18 @@ function checkLayout(path: string, c: Record<string, unknown>, err: (p: string, 
   const x = c.x as number, y = c.y as number, w = c.w as number, h = c.h as number
   if (x + w > LIMITS.screenWidth || y + h > LIMITS.screenHeight)
     err(path, `must fit inside ${LIMITS.screenWidth}x${LIMITS.screenHeight}`)
+}
+
+/** telegram.remind needs text and minutes. A literal minutes value is checked here; one built from a
+ * template ("{mins}") can only be checked by the server after it is filled in. */
+function checkRemind(path: string, args: unknown, err: (path: string, msg: string) => void) {
+  const a = (typeof args === 'object' && args !== null ? args : {}) as Record<string, unknown>
+  if (typeof a.text !== 'string' || !a.text.trim()) err(`${path}.args.text`, 'telegram.remind needs the reminder text')
+  else if (a.text.length > LIMITS.remindChars) err(`${path}.args.text`, `at most ${LIMITS.remindChars} characters`)
+  if (typeof a.minutes !== 'string' || !a.minutes.trim()) err(`${path}.args.minutes`, 'telegram.remind needs minutes, as a string')
+  else if (!a.minutes.includes('{')) {
+    const n = Number(a.minutes)
+    if (!Number.isInteger(n) || n < 1 || n > LIMITS.remindMinutes)
+      err(`${path}.args.minutes`, `whole minutes from 1 to ${LIMITS.remindMinutes}`)
+  }
 }

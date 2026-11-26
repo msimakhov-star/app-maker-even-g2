@@ -31,4 +31,8 @@ export const LIMITS = {
   hintChars: 40,
   /** The line a bound list shows while it is empty. */
   emptyChars: 64,
+  /** Longest telegram.remind delay: one day. */
+  remindMinutes: 1440,
+  /** Longest telegram.remind text. */
+  remindChars: 200,
 } as const

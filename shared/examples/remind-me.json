@@ -1,0 +1,60 @@
+{
+  "version": 2,
+  "name": "Remind me",
+  "about": "Sends you a Telegram reminder later, even with the app closed",
+  "state": {
+    "minutes": 10,
+    "status": ""
+  },
+  "start": "main",
+  "pages": {
+    "main": {
+      "containers": [
+        {
+          "id": "title",
+          "type": "text",
+          "text": "REMIND ME"
+        },
+        {
+          "id": "time",
+          "type": "text",
+          "text": "In {minutes} min",
+          "input": true
+        },
+        {
+          "id": "help",
+          "type": "text",
+          "text": "Swipe up +5, down -5. Tap: set it\n{status}"
+        }
+      ],
+      "on": {
+        "swipe_up": [
+          {
+            "do": "add",
+            "key": "minutes",
+            "by": 5
+          }
+        ],
+        "swipe_down": [
+          {
+            "do": "add",
+            "key": "minutes",
+            "by": -5
+          }
+        ],
+        "tap": [
+          {
+            "do": "call",
+            "connector": "telegram.remind",
+            "args": {
+              "minutes": "{minutes}",
+              "text": "Time is up"
+            },
+            "confirm": true,
+            "into": "status"
+          }
+        ]
+      }
+    }
+  }
+}

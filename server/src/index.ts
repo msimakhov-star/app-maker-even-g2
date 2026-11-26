@@ -29,7 +29,7 @@ import { Lock, lockConfig } from './lock.ts'
 import { errorReply, readJsonBody } from './body.ts'
 import { generateApp } from './generate.ts'
 import { askAi } from './ask.ts'
-import { runConnector } from './connectors.ts'
+import { reminders, runConnector } from './connectors.ts'
 import { telegram } from './telegram.ts'
 import { MAX_PCM_BYTES, transcribePcm } from './stt.ts'
 
@@ -126,3 +126,5 @@ const server = createServer(async (req, res) => {
 server.listen(PORT, () =>
   console.log(`app maker server on http://localhost:${PORT}, allowed origins: ${lock.config.origins.join(', ')}`),
 )
+// Reminders saved before a restart are scheduled again (#17).
+reminders.start()
