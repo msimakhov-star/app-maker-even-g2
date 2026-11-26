@@ -11,12 +11,12 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 4.681930625,
+      "seconds": 7.030795374999999,
       "lintFirst": [],
       "lintLeft": [],
       "spec": {
         "version": 2,
-        "name": "Groceries",
+        "name": "Shopping list",
         "about": "Add items by voice, tap an item to tick it off",
         "state": {
           "items": [],
@@ -103,7 +103,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 5.1753613750000005,
+      "seconds": 4.600885916,
       "lintFirst": [],
       "lintLeft": [],
       "spec": {
@@ -178,7 +178,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 4.86385275,
+      "seconds": 5.131103082999998,
       "lintFirst": [],
       "lintLeft": [],
       "spec": {
@@ -195,7 +195,7 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "DICE"
+                "text": "DICE (d6)"
               },
               {
                 "id": "result",
@@ -232,13 +232,13 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 5.242090167000001,
+      "seconds": 6.2142914169999965,
       "lintFirst": [],
       "lintLeft": [],
       "spec": {
         "version": 2,
         "name": "Push-ups",
-        "about": "Tap to count push-ups down from 20, save the set to Notion",
+        "about": "Start at 20, tap to count down each push-up, save the set to Notion",
         "state": {
           "count": 20,
           "status": ""
@@ -255,7 +255,7 @@
               {
                 "id": "count",
                 "type": "text",
-                "text": "{count}",
+                "text": "{count} left",
                 "input": true
               },
               {
@@ -288,7 +288,7 @@
                     "do": "call",
                     "connector": "notion.append",
                     "args": {
-                      "text": "Push-ups left from 20: {count}"
+                      "text": "Push-ups: {count} left of 20"
                     },
                     "into": "status",
                     "confirm": true
@@ -308,7 +308,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 4.210727583,
+      "seconds": 4.048575790999999,
       "lintFirst": [],
       "lintLeft": [],
       "spec": {
@@ -354,7 +354,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 9.687349291999999,
+      "seconds": 9.479521667,
       "lintFirst": [],
       "lintLeft": [],
       "spec": {
@@ -572,7 +572,7 @@
               {
                 "id": "step",
                 "type": "text",
-                "text": "Serve with black pepper: grind a generous amount over each plate.",
+                "text": "Serve with black pepper, freshly ground, over every plate.",
                 "input": true
               },
               {
@@ -601,7 +601,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 7.198180500000002,
+      "seconds": 6.319441583,
       "lintFirst": [],
       "lintLeft": [],
       "spec": {
@@ -611,7 +611,7 @@
         "state": {
           "items": [],
           "heard": "",
-          "sent": ""
+          "status": ""
         },
         "start": "main",
         "pages": {
@@ -682,7 +682,7 @@
                 ]
               },
               {
-                "label": "Send to group chat",
+                "label": "Send list to group",
                 "do": [
                   {
                     "do": "call",
@@ -690,15 +690,14 @@
                     "args": {
                       "text": "Shopping list: {items}"
                     },
-                    "into": "sent",
+                    "into": "status",
                     "confirm": true
                   }
                 ]
               }
             ]
           }
-        },
-        "missing": []
+        }
       }
     },
     {
@@ -708,8 +707,8 @@
       "kind": "cannot",
       "pass": true,
       "reason": null,
-      "attempts": 2,
-      "seconds": 14.422140291999996,
+      "attempts": 1,
+      "seconds": 7.149390791999998,
       "lintFirst": [],
       "lintLeft": []
     }
