@@ -215,6 +215,8 @@ test('open while a confirm or busy screen is on top is ignored', t => {
   f.host.nav.push(busy)
   link.handlers.open(other.id)
   assert.ok(f.host.nav.isTop(busy))
+  // The page's Open button must not look broken: the phone says why nothing happened.
+  assert.equal(f.statuses.at(-1), 'ERROR Finish what the glasses show first, then open it.')
 })
 
 // ---- change and answer ---------------------------------------------------------------
@@ -225,6 +227,19 @@ test('change sends a request with the open app as the one to change', async t =>
   await link.handlers.change('add a note')
   assert.equal(f.generateCalls.at(-1)?.request, 'add a note')
   assert.equal(f.generateCalls.at(-1)?.current, app.session.spec)
+})
+
+test('a change of a start value reaches the glasses: an untouched value takes the new start', async t => {
+  const { f, link } = setup(t, { saved: [{ ...pushUps(), state: { count: 0, status: '', goal: 8 } }] })
+  openRow0(f)
+  f.send(tap())
+  f.generate.answer = async () => ({ kind: 'spec', spec: { ...pushUps(), state: { count: 0, status: '', goal: 10 } } as AppSpec })
+  await link.handlers.change('make the goal 10')
+  const app = f.host.nav.top as AppScreen
+  assert.equal(app.session.state.goal, 10)
+  // The tap the wearer made is kept.
+  assert.equal(app.session.state.count, 1)
+  assert.equal(f.host.apps.find(app.savedId!)!.state.goal, 10)
 })
 
 test('change with no app open does nothing', async t => {

@@ -176,8 +176,8 @@ export function setReply(kind: ReplyKind, text: string, options: string[] = []) 
   box.hidden = false
   box.replaceChildren(el('p', { class: 'msg', text }))
   // The reply says why; the small status line must not say the same thing twice.
-  if (kind === 'cannot') {
-    $('status').textContent = 'The app was not changed.'
+  if (kind === 'cannot' || kind === 'question') {
+    $('status').textContent = kind === 'cannot' ? 'The app was not changed.' : 'Answer below or on the glasses.'
     $('status').classList.remove('error')
   }
   if (kind === 'question' && options.length) {

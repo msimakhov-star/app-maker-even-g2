@@ -77,7 +77,8 @@ export class AppsStore {
     this.persist()
   }
 
-  /** Swaps a changed spec into a saved app. State survives where its key and kind still match.
+  /** Swaps a changed spec into a saved app. State survives where its key and kind still match and
+   * the wearer changed it (see migrateState).
    * Returns the new app; its state object is not the stored one (the store keeps a copy). */
   replace(existing: SavedApp, spec: AppSpec, currentState: State): SavedApp {
     const named = { ...spec, name: uniqueName(spec.name, this.apps.filter(a => a.id !== existing.id).map(a => a.spec.name)) }

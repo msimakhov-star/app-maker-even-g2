@@ -72,6 +72,13 @@ test('migrateState keeps same-kind values and resets changed kinds', () => {
   assert.deepEqual(out, { n: 5, label: 'a', flag: true, items: ['x'], gone: 1 })
 })
 
+test('migrateState after a change: a value still at its old start takes the new start', () => {
+  // The wearer drank 3 glasses and never touched the goal or the list; the change set a new goal and list.
+  const s: AppSpec = { ...spec(), state: { goal: 10, glasses: 1, items: ['tea'] } }
+  const out = migrateState({ goal: 8, glasses: 3, items: [] }, s, { goal: 8, glasses: 0, items: [] })
+  assert.deepEqual(out, { goal: 10, glasses: 3, items: ['tea'] })
+})
+
 test('migrateState resets a list to a string and a string to a list', () => {
   const s: AppSpec = { ...spec(), state: { a: 'text', b: [] } }
   assert.deepEqual(migrateState({ a: ['x'], b: 'y' }, s), { a: 'text', b: [] })
@@ -133,6 +140,14 @@ test('replaceSpec keeps the id and saved time and migrates the state', () => {
   assert.equal(out.savedAt, 10)
   assert.deepEqual(out.state, { items: ['milk'], extra: 'new' })
   assert.equal(out.spec, changed)
+})
+
+test('replaceSpec takes a changed start value the wearer never touched', () => {
+  const { app } = addApp([], { ...spec(), state: { ...spec().state, goal: 8 } }, 10)
+  const changed: AppSpec = { ...app.spec, state: { ...app.spec.state, goal: 10 } }
+  assert.equal(replaceSpec(app, changed, { ...app.spec.state, goal: 8 }).state.goal, 10)
+  // A goal the wearer set themselves stays.
+  assert.equal(replaceSpec(app, changed, { ...app.spec.state, goal: 12 }).state.goal, 12)
 })
 
 test('touch sets state and openedAt for one app only', () => {

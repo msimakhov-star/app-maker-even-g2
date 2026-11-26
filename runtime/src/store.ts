@@ -24,14 +24,24 @@ export const MAX_SAVED = 19
 const kindOf = (v: StateValue): 'list' | 'string' | 'number' | 'boolean' => (Array.isArray(v) ? 'list' : (typeof v as 'string'))
 const isStringList = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => typeof x === 'string')
 
+const sameValue = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
+
 /** Carries old state over to a (possibly changed) spec. A value survives only when the new spec
  * still has the key with the same kind; everything else gets the new default. Lists are clipped,
- * so state read from storage can never break a display limit. */
-export function migrateState(old: Record<string, StateValue>, spec: AppSpec): Record<string, StateValue> {
+ * so state read from storage can never break a display limit.
+ * `oldStart` is the old spec's starting state, given when the spec was changed: a value still at
+ * its old start was never touched by the wearer, so it takes the new start. Otherwise "make the
+ * goal 10" would be undone by the old goal of 8 and the change would look ignored. */
+export function migrateState(
+  old: Record<string, StateValue>,
+  spec: AppSpec,
+  oldStart?: Record<string, StateValue>,
+): Record<string, StateValue> {
   const next = structuredClone(spec.state)
   for (const [key, fallback] of Object.entries(next)) {
     const value = (old as Record<string, unknown> | undefined)?.[key]
     if (value === undefined) continue
+    if (oldStart && Object.hasOwn(oldStart, key) && sameValue(value, oldStart[key])) continue
     if (kindOf(fallback) === 'list') {
       if (isStringList(value))
         next[key] = value.slice(0, LIMITS.listItems).map(it => it.slice(0, LIMITS.listStateItemChars + TICKED.length))
@@ -105,7 +115,7 @@ export function addApp(
 
 /** The caller passes a spec whose name is already unique among the other apps. */
 export function replaceSpec(app: SavedApp, spec: AppSpec, currentState: Record<string, StateValue>): SavedApp {
-  return { ...app, spec, state: migrateState(currentState, spec) }
+  return { ...app, spec, state: migrateState(currentState, spec, app.spec.state) }
 }
 
 export function touch(apps: SavedApp[], id: string, state: Record<string, StateValue>, now: number): SavedApp[] {

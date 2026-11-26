@@ -37,7 +37,8 @@ export function openSaved(host: Host, id: string): void {
   host.nav.reset(appScreen(host, session, id))
 }
 
-/** Swaps the changed spec into the running app. State survives where its key and kind still match.
+/** Swaps the changed spec into the running app. State survives where its key and kind still match
+ * and the wearer changed it (see migrateState).
  * The old app screen is retired, so leaving it never writes its old state over the new one. */
 export function applyChange(host: Host, from: AppScreen, spec: AppSpec): AppScreen {
   const old = from.session
@@ -46,7 +47,7 @@ export function applyChange(host: Host, from: AppScreen, spec: AppSpec): AppScre
   from.retire()
   if (!existing) {
     // An example (or an app deleted in the meantime) becomes a saved app.
-    const state = migrateState(old.state, spec)
+    const state = migrateState(old.state, spec, old.spec.state)
     const saved = host.apps.keep(spec, state)
     host.status(`Changed and kept "${saved.spec.name}"`)
     host.reply('ok', `Changed. The glasses show "${saved.spec.name}".`)

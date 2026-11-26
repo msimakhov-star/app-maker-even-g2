@@ -91,7 +91,8 @@ export function phoneLink(host: Host, port: PhonePort): { handlers: PhoneHandler
       appsChanged()
     },
     open(id) {
-      if (!CAN_OPEN_FROM.includes(topKind())) return
+      // The glasses are asking, recording or confirming: say why nothing happened.
+      if (!CAN_OPEN_FROM.includes(topKind())) return host.status('Finish what the glasses show first, then open it.', true)
       // Already open: nothing to do (the page does not offer it). Leaving another open app saves its state.
       if (phoneApp()?.savedId === id) return
       openSaved(host, id)
