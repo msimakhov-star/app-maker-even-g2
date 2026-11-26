@@ -29,6 +29,8 @@ export interface ReminderDeps {
   /** Injected so tests control time. Returns a cancel function. */
   later(run: () => void, ms: number): () => void
   maxPerDevice: number
+  /** Pending reminders across all devices: stops one client from filling the disk file and the timers. */
+  maxTotal: number
   retryMs: number
 }
 
@@ -44,6 +46,7 @@ export function makeReminders(over: Partial<ReminderDeps> & Pick<ReminderDeps, '
       return () => clearTimeout(t)
     },
     maxPerDevice: 20,
+    maxTotal: 500,
     retryMs: 60_000,
     ...over,
   }
@@ -97,6 +100,7 @@ export function makeReminders(over: Partial<ReminderDeps> & Pick<ReminderDeps, '
       if (!deps.paired(device)) return { ok: false, text: 'Pair Telegram first, then try again', code: 'not_paired' }
       const mine = [...pending.values()].filter(r => r.device === device).length
       if (mine >= deps.maxPerDevice) return { ok: false, text: `You already have ${mine} reminders waiting` }
+      if (pending.size >= deps.maxTotal) return { ok: false, text: 'Too many reminders waiting, try again later' }
       const r: Reminder = { id: randomBytes(6).toString('hex'), ...(device ? { device } : {}), text, due: deps.now() + minutes * 60_000 }
       pending.set(r.id, r)
       save()

@@ -26,7 +26,7 @@ function clock() {
   }
 }
 
-function setup(over: { paired?: boolean; fail?: number; file?: string } = {}) {
+function setup(over: { paired?: boolean; fail?: number; file?: string; maxTotal?: number } = {}) {
   const c = clock()
   const sent: { text: string; device?: string }[] = []
   let failures = over.fail ?? 0
@@ -40,6 +40,7 @@ function setup(over: { paired?: boolean; fail?: number; file?: string } = {}) {
     file: over.file ?? '',
     now: c.now,
     later: c.later,
+    ...(over.maxTotal ? { maxTotal: over.maxTotal } : {}),
   })
   return { r, c, sent }
 }
@@ -61,6 +62,13 @@ test('refuses bad minutes, empty text, an unpaired device, and too many waiting'
   assert.deepEqual(await setup({ paired: false }).r.remind({ minutes: '5', text: 'x' }, 'd'), { ok: false, text: 'Pair Telegram first, then try again', code: 'not_paired' })
   for (let i = 0; i < 20; i++) assert.ok((await r.remind({ minutes: '5', text: 'x' }, 'busy')).ok)
   assert.match((await r.remind({ minutes: '5', text: 'x' }, 'busy')).text, /already have 20/)
+})
+
+test('a global cap stops reminders across all devices', async () => {
+  const { r } = setup({ maxTotal: 3 })
+  for (const d of ['a', 'b', 'c']) assert.ok((await r.remind({ minutes: '5', text: 'x' }, d)).ok)
+  assert.deepEqual(await r.remind({ minutes: '5', text: 'x' }, 'd'), { ok: false, text: 'Too many reminders waiting, try again later' })
+  assert.equal(r.pending().length, 3)
 })
 
 test('retries once a minute later when Telegram fails, then gives up', async () => {

@@ -93,12 +93,16 @@ test('describeApiError covers the chain, most specific first', () => {
   const mk = (status: number) => Anthropic.APIError.generate(status, { error: { message: 'boom' } }, 'boom', h)
   assert.match(describeApiError(mk(401)), /rejected the API key/)
   assert.match(describeApiError(mk(404)), /does not know this model/)
-  assert.match(describeApiError(mk(400)), /rejected the request: .*boom/)
+  assert.match(describeApiError(mk(400)), /^Anthropic rejected the request$/)
   assert.match(describeApiError(mk(429)), /rate limit/)
+  // No API detail reaches the glasses.
+  assert.doesNotMatch(describeApiError(mk(400)), /boom/)
+  assert.doesNotMatch(describeApiError(mk(500)), /boom/)
+  assert.ok(describeApiError(mk(500)).length < 60)
   assert.equal(describeApiError(new Anthropic.APIConnectionTimeoutError()), 'The model took too long to answer')
   assert.equal(describeApiError(mk(408)), 'The model took too long to answer')
   assert.equal(describeApiError(new Anthropic.APIConnectionError({ message: 'x' })), 'Could not reach Anthropic')
-  assert.match(describeApiError(mk(500)), /Anthropic error 500/)
+  assert.match(describeApiError(mk(500)), /^Anthropic had an error/)
   assert.equal(describeApiError(new Error('plain')), 'plain')
 })
 

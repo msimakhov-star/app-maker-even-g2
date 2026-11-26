@@ -75,6 +75,8 @@ export function anthropicLlm(
           messages: [{ role: 'user', content: user }],
         })
       } catch (e) {
+        // The full API message stays in the server log: it can carry request detail the wearer should not see.
+        console.error(`[llm] Anthropic call failed: ${(e as Error).message}`)
         // A PublicError reaches the glasses as a short 503 ("rate limit reached, try again shortly"),
         // instead of the server's generic 500 (#55). The stop_reason errors below stay plain.
         throw new PublicError(describeApiError(e), 503)
@@ -98,12 +100,12 @@ export function anthropicLlm(
 export function describeApiError(e: unknown): string {
   if (e instanceof Anthropic.AuthenticationError) return 'Anthropic rejected the API key'
   if (e instanceof Anthropic.NotFoundError) return 'Anthropic does not know this model, check GENERATE_MODEL'
-  if (e instanceof Anthropic.BadRequestError) return `Anthropic rejected the request: ${e.message}`
+  if (e instanceof Anthropic.BadRequestError) return 'Anthropic rejected the request'
   if (e instanceof Anthropic.RateLimitError) return 'Anthropic rate limit reached, try again shortly'
   // The timeout error extends APIConnectionError, so it must come first.
   if (e instanceof Anthropic.APIConnectionTimeoutError || e instanceof Anthropic.RequestTimeoutError) return 'The model took too long to answer'
   if (e instanceof Anthropic.APIConnectionError) return 'Could not reach Anthropic'
-  if (e instanceof Anthropic.APIError) return `Anthropic error ${e.status ?? ''}: ${e.message}`
+  if (e instanceof Anthropic.APIError) return 'Anthropic had an error, try again'
   return (e as Error).message
 }
 
