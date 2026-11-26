@@ -71,7 +71,7 @@ In the simulator:
 - Open the menu with a tap, then a long press.
 - Double-click to go back, or to exit from home.
 - Try voice on the home page: hold the mouse button on the glasses for a long press, speak (the simulator uses the computer's microphone), then release.
-- Speech to text needs no key if you run it locally: `brew install whisper-cpp`, put a model at `~/whisper-models/ggml-small.bin` (or set `WHISPER_MODEL`), run `npm run stt:local`, and set `STT_API_KEY=local` and `STT_BASE_URL=http://127.0.0.1:8791/v1` in `server/.env`. The audio then never leaves your computer.
+- Speech to text needs no key if you run it locally: `brew install whisper-cpp`, then `npm run stt:model` once (downloads the large-v3-turbo model, 1.6 GB, to `~/whisper-models/`), then `npm run stt:local`, and set `STT_API_KEY=local` and `STT_BASE_URL=http://127.0.0.1:8791/v1` in `server/.env`. The audio then never leaves your computer. Use the large model: in our spoken test of 40 requests it got 39 right, the small model 34.
 
 `npm run check` runs the type checks and all tests.
 `npm run sim:check -w runtime` runs every example on the simulator (opens a window, uses ports 5180 and 9899) and fails on a blank screen or a console error.

@@ -226,7 +226,7 @@ Unit tests use `node:test` through `tsx`, in `<workspace>/test/*.test.ts`. The S
 | 5173 | `npm run dev:runtime` (the glasses app) |
 | 8787 | `npm run dev:server` |
 | 9898 | `npm run sim:auto -w runtime` (simulator automation API) |
-| 8791 | `npm run stt:local` (whisper.cpp, small model by default) |
+| 8791 | `npm run stt:local` (whisper.cpp, large-v3-turbo by default; `npm run stt:model` downloads it) |
 | 5180 / 9899 | `sim:check` |
 | 5181 / 9897 / 8797 | `host:check` |
 | 5182 / 9902 | `measure:redraw` |

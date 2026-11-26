@@ -14,7 +14,8 @@
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "check": "npm run typecheck && npm test",
-    "stt:local": "whisper-server -m \"${WHISPER_MODEL:-$HOME/whisper-models/ggml-small.bin}\" --host 127.0.0.1 --port 8791 --inference-path /v1/audio/transcriptions"
+    "stt:local": "whisper-server -m \"${WHISPER_MODEL:-$HOME/whisper-models/ggml-large-v3-turbo.bin}\" --host 127.0.0.1 --port 8791 --inference-path /v1/audio/transcriptions",
+    "stt:model": "mkdir -p \"$HOME/whisper-models\" && curl -L --fail -o \"$HOME/whisper-models/ggml-large-v3-turbo.bin\" https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin"
   },
   "engines": {
     "node": ">=20"
