@@ -48,14 +48,16 @@ export const WRITE_CONNECTORS: readonly ConnectorName[] = ['notion.append', 'tel
 export const READ_CONNECTORS: readonly ConnectorName[] = ['telegram.read', 'notion.read', 'calendar.next']
 
 export type Action =
-  /** Not allowed on a list key: use push, tick, untick_all or remove for lists. */
+  /** Not allowed on a list key: use push, tick, untick_all or remove for lists.
+   * `to` must have the same type as the key: a number for a number key, true or false for a boolean key.
+   * Text (with templates) only for a string key. */
   | { do: 'set'; key: string; to: string | number | boolean }
   | { do: 'add'; key: string; by: number }
   | { do: 'toggle'; key: string }
   | { do: 'go'; page: string }
-  /** Runs on the server. `into` stores the text result in state. */
+  /** Runs on the server. `into` stores the text result in state. `into` must be a STRING state key. */
   | { do: 'call'; connector: ConnectorName; args?: Record<string, string>; into?: string; confirm?: boolean }
-  /** Asks the LLM at run time (quiz me, summarise). Result goes into state[into]. */
+  /** Asks the LLM at run time (quiz me, summarise). Result goes into state[into]. `into` must be a STRING state key. */
   | { do: 'ask_ai'; prompt: string; into: string }
   /** Appends text to a LIST state key. value may use templates. Ignored when the list is full or the text is empty. */
   | { do: 'push'; key: string; value: string }

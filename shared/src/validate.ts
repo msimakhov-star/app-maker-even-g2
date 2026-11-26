@@ -29,10 +29,20 @@ interface Ctx {
   vars: string[]
   /** Set inside the onSelect of a list bound to a state key. */
   select?: { key: string; ticks: boolean }
+  /** Set inside the onSelect of a list with fixed items: the item templates {item} can stand for. */
+  selectItems?: string[]
   /** Set inside countdown.then: nobody is touching the glasses, so no recording can start. */
   inCountdown?: boolean
 }
 const NO_CTX: Ctx = { vars: [] }
+
+/** Every well-formed action with where it sits, kept for the connector-text safety check. */
+interface SeenAction {
+  path: string
+  a: Record<string, unknown>
+  selectKey?: string
+  selectItems?: string[]
+}
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isScalar = (v: unknown) => ['string', 'number', 'boolean'].includes(typeof v)
@@ -70,7 +80,7 @@ export function validateSpec(input: unknown): ValidationResult {
   const pageIds = Object.keys(s.pages)
   if (pageIds.length === 0) err('pages', 'needs at least one page')
   if (pageIds.length > LIMITS.pages) err('pages', `max ${LIMITS.pages} pages, got ${pageIds.length}`)
-  if (typeof s.start !== 'string' || !(s.start in s.pages)) err('start', `must name one of the pages: ${pageIds.join(', ')}`)
+  if (typeof s.start !== 'string' || !Object.hasOwn(s.pages, s.start)) err('start', `must name one of the pages: ${pageIds.join(', ')}`)
 
   const checkText = (path: string, text: string, ctx: Ctx = NO_CTX) => {
     for (const bad of badRefs(text))
@@ -88,7 +98,7 @@ export function validateSpec(input: unknown): ValidationResult {
   }
 
   // Every well-formed action with where it sits, kept for the connector-text safety check below.
-  const seen: { path: string; a: Record<string, unknown>; selectKey?: string }[] = []
+  const seen: SeenAction[] = []
 
   const checkActions = (path: string, actions: unknown, ctx: Ctx = NO_CTX) => {
     if (!Array.isArray(actions)) return err(path, 'must be a list of actions')
@@ -98,7 +108,7 @@ export function validateSpec(input: unknown): ValidationResult {
 
   const checkAction = (path: string, a: unknown, ctx: Ctx) => {
     if (!isObj(a)) return err(path, 'must be an object')
-    seen.push({ path, a, selectKey: ctx.select?.key })
+    seen.push({ path, a, selectKey: ctx.select?.key, selectItems: ctx.selectItems })
     const needKey = () => {
       if (!isKey(a.key)) err(`${path}.key`, 'must be a state key')
     }
@@ -119,7 +129,13 @@ export function validateSpec(input: unknown): ValidationResult {
         needKey()
         if (isKind(a.key, 'list')) err(`${path}.key`, 'set cannot change a list; use push, tick, untick_all or remove')
         if (!isScalar(a.to)) err(`${path}.to`, 'must be a string, number or boolean')
-        else if (typeof a.to === 'string') checkText(`${path}.to`, a.to, ctx)
+        else {
+          if (typeof a.to === 'string') checkText(`${path}.to`, a.to, ctx)
+          // The engine stores a string `to` as a string, so "30" in a number key breaks {n:mmss}.
+          const want = isKey(a.key) ? kinds.get(a.key) : undefined
+          if (want && want !== 'list' && typeof a.to !== want)
+            err(`${path}.to`, `must be a ${want} because "${String(a.key)}" is a ${want}${want === 'number' ? ' (write 30, not "30")' : want === 'boolean' ? ' (write true or false)' : ''}`)
+        }
         break
       case 'add':
         needKey()
@@ -131,7 +147,7 @@ export function validateSpec(input: unknown): ValidationResult {
         if (isKey(a.key) && kinds.get(a.key) !== 'boolean') err(`${path}.key`, 'toggle needs a boolean state key')
         break
       case 'go':
-        if (typeof a.page !== 'string' || !(a.page in (s.pages as object))) err(`${path}.page`, 'must name a page')
+        if (typeof a.page !== 'string' || !Object.hasOwn(s.pages as object, a.page)) err(`${path}.page`, 'must name a page')
         break
       case 'call': {
         const c = a.connector as ConnectorName
@@ -145,13 +161,13 @@ export function validateSpec(input: unknown): ValidationResult {
               else checkText(`${path}.args.${k}`, v, ctx)
             }
         }
-        if (a.into !== undefined && !isKey(a.into)) err(`${path}.into`, 'must be a state key')
+        if (a.into !== undefined) needStringKey('into')
         break
       }
       case 'ask_ai':
         if (typeof a.prompt !== 'string' || !a.prompt.trim()) err(`${path}.prompt`, 'required string')
         else checkText(`${path}.prompt`, a.prompt, ctx)
-        if (!isKey(a.into)) err(`${path}.into`, 'must be a state key')
+        needStringKey('into')
         break
       case 'push':
         needList('push')
@@ -242,7 +258,11 @@ export function validateSpec(input: unknown): ValidationResult {
             chars += it.length
             checkText(`${cp}.items[${j}]`, it)
           })
-          if (c.onSelect !== undefined) checkActions(`${cp}.onSelect`, c.onSelect, { vars: SELECT_VARS })
+          if (c.onSelect !== undefined)
+            checkActions(`${cp}.onSelect`, c.onSelect, {
+              vars: SELECT_VARS,
+              selectItems: c.items.filter((it): it is string => typeof it === 'string'),
+            })
         } else if (hasFrom) {
           if (!isKind(c.itemsFrom, 'list')) err(`${cp}.itemsFrom`, 'must be a list state key (a state value like [])')
           if (c.ticks !== undefined && typeof c.ticks !== 'boolean') err(`${cp}.ticks`, 'must be true or false')
@@ -315,7 +335,7 @@ function checkListValue(path: string, list: unknown[], err: (p: string, m: strin
  * (set, push), until nothing changes. An ask_ai prompt may not reference a tainted key.
  * listen does not taint: the wearer's own words are not third-party text. */
 function checkConnectorText(
-  seen: { path: string; a: Record<string, unknown>; selectKey?: string }[],
+  seen: SeenAction[],
   err: (p: string, m: string) => void,
 ) {
   const tainted = new Set<string>()
@@ -324,20 +344,27 @@ function checkConnectorText(
 
   const reachesTainted = (template: unknown) =>
     typeof template === 'string' && refsIn(template).some(r => tainted.has(r.key))
+  // {item} is tainted when the list it comes from is bound to a tainted key or has a tainted fixed item.
+  const itemTainted = (e: SeenAction) =>
+    (e.selectKey !== undefined && tainted.has(e.selectKey)) || (e.selectItems ?? []).some(reachesTainted)
+  const reaches = (e: SeenAction, template: unknown) =>
+    reachesTainted(template) || (typeof template === 'string' && itemTainted(e) && refsIn(template).some(r => r.key === 'item'))
   for (let changed = true; changed; ) {
     changed = false
-    for (const { a } of seen) {
+    for (const e of seen) {
+      const { a } = e
       const source = a.do === 'set' ? a.to : a.do === 'push' ? a.value : undefined
-      if (typeof a.key === 'string' && !tainted.has(a.key) && reachesTainted(source)) {
+      if (typeof a.key === 'string' && !tainted.has(a.key) && reaches(e, source)) {
         tainted.add(a.key)
         changed = true
       }
     }
   }
 
-  for (const { path, a, selectKey } of seen) {
+  for (const e of seen) {
+    const { path, a } = e
     if (a.do !== 'ask_ai' || typeof a.prompt !== 'string') continue
-    const hit = refsIn(a.prompt).find(r => tainted.has(r.key) || (r.key === 'item' && selectKey !== undefined && tainted.has(selectKey)))
+    const hit = refsIn(a.prompt).find(r => tainted.has(r.key) || (r.key === 'item' && itemTainted(e)))
     if (hit) err(`${path}.prompt`, `{${hit.key}} holds text from a connector; text from a connector must never reach the model`)
   }
 }

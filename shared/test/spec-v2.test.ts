@@ -236,3 +236,70 @@ test('taint: listen does not taint', () => {
     }),
   )
 })
+
+// ---- validator hardening (plan 001) -------------------------------------------
+
+test('pages: JavaScript built-in names are not pages', () => {
+  assertError({ ...app(), start: 'constructor' }, 'start')
+  assertError(onTap({ do: 'go', page: 'toString' }), 'must name a page')
+  assertOk(onTap({ do: 'go', page: 'main' }))
+})
+
+test('set: the value must match the type of the key', () => {
+  assertOk(onTap({ do: 'set', key: 'n', to: 30 }))
+  assertError(onTap({ do: 'set', key: 'n', to: '30' }), 'write 30, not "30"')
+})
+
+test('set: boolean and string keys', () => {
+  assertError(onTap({ do: 'set', key: 'flag', to: 'yes' }), 'must be a boolean because "flag" is a boolean')
+  assertOk(onTap({ do: 'set', key: 'flag', to: true }))
+  assertOk(onTap({ do: 'set', key: 'msg', to: 'Count: {n}' }))
+  assertError(onTap({ do: 'set', key: 'msg', to: 5 }), 'must be a string because "msg" is a string')
+})
+
+test('ask_ai: into must be a string key', () => {
+  assertError(onTap({ do: 'ask_ai', prompt: 'hi', into: 'n' }), 'must be a string state key')
+  assertOk(onTap({ do: 'ask_ai', prompt: 'hi', into: 'msg' }))
+})
+
+test('call: into must be a string key', () => {
+  assertError(onTap({ do: 'call', connector: 'notion.read', into: 'items' }), 'must be a string state key')
+  assertOk(onTap({ do: 'call', connector: 'notion.read', into: 'msg' }))
+})
+
+test('connector text: {item} of a list with fixed items built from connector text is blocked', () => {
+  assertError(
+    app({
+      containers: [{ id: 'a', type: 'list', items: ['{msg}'], input: true, onSelect: [{ do: 'ask_ai', prompt: '{item}', into: 'msg2' }] } as Container],
+      on: { tap: [{ do: 'call', connector: 'telegram.read', into: 'msg' }] },
+    }),
+    'text from a connector',
+  )
+})
+
+test('connector text: {item} copied from a tainted bound list is blocked', () => {
+  assertError(
+    app({
+      containers: [boundList({ ticks: false, onSelect: [{ do: 'set', key: 'msg2', to: '{item}' }] })],
+      on: {
+        swipe_up: [{ do: 'call', connector: 'telegram.read', into: 'msg' }, { do: 'push', key: 'items', value: '{msg}' }],
+        swipe_down: [{ do: 'ask_ai', prompt: '{msg2}', into: 'msg3' }],
+      },
+    }),
+    'text from a connector',
+  )
+})
+
+test('connector text: controls that must still pass', () => {
+  assertOk(
+    app({
+      containers: [{ id: 'a', type: 'list', items: ['Dogs', 'Cats'], input: true, onSelect: [{ do: 'ask_ai', prompt: 'One fact about {item}', into: 'msg' }] } as Container],
+    }),
+  )
+  assertOk(
+    app({
+      containers: [{ id: 't', type: 'text', text: '{msg}', input: true }],
+      on: { tap: [{ do: 'call', connector: 'telegram.read', into: 'msg' }], swipe_up: [{ do: 'ask_ai', prompt: 'a joke', into: 'msg2' }] },
+    }),
+  )
+})
