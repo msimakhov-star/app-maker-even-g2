@@ -78,6 +78,45 @@ export class CountdownClock {
     this.carryMs = elapsedMs - seconds * 1000
     return seconds
   }
+
+  /** Milliseconds counted towards the next whole second but not yet reported (0 when not tracking). */
+  pendingMs(): number {
+    return this.tracked ? this.now() - this.lastTick + this.carryMs : 0
+  }
+}
+
+/** Where a running countdown ends on the wall clock. The app remembers it when the wearer leaves
+ * the screen, so the true time can be shown on return. Runtime-internal: never part of the spec or state. */
+export interface CountdownEnd {
+  page: string
+  key: string
+  /** The seconds left when it was remembered; a different value on return means it was changed since. */
+  left: number
+  /** Wall clock, ms since the epoch. */
+  endsAt: number
+}
+
+/** The end of the running countdown of the current page, or null when none is running.
+ * `pendingMs` is the part of a second already elapsed but not yet taken off the state. */
+export function countdownEnd(s: Session, wallNow: number, pendingMs = 0): CountdownEnd | null {
+  const key = s.spec.pages[s.page]?.countdown?.key
+  if (key === undefined) return null
+  const left = Number(s.state[key])
+  if (!(left > 0)) return null
+  return { page: s.page, key, left, endsAt: wallNow + left * 1000 - pendingMs }
+}
+
+/** Brings a countdown up to date after time away: takes the real seconds off the state and, if it
+ * ran out meanwhile, runs its `then` once (tickCountdown does that only on reaching 0 here, and the
+ * state is 0 afterwards). Returns whether anything changed. A remembered end that no longer fits
+ * (other page, other key, the value changed) is ignored. */
+export async function resumeCountdown(s: Session, end: CountdownEnd, wallNow: number, io: Io): Promise<boolean> {
+  const countdown = s.spec.pages[s.page]?.countdown
+  if (!countdown || s.page !== end.page || countdown.key !== end.key) return false
+  const left = Number(s.state[end.key])
+  if (!(left > 0) || left !== end.left) return false
+  const remaining = Math.min(left, Math.max(0, Math.ceil((end.endsAt - wallNow) / 1000)))
+  return tickCountdown(s, left - remaining, io)
 }
 
 export function newSession(spec: AppSpec): Session {

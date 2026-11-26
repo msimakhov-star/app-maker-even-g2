@@ -3,6 +3,7 @@
 // Only types are imported from api.ts, so this file loads in Node.
 
 import type { ask, call, generate, GenerateOutcome, stt, telegramPair, telegramStatus } from '../api.ts'
+import type { CountdownEnd } from '../engine.ts'
 import type { AppsStore } from './apps.ts'
 import type { Nav, Screen } from './screen.ts'
 
@@ -29,6 +30,11 @@ export interface Host {
   clearReply(): void
   /** A clock in milliseconds for measuring elapsed time (the countdown, the recorder). Not a date. */
   now(): number
+  /** The wall clock in ms since the epoch (Date.now), for time that passes while the app is not on screen. */
+  wall(): number
+  /** Where countdowns of apps the wearer left would end, by saved id. In memory only: the app
+   * cannot run while closed, it just shows the true time when opened again. */
+  away: Map<string, CountdownEnd>
   random(): number
   /** The server's address, only for the status line that names it. */
   server: string

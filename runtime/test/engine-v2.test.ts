@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { EXAMPLES, LIMITS, TICKED, validateSpec, type Action, type AppSpec } from '@appmaker/shared'
-import { newSession, runActions, tickCountdown, type Io, type Session } from '../src/engine.ts'
+import { countdownEnd, newSession, resumeCountdown, runActions, tickCountdown, type Io, type Session } from '../src/engine.ts'
 
 const spec = (name: string): AppSpec => {
   const r = validateSpec(EXAMPLES[name])
@@ -209,4 +209,70 @@ test('tap starts the rest timer at 30', async () => {
   const s = timer()
   await runActions(s, s.spec.pages.main!.on!.tap, fakeIo())
   assert.equal(s.state.left, 30)
+})
+
+// ---- countdown after time away (wall clock) -------------------------------------
+
+const WALL = 1_000_000
+
+test('countdownEnd is the wall time the countdown reaches 0, less the part second already gone', () => {
+  const s = timer()
+  s.state.left = 27
+  assert.deepEqual(countdownEnd(s, WALL), { page: 'main', key: 'left', left: 27, endsAt: WALL + 27_000 })
+  assert.equal(countdownEnd(s, WALL, 400)!.endsAt, WALL + 26_600)
+})
+
+test('countdownEnd is null when nothing is counting', () => {
+  const s = timer()
+  s.state.left = 0
+  assert.equal(countdownEnd(s, WALL), null)
+  assert.equal(countdownEnd(newSession(spec('coin-flip')), WALL), null)
+})
+
+test('resumeCountdown takes the time spent away off the state (the issue: 27 s, 20 s away, 7 s left)', async () => {
+  const s = timer()
+  s.state.left = 27
+  const end = countdownEnd(s, WALL)!
+  assert.equal(await resumeCountdown(s, end, WALL + 20_000, fakeIo()), true)
+  assert.equal(s.state.left, 7)
+  assert.equal(s.state.sets, 0)
+})
+
+test('resumeCountdown rounds a part second up, as the screen does', async () => {
+  const s = timer()
+  s.state.left = 10
+  const end = countdownEnd(s, WALL)!
+  await resumeCountdown(s, end, WALL + 3_500, fakeIo())
+  assert.equal(s.state.left, 7)
+})
+
+test('resumeCountdown with no time away changes nothing', async () => {
+  const s = timer()
+  s.state.left = 10
+  assert.equal(await resumeCountdown(s, countdownEnd(s, WALL)!, WALL + 200, fakeIo()), false)
+  assert.equal(s.state.left, 10)
+})
+
+test('resumeCountdown after it ran out shows 0 and runs then exactly once', async () => {
+  const s = timer()
+  s.state.left = 5
+  const end = countdownEnd(s, WALL)!
+  assert.equal(await resumeCountdown(s, end, WALL + 600_000, fakeIo()), true)
+  assert.equal(s.state.left, 0)
+  assert.equal(s.state.sets, 1)
+  // A second call with the same end (a double enter) must not run then again.
+  assert.equal(await resumeCountdown(s, end, WALL + 700_000, fakeIo()), false)
+  assert.equal(s.state.sets, 1)
+})
+
+test('resumeCountdown ignores an end that no longer fits the state, and a clock that went back', async () => {
+  const s = timer()
+  s.state.left = 20
+  const end = countdownEnd(s, WALL)!
+  s.state.left = 9 // changed since it was remembered
+  assert.equal(await resumeCountdown(s, end, WALL + 5_000, fakeIo()), false)
+  assert.equal(s.state.left, 9)
+  s.state.left = 20
+  assert.equal(await resumeCountdown(s, end, WALL - 5_000, fakeIo()), false)
+  assert.equal(s.state.left, 20)
 })

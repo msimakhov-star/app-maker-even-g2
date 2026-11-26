@@ -3,7 +3,7 @@
 // pushed ON TOP of this same object and popped again, so a "Keep this app" is never lost.
 
 import type { Action, StateValue } from '@appmaker/shared'
-import { CountdownClock, currentPage, runActions, selectItem, tickCountdown, type Io, type Session } from '../engine.ts'
+import { CountdownClock, countdownEnd, currentPage, resumeCountdown, runActions, selectItem, tickCountdown, type Io, type Session } from '../engine.ts'
 import { hear } from '../host/hear.ts'
 import { goHome, type Host } from '../host/context.ts'
 import type { Screen } from '../host/screen.ts'
@@ -25,6 +25,8 @@ export interface AppScreen extends Screen {
 const HOST_SAVED = ['Change by voice', 'Delete app']
 const HOST_UNSAVED = ['Keep this app', 'Change by voice']
 
+let screenCount = 0
+
 export function appScreen(host: Host, session: Session, savedId?: string): AppScreen {
   let retired = false
   let timer: ReturnType<typeof setInterval> | undefined
@@ -35,6 +37,10 @@ export function appScreen(host: Host, session: Session, savedId?: string): AppSc
   let running = 0
   // It measures real elapsed time instead of trusting the interval, because the WebView can delay timers.
   const clock = new CountdownClock(() => host.now())
+
+  /** Where its end time is remembered while the screen is away: by saved id, else per screen. */
+  const awayKey = () => self.savedId ?? `screen:${awayToken}`
+  const awayToken = ++screenCount
 
   const hostMenu = () => (self.savedId ? HOST_SAVED : HOST_UNSAVED)
 
@@ -123,6 +129,22 @@ export function appScreen(host: Host, session: Session, savedId?: string): AppSc
       .finally(() => busy--)
   }
 
+  /** On return: the seconds that passed while away come off the countdown, and its `then` runs once if it ran out. */
+  function resumeAway() {
+    const end = host.away.get(awayKey())
+    if (!end) return
+    host.away.delete(awayKey())
+    busy++
+    resumeCountdown(self.session, end, host.wall(), io)
+      .then(changed => {
+        if (!changed) return
+        host.nav.redraw()
+        saveState()
+      })
+      .catch(e => host.status(`Countdown failed: ${(e as Error).message}`, true))
+      .finally(() => busy--)
+  }
+
   function askDelete() {
     const id = self.savedId
     if (!id) return
@@ -171,11 +193,15 @@ export function appScreen(host: Host, session: Session, savedId?: string): AppSc
     enter() {
       if (timer) return
       clock.elapsed(null, false) // a baseline from before it was covered would count that time
+      resumeAway()
       timer = setInterval(tick, 250)
     },
     leave(removed) {
       if (timer) clearInterval(timer)
       timer = undefined
+      // Remembered before the clock forgets its baseline, so the part of a second already gone counts.
+      const end = retired ? null : countdownEnd(self.session, host.wall(), clock.pendingMs())
+      if (end) host.away.set(awayKey(), end)
       clock.elapsed(null, false)
       // Saved when removed from the stack (home, exit), not when only covered by a confirm or a notice.
       if (removed && !retired) saveState()

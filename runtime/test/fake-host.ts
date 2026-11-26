@@ -48,6 +48,8 @@ export interface Fake {
   /** The Telegram pairing endpoints; a test can replace them. */
   telegram: { pair: () => Promise<{ code: string; botUsername: string }>; status: () => Promise<{ paired: boolean }> }
   telegramCalls: string[]
+  /** The fake wall clock (ms); a test moves it to let time pass while an app is away. */
+  wall: { ms: number }
   /** The ids of the containers of the screen on top. */
   topIds(): string[]
   /** The text of the first text container of the screen on top. */
@@ -71,6 +73,7 @@ export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[]; heardMs?
   const data: Record<string, string> = {}
   const kv: KeyValue = { get: async k => data[k] ?? '', set: async (k, v) => void (data[k] = v) }
   let clock = 0
+  const wall = { ms: 1_700_000_000_000 }
   const apps = new AppsStore(kv, [], (text, error) => statuses.push(error ? `ERROR ${text}` : text), () => (clock += 10))
   for (const spec of opts.saved ?? []) apps.keep(spec)
 
@@ -116,6 +119,8 @@ export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[]; heardMs?
     reply: (kind, text, options) => void replies.push({ kind, text, options }),
     clearReply: () => void replies.push({ kind: 'clear', text: '' }),
     now: () => (clock += 1),
+    wall: () => wall.ms,
+    away: new Map(),
     random: () => 0.5,
     server: 'fake-server',
     fakeHeard: opts.fakeHeard,
@@ -138,6 +143,7 @@ export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[]; heardMs?
     callCalls,
     replies,
     telegramCalls,
+    wall,
     topIds: () => topView().page.containers.map(c => c.id),
     topText: () => {
       const c = topView().page.containers.find(c => c.type === 'text')

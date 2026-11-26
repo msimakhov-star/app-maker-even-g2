@@ -696,3 +696,36 @@ test('a menu pick or an audio frame outside an app and a recording is ignored', 
   f.send({ kind: 'menu', id: 1 })
   assert.ok(f.host.nav.isTop(b))
 })
+
+// ---- a countdown while the app is away (#87) -------------------------------------
+
+test('a running countdown shows the true time when the app is opened again after being left', async t => {
+  const f = make(t, { saved: [example('rest-timer')] })
+  const app = openSavedApp(f)
+  f.send(tap()) // starts it at 30
+  await f.settle()
+  assert.equal(stateOf(app).left, 30)
+  f.send({ kind: 'double' }) // home: leaving saves the state and remembers the end time
+  f.wall.ms += 20_000
+  const again = openSavedApp(f)
+  await f.settle()
+  assert.equal(stateOf(again).left, 10)
+  assert.equal(f.host.apps.find(again.savedId!)!.state.left, 10)
+})
+
+test('a countdown that ran out while away is finished on reopen and runs its then once', async t => {
+  const f = make(t, { saved: [example('rest-timer')] })
+  openSavedApp(f)
+  f.send(tap())
+  await f.settle()
+  f.send({ kind: 'double' })
+  f.wall.ms += 600_000
+  const again = openSavedApp(f)
+  await f.settle()
+  assert.equal(stateOf(again).left, 0)
+  assert.equal(stateOf(again).sets, 1)
+  f.send({ kind: 'double' })
+  const third = openSavedApp(f)
+  await f.settle()
+  assert.equal(stateOf(third).sets, 1)
+})

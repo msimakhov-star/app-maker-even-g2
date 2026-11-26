@@ -68,6 +68,8 @@ const host: Host = {
   reply: setReply,
   clearReply,
   now: () => performance.now(),
+  wall: () => Date.now(),
+  away: new Map(),
   random: Math.random,
   server: SERVER,
   fakeHeard: import.meta.env.VITE_FAKE_HEARD as string | undefined,
