@@ -30,6 +30,8 @@ export interface Host {
   fakeHeard?: string
   /** Dev hook: skip the "no speech" check. */
   acceptSilence: boolean
+  /** How long the "HEARD" check stays up before the words are kept (ms). Tests make it short. */
+  heardMs?: number
   /** A fresh home screen each time: its text shows how many apps are saved. */
   home(): Screen
 }

@@ -10,6 +10,7 @@ import type { Screen } from '../host/screen.ts'
 import { changeByVoice } from '../host/requests.ts'
 import { effectiveHostMenu } from '../render.ts'
 import { confirmScreen } from './confirm.ts'
+import { heardScreen, isShortPhrase, MAX_RETRIES, tidyHeard, type HeardChoice } from './heard.ts'
 import { clip, noticeScreen } from './message.ts'
 
 export interface AppScreen extends Screen {
@@ -49,19 +50,25 @@ export function appScreen(host: Host, session: Session, savedId?: string): AppSc
     random: () => host.random(),
     listen: async hint => {
       if (!host.nav.isTop(self)) return ''
-      const heard = await hear(host, `${hint}\n\nTap when done`, { holdToTalk: false })
-      // The wearer left while the words were being worked out: nothing is added to a dead app.
-      if ('stale' in heard) return ''
-      // Back to this same app screen, whatever hear() left on top.
-      if (!host.nav.isTop(self)) host.nav.popTo(self)
-      if (heard.ok) {
-        // Speech to text ends a short phrase with a full stop ("Oat milk."), which looks wrong
-        // as a list item or a note, so sentence punctuation at the end is dropped.
-        return heard.text.replace(/[.!?]+$/, '')
+      for (let retries = 0; ; retries++) {
+        const heard = await hear(host, `${hint}\n\nTap when done`, { holdToTalk: false })
+        // The wearer left while the words were being worked out: nothing is added to a dead app.
+        if ('stale' in heard) return ''
+        // Back to this same app screen, whatever hear() left on top.
+        if (!host.nav.isTop(self)) host.nav.popTo(self)
+        if (!heard.ok) {
+          // Inside an app the failure shows on the phone only; the engine skips the rest of the actions.
+          if ('error' in heard) host.status(`Listening failed: ${(heard.error as Error).message}`, true)
+          return ''
+        }
+        const text = tidyHeard(heard.text)
+        if (!isShortPhrase(text) || retries >= MAX_RETRIES) return text
+        // A short phrase is shown for a moment: one wrong word would land in the app unchecked.
+        if (!host.nav.isTop(self)) return ''
+        const choice = await new Promise<HeardChoice>(resolve => host.nav.push(heardScreen(host, text, resolve)))
+        if (choice === 'gone') return ''
+        if (choice === 'keep') return text
       }
-      // Inside an app the failure shows on the phone only; the engine skips the rest of the actions.
-      if ('error' in heard) host.status(`Listening failed: ${(heard.error as Error).message}`, true)
-      return ''
     },
     confirm: question =>
       new Promise<boolean>(resolve => {

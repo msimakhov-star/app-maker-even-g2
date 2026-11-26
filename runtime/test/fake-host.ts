@@ -54,7 +54,7 @@ export interface Fake {
   done(): void
 }
 
-export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[] } = {}): Fake {
+export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[]; heardMs?: number } = {}): Fake {
   const views: View[] = []
   const statuses: string[] = []
   const micLog: string[] = []
@@ -108,6 +108,7 @@ export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[] } = {}): 
     server: 'fake-server',
     fakeHeard: opts.fakeHeard,
     acceptSilence: true,
+    heardMs: opts.heardMs ?? 40,
     home: () => homeScreen(host),
   }
   nav.reset(host.home())
