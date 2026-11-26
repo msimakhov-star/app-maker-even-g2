@@ -43,6 +43,11 @@ export interface Fake {
   generate: { answer: (request: string) => Promise<GenerateOutcome> }
   stt: { answer: (pcm: Uint8Array) => Promise<string> }
   ask: { answer: (prompt: string) => Promise<string> }
+  /** What call() answers; a test can replace it (a Telegram "not paired", say). */
+  call: { answer: (connector: string, args: Record<string, string>) => Promise<{ ok: boolean; text: string; code?: string }> }
+  /** The Telegram pairing endpoints; a test can replace them. */
+  telegram: { pair: () => Promise<{ code: string; botUsername: string }>; status: () => Promise<{ paired: boolean }> }
+  telegramCalls: string[]
   /** The ids of the containers of the screen on top. */
   topIds(): string[]
   /** The text of the first text container of the screen on top. */
@@ -73,7 +78,10 @@ export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[]; heardMs?
     generate: { answer: async (): Promise<GenerateOutcome> => ({ kind: 'spec', spec: example('push-ups') }) },
     stt: { answer: async () => 'Count my push-ups' },
     ask: { answer: async () => 'an answer' },
-  } as Pick<Fake, 'generate' | 'stt' | 'ask'>
+    call: { answer: async () => ({ ok: true, text: 'sent' }) },
+    telegram: { pair: async () => ({ code: 'ABC234', botUsername: 'TestBot' }), status: async () => ({ paired: false }) },
+  } as Pick<Fake, 'generate' | 'stt' | 'ask' | 'call' | 'telegram'>
+  const telegramCalls: string[] = []
 
   const nav = new Nav(v => void views.push(v))
   const host: Host = {
@@ -90,7 +98,11 @@ export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[]; heardMs?
       },
       call: async (connector, args) => {
         callCalls.push({ connector, args })
-        return { ok: true, text: 'sent' }
+        return fake.call.answer(connector, args)
+      },
+      telegram: {
+        pair: () => (telegramCalls.push('pair'), fake.telegram.pair()),
+        status: () => (telegramCalls.push('status'), fake.telegram.status()),
       },
     },
     mic: {
@@ -125,6 +137,7 @@ export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[]; heardMs?
     askCalls,
     callCalls,
     replies,
+    telegramCalls,
     topIds: () => topView().page.containers.map(c => c.id),
     topText: () => {
       const c = topView().page.containers.find(c => c.type === 'text')

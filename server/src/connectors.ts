@@ -6,7 +6,8 @@ import { CONNECTORS, type ConnectorName } from '@appmaker/shared'
 import { telegram } from './telegram.ts'
 import { notion } from './notion.ts'
 
-export type ConnectorResult = { ok: boolean; text: string }
+/** `code` is machine-readable for the glasses, e.g. 'not_paired' to offer Telegram pairing. */
+export type ConnectorResult = { ok: boolean; text: string; code?: string }
 
 type Run = (args: Record<string, string>, deviceId?: string) => Promise<ConnectorResult>
 

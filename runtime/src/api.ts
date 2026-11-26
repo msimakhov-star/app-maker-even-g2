@@ -153,5 +153,26 @@ export async function stt(pcm: Uint8Array): Promise<string> {
 
 export const ask = async (prompt: string) => (await post<{ text?: string }>('ask', 'Asking the AI', { prompt })).text ?? ''
 
-export const call = (connector: string, args: Record<string, string>) =>
-  post<{ ok: boolean; text: string }>('call', connector, { connector, args })
+/** `code: 'not_paired'` means a Telegram connector needs this device paired first (see screens/telegram.ts). */
+export type CallResult = { ok: boolean; text: string; code?: string }
+
+export const call = (connector: string, args: Record<string, string>) => post<CallResult>('call', connector, { connector, args })
+
+/** A short code for pairing this device's Telegram chat: the wearer sends it to the bot. */
+export async function telegramPair(): Promise<{ code: string; botUsername: string }> {
+  const json = (await request(
+    'Connecting Telegram',
+    signal => serverFetch('/telegram/pair', { method: 'POST', signal }),
+    TIMEOUT_MS.call,
+  )) as { code?: unknown; botUsername?: unknown } | undefined
+  if (typeof json?.code !== 'string' || typeof json.botUsername !== 'string')
+    throw new ApiError('The server sent no pairing code', 200, json)
+  return { code: json.code, botUsername: json.botUsername }
+}
+
+export async function telegramStatus(): Promise<{ paired: boolean }> {
+  const json = (await request('Checking Telegram', signal => serverFetch('/telegram/status', { signal }), TIMEOUT_MS.call)) as
+    | { paired?: unknown }
+    | undefined
+  return { paired: json?.paired === true }
+}

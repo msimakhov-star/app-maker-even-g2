@@ -6,7 +6,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { randomInt } from 'node:crypto'
 
-export type ConnectorResult = { ok: boolean; text: string }
+/** `code: 'not_paired'` lets the glasses offer pairing on the spot instead of failing (pairing at first use). */
+export type ConnectorResult = { ok: boolean; text: string; code?: 'not_paired' }
 
 // No 0, O, 1, I, L: they look alike on the glasses.
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
@@ -156,7 +157,7 @@ export function makeTelegram(over: Partial<TelegramDeps> = {}) {
     async send(args: Record<string, string>, deviceId?: string): Promise<ConnectorResult> {
       if (!deps.token) return { ok: false, text: NO_TOKEN }
       const chat = chatFor(deviceId)
-      if (chat === undefined) return { ok: false, text: NOT_PAIRED }
+      if (chat === undefined) return { ok: false, text: NOT_PAIRED, code: 'not_paired' }
       const text = typeof args.text === 'string' ? args.text.trim() : ''
       if (!text) return { ok: false, text: 'Nothing to send' }
       try {
@@ -170,7 +171,7 @@ export function makeTelegram(over: Partial<TelegramDeps> = {}) {
     async read(_args: Record<string, string>, deviceId?: string): Promise<ConnectorResult> {
       if (!deps.token) return { ok: false, text: NO_TOKEN }
       const chat = chatFor(deviceId)
-      if (chat === undefined) return { ok: false, text: NOT_PAIRED }
+      if (chat === undefined) return { ok: false, text: NOT_PAIRED, code: 'not_paired' }
       try {
         if (!polling) await drain(0) // the poller keeps the store fresh while it runs
       } catch {

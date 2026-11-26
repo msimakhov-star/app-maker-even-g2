@@ -2,7 +2,7 @@
 // bridge, the phone page module or the server client: main.ts builds this and a test builds a fake.
 // Only types are imported from api.ts, so this file loads in Node.
 
-import type { ask, call, generate, GenerateOutcome, stt } from '../api.ts'
+import type { ask, call, generate, GenerateOutcome, stt, telegramPair, telegramStatus } from '../api.ts'
 import type { AppsStore } from './apps.ts'
 import type { Nav, Screen } from './screen.ts'
 
@@ -10,7 +10,13 @@ export type { GenerateOutcome }
 
 export interface Host {
   nav: Nav
-  api: { generate: typeof generate; stt: typeof stt; ask: typeof ask; call: typeof call }
+  api: {
+    generate: typeof generate
+    stt: typeof stt
+    ask: typeof ask
+    call: typeof call
+    telegram: { pair: typeof telegramPair; status: typeof telegramStatus }
+  }
   mic: { start(): Promise<unknown>; stop(): Promise<unknown> }
   /** The system exit dialog (root page double tap). */
   exitDialog(): void

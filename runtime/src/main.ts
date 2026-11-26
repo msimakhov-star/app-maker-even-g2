@@ -4,7 +4,7 @@
 // Home: tap opens the app lists, a long press records the request (hold to talk), double tap exits.
 
 import { waitForEvenAppBridge, type EvenHubEvent } from '@evenrealities/even_hub_sdk'
-import { ask, call, generate, stt, SERVER } from './api.ts'
+import { ask, call, generate, stt, SERVER, telegramPair, telegramStatus } from './api.ts'
 import { AppsStore } from './host/apps.ts'
 import type { Host } from './host/context.ts'
 import { createDisplay } from './host/display.ts'
@@ -59,7 +59,7 @@ const nav = new Nav(view => {
 
 const host: Host = {
   nav,
-  api: { generate, stt, ask, call },
+  api: { generate, stt, ask, call, telegram: { pair: telegramPair, status: telegramStatus } },
   mic: { start: () => bridge.audioControl(true), stop: () => bridge.audioControl(false) },
   exitDialog: () => void bridge.shutDownPageContainer(1),
   apps,

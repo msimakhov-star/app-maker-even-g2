@@ -127,7 +127,7 @@ test('errors: no token, not paired, API failure, timeout', async () => {
   assert.equal(p.ok, false)
 
   const tg = mk(f)
-  assert.deepEqual(await tg.send({ text: 'a' }, 'dev'), { ok: false, text: 'Telegram is not paired with these glasses' })
+  assert.deepEqual(await tg.send({ text: 'a' }, 'dev'), { ok: false, text: 'Telegram is not paired with these glasses', code: 'not_paired' })
   assert.equal((await tg.read({}, 'dev')).ok, false)
 
   const bad = mk(fake({ fail: ['getMe'] }).f)

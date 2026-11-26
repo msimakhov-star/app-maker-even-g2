@@ -11,6 +11,7 @@ import { changeByVoice } from '../host/requests.ts'
 import { effectiveHostMenu } from '../render.ts'
 import { confirmScreen } from './confirm.ts'
 import { heardScreen, isShortPhrase, MAX_RETRIES, tidyHeard, type HeardChoice } from './heard.ts'
+import { connectTelegram, TELEGRAM_CONNECTORS } from './telegram.ts'
 import { clip, noticeScreen } from './message.ts'
 
 export interface AppScreen extends Screen {
@@ -45,7 +46,14 @@ export function appScreen(host: Host, session: Session, savedId?: string): AppSc
 
   const io: Io = {
     ask: prompt => host.api.ask(prompt),
-    call: (connector, args) => host.api.call(connector, args),
+    call: async (connector, args) => {
+      const r = await host.api.call(connector, args)
+      // Pairing at first use: a Telegram call from an unpaired device opens the pairing screen, then
+      // runs again once, behind the confirm the wearer already tapped. Giving up reads "Cancelled".
+      if (r.ok || r.code !== 'not_paired' || !TELEGRAM_CONNECTORS.includes(connector) || !host.nav.isTop(self)) return r
+      if (!(await connectTelegram(host))) return { ok: false, text: 'Cancelled' }
+      return host.api.call(connector, args)
+    },
     changed: () => host.nav.redraw(),
     random: () => host.random(),
     listen: async hint => {
