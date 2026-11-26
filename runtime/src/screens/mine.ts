@@ -3,6 +3,7 @@
 import type { Page } from '@appmaker/shared'
 import { goHome, type Host } from '../host/context.ts'
 import type { Screen } from '../host/screen.ts'
+import { LIST_WIDTH } from '../render.ts'
 import { openSaved } from '../host/requests.ts'
 import type { SavedApp } from '../store.ts'
 import { examplesScreen } from './examples.ts'
@@ -20,7 +21,7 @@ const myAppsPage = (list: SavedApp[]): Page => ({
       input: true,
       x: 0,
       y: 48,
-      w: 576,
+      w: LIST_WIDTH,
       h: 240,
     },
   ],

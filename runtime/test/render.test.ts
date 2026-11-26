@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { EXAMPLES, LIMITS, TICKED, UNTICKED, validateSpec, type AppSpec, type ListContainer, type Page } from '@appmaker/shared'
 import { newSession, runActions } from '../src/engine.ts'
-import { effectiveHostMenu, fitToBudget, isPlaceholder, renderPage, textOnlyChanges } from '../src/render.ts'
+import { effectiveHostMenu, fitToBudget, isPlaceholder, LIST_WIDTH, renderPage, textOnlyChanges } from '../src/render.ts'
 
 const shopping = (): Page => {
   const r = validateSpec(EXAMPLES['shopping-list'])
@@ -16,6 +16,27 @@ const listOf = (p: Page) => p.containers.find((c): c is ListContainer => c.type 
 const totalChars = (r: ReturnType<typeof renderPage>) =>
   r.textObject.reduce((n, t) => n + (t.content?.length ?? 0), 0) +
   r.listObject.reduce((n, l) => n + (l.itemContainer?.itemName ?? []).reduce((m, it) => m + it.length, 0), 0)
+
+test('a list keeps its right border on screen: it never reaches x 576', () => {
+  const page: Page = {
+    containers: [
+      { id: 'auto', type: 'list', items: ['a', 'b'] }, // no layout: stacked full width
+      { id: 'wide', type: 'list', items: ['a'], x: 0, y: 0, w: 576, h: 100 },
+      { id: 'right', type: 'list', items: ['a'], x: 100, y: 100, w: 476, h: 100 },
+      { id: 'narrow', type: 'list', items: ['a'], x: 0, y: 200, w: 300, h: 80 },
+      { id: 'note', type: 'text', text: 'hi', x: 0, y: 280, w: 576, h: 8 },
+    ],
+  }
+  const r = renderPage(page, {}, [])
+  const byName = Object.fromEntries(r.listObject.map(l => [l.containerName, l]))
+  assert.equal(LIST_WIDTH, 572)
+  assert.equal(byName.auto!.width, 572)
+  assert.equal(byName.auto!.itemContainer!.itemWidth, 572)
+  assert.equal(byName.wide!.width, 572)
+  assert.equal(byName.right!.xPosition! + byName.right!.width!, 572) // narrowed, not moved
+  assert.equal(byName.narrow!.width, 300) // already inside: unchanged
+  assert.equal(r.textObject[0]!.width, 576) // text has no border to lose
+})
 
 test('a bound list shows the state, with tick boxes', () => {
   const r = renderPage(shopping(), { items: ['milk', `${TICKED}eggs`], heard: '' })

@@ -3,6 +3,7 @@
 import type { Page } from '@appmaker/shared'
 import { goHome, type Host } from '../host/context.ts'
 import type { Screen } from '../host/screen.ts'
+import { LIST_WIDTH } from '../render.ts'
 import { openRequest } from '../host/requests.ts'
 import type { AppScreen } from './app.ts'
 import { clip } from './message.ts'
@@ -10,7 +11,7 @@ import { clip } from './message.ts'
 const questionPage = (question: string, options: string[]): Page => ({
   containers: [
     { id: 'question', type: 'text', text: clip(question, 120), x: 0, y: 0, w: 576, h: 96 },
-    { id: 'options', type: 'list', items: options.map(o => clip(o, 64)), input: true, x: 0, y: 96, w: 576, h: 192 },
+    { id: 'options', type: 'list', items: options.map(o => clip(o, 64)), input: true, x: 0, y: 96, w: LIST_WIDTH, h: 192 },
   ],
 })
 

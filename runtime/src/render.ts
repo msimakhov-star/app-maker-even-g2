@@ -18,6 +18,12 @@ export interface RenderedPage {
 
 const DEFAULT_EMPTY = '(empty)'
 
+/** The right edge a list may reach. The glasses draw a list's selection border inside its box, and
+ * a box that ends at x 576 loses its right edge (seen in the simulator), so lists stop a few pixels short. */
+export const LIST_RIGHT_EDGE = LIMITS.screenWidth - 4
+/** The width of a list that starts at x 0 and fills the screen. */
+export const LIST_WIDTH = LIST_RIGHT_EDGE
+
 function listState(c: ListContainer, state: Record<string, StateValue>): string[] {
   const v = c.itemsFrom === undefined ? undefined : state[c.itemsFrom]
   return Array.isArray(v) ? v : []
@@ -78,7 +84,9 @@ export function renderPage(page: Page, state: Record<string, StateValue>, hostMe
 
   page.containers.forEach((c, i) => {
     // Containers without a layout are stacked top to bottom in equal slots.
-    const box = c.w !== undefined ? { x: c.x!, y: c.y!, w: c.w, h: c.h! } : { x: 0, y: i * slot, w: LIMITS.screenWidth, h: slot }
+    const placed = c.w !== undefined ? { x: c.x!, y: c.y!, w: c.w, h: c.h! } : { x: 0, y: i * slot, w: LIMITS.screenWidth, h: slot }
+    // A list is narrowed (never moved) so its right border stays on the screen.
+    const box = c.type === 'list' ? { ...placed, w: Math.max(1, Math.min(placed.w, LIST_RIGHT_EDGE - placed.x)) } : placed
     const common = {
       xPosition: box.x,
       yPosition: box.y,
