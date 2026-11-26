@@ -2,7 +2,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { EXAMPLES, LIMITS, TICKED, UNTICKED, validateSpec, type AppSpec, type ListContainer, type Page } from '@appmaker/shared'
-import { effectiveHostMenu, isPlaceholder, renderPage, textOnlyChanges } from '../src/render.ts'
+import { newSession, runActions } from '../src/engine.ts'
+import { effectiveHostMenu, fitToBudget, isPlaceholder, renderPage, textOnlyChanges } from '../src/render.ts'
 
 const shopping = (): Page => {
   const r = validateSpec(EXAMPLES['shopping-list'])
@@ -121,4 +122,64 @@ test('a page without a menu gets a menu with just the host items', () => {
   const page: Page = { containers: [{ id: 't', type: 'text', text: 'x' }] }
   assert.deepEqual(labelsOf(renderPage(page, {}, ['Delete app'])), ['Delete app'])
   assert.equal(renderPage(page, {}).menuObject, undefined)
+})
+
+test('fitToBudget: under budget is unchanged', () => {
+  const a = ['abc', 'defg']
+  assert.deepEqual(fitToBudget(a, 10), a)
+})
+
+test('fitToBudget: one long string is cut with "...", short ones untouched', () => {
+  const out = fitToBudget(['title', 'x'.repeat(100), 'hint'], 30)
+  assert.equal(out[0], 'title')
+  assert.equal(out[2], 'hint')
+  assert.equal(out[1], 'x'.repeat(18) + '...')
+  assert.equal(out.reduce((n, s) => n + s.length, 0), 30)
+})
+
+test('fitToBudget: many long strings share one cap and fit', () => {
+  const out = fitToBudget(Array.from({ length: 5 }, () => 'y'.repeat(50)), 100)
+  assert.ok(out.every(s => s.length === 20 && s.endsWith('...')))
+})
+
+test('fitToBudget: a cap below 4 has no "...", at least 1 character each', () => {
+  const out = fitToBudget(Array.from({ length: 10 }, () => 'z'.repeat(50)), 20)
+  assert.ok(out.every(s => s === 'zz'))
+  const tiny = fitToBudget(Array.from({ length: 10 }, () => 'z'.repeat(50)), 10)
+  assert.ok(tiny.every(s => s === 'z'))
+})
+
+test('a 5000 character state value made by a real set action stays inside the page budget', async () => {
+  const page: Page = { containers: [{ id: 't', type: 'text', text: '{big}' }] }
+  const s = newSession({ name: 'x', start: 'main', state: { big: 'a'.repeat(100) }, pages: { main: page } } as unknown as AppSpec)
+  const io = { ask: async () => '', call: async () => ({ ok: true, text: '' }), confirm: async () => true, listen: async () => '', random: () => 0, changed: () => {} }
+  for (let i = 0; i < 6; i++) await runActions(s, [{ do: 'set', key: 'big', to: '{big}{big}' }], io)
+  assert.ok(String(s.state.big).length <= LIMITS.pageChars)
+  assert.ok(totalChars(renderPage(page, s.state)) <= LIMITS.pageChars)
+  await runActions(s, [{ do: 'set', key: 'big', to: 'q'.repeat(5000) }], io)
+  assert.equal(String(s.state.big).length, LIMITS.pageChars)
+})
+
+test('8 long text containers fit the page, the short title untouched', () => {
+  const page: Page = {
+    containers: [
+      { id: 'title', type: 'text', text: 'TITLE' },
+      ...Array.from({ length: 7 }, (_, i) => ({ id: `t${i}`, type: 'text' as const, text: '{v}' })),
+    ],
+  }
+  const r = renderPage(page, { v: 'w'.repeat(480) })
+  assert.ok(totalChars(r) <= LIMITS.pageChars)
+  assert.equal(r.textObject[0]!.content, 'TITLE')
+})
+
+test('a bound list of 20 long items plus a long text fits, every item at least 1 character', () => {
+  const page: Page = {
+    containers: [
+      { id: 't', type: 'text', text: '{v}' },
+      { id: 'l', type: 'list', itemsFrom: 'items' },
+    ],
+  }
+  const r = renderPage(page, { v: 'w'.repeat(480), items: Array.from({ length: 20 }, () => 'i'.repeat(60)) })
+  assert.ok(totalChars(r) <= LIMITS.pageChars)
+  assert.ok(r.listObject[0]!.itemContainer!.itemName!.every(it => it.length >= 1))
 })

@@ -94,7 +94,8 @@ export async function runActions(
     const vars = { ...s.state, ...extra }
     switch (a.do) {
       case 'set':
-        s.state[a.key] = typeof a.to === 'string' ? fill(a.to, vars) : a.to
+        // Capped so repeated sets like "{big}{big}" cannot grow state without limit; render does the real fitting.
+        s.state[a.key] = typeof a.to === 'string' ? fill(a.to, vars).slice(0, LIMITS.pageChars) : a.to
         break
       case 'add':
         s.state[a.key] = Number(s.state[a.key] ?? 0) + a.by

@@ -29,6 +29,19 @@ export function isPlaceholder(c: ListContainer, state: Record<string, StateValue
   return c.itemsFrom !== undefined && listState(c, state).length === 0
 }
 
+/** Fits strings into a total character budget. The device rejects a page create or rebuild over
+ * pageChars, and then the old screen stays up, so the renderer must never send more.
+ * Finds the largest cap such that the sum of min(length, cap) fits, and cuts only the strings
+ * longer than it: short titles and hints stay whole, long strings share what is left fairly.
+ * Every string keeps at least 1 character; a cut string ends in "..." when the cap allows. */
+export function fitToBudget(strings: string[], budget: number): string[] {
+  const total = (cap: number) => strings.reduce((n, s) => n + Math.min(s.length, cap), 0)
+  if (total(Infinity) <= budget) return strings
+  let cap = 1
+  while (total(cap + 1) <= budget) cap++
+  return strings.map(s => (s.length <= cap ? s : cap >= 4 ? s.slice(0, cap - 3) + '...' : s.slice(0, cap)))
+}
+
 /** How a state item is drawn: ticked items as stored, others get an empty tick box. */
 function shown(item: string, ticks: boolean | undefined): string {
   return ticks && !isTicked(item) ? UNTICKED + item : item
@@ -47,23 +60,21 @@ export function renderPage(page: Page, state: Record<string, StateValue>, hostMe
   const textObject: TextContainerProperty[] = []
   const listObject: ListContainerProperty[] = []
 
-  // Text and fixed lists first, so a list bound to state can be given what is left of the
-  // page's character budget (a device limit: a rebuild over pageChars is rejected).
-  const contents = page.containers.map((c): { items?: string[]; bound?: string[] } => {
+  // Gather every string the page will send, then fit them all to the page budget together.
+  const raw = page.containers.map((c): string[] => {
     if (c.type === 'text') {
       // An empty string can render as nothing at all, so keep a space.
-      return { items: [fill(c.text, state).slice(0, LIMITS.textChars) || ' '] }
+      return [fill(c.text, state).slice(0, LIMITS.textChars) || ' ']
     }
-    if (c.itemsFrom === undefined) return { items: (c.items ?? []).map(it => fill(it, state).slice(0, LIMITS.listItemChars)) }
+    if (c.itemsFrom === undefined) return (c.items ?? []).map(it => fill(it, state).slice(0, LIMITS.listItemChars))
     const stored = listState(c, state)
-    // The placeholder counts as fixed text: it is shown instead of the items, never next to them.
-    if (!stored.length) return { items: [(c.empty ?? DEFAULT_EMPTY).slice(0, Math.min(LIMITS.emptyChars, LIMITS.listItemChars))] }
-    return { bound: stored }
+    // The placeholder is shown instead of the items, never next to them.
+    if (!stored.length) return [(c.empty ?? DEFAULT_EMPTY).slice(0, Math.min(LIMITS.emptyChars, LIMITS.listItemChars))]
+    return stored.map(it => shown(it, c.ticks).slice(0, LIMITS.listItemChars))
   })
-  const fixedChars = contents.reduce((sum, c) => sum + (c.items ?? []).reduce((t, it) => t + it.length, 0), 0)
-  const boundItems = contents.reduce((sum, c) => sum + (c.bound?.length ?? 0), 0)
-  // Equal share per bound item, whatever the items are, so the total always fits.
-  const share = boundItems ? Math.max(1, Math.min(LIMITS.listItemChars, Math.floor((LIMITS.pageChars - fixedChars) / boundItems))) : 0
+  const fitted = fitToBudget(raw.flat(), LIMITS.pageChars)
+  let at = 0
+  const contents = raw.map(strings => fitted.slice(at, (at += strings.length)))
 
   page.containers.forEach((c, i) => {
     // Containers without a layout are stacked top to bottom in equal slots.
@@ -82,10 +93,10 @@ export function renderPage(page: Page, state: Record<string, StateValue>, hostMe
     }
     const content = contents[i]!
     if (c.type === 'text') {
-      textObject.push(new TextContainerProperty({ ...common, content: content.items![0]! }))
+      textObject.push(new TextContainerProperty({ ...common, content: content[0]! }))
       return
     }
-    const items = content.items ?? content.bound!.map(it => shown(it, c.ticks).slice(0, share))
+    const items = content
     listObject.push(
       new ListContainerProperty({
         ...common,
