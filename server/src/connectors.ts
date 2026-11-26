@@ -18,6 +18,12 @@ export const reminders = makeReminders({
   paired: device => telegram.status(device ?? '').paired,
 })
 
+// The bot's /reminders and /cancel commands reach reminders through these two functions, not an import.
+telegram.attachReminders({
+  list: device => reminders.forDevice(device),
+  cancel: (device, id) => reminders.cancel(device, id),
+})
+
 const connectors: Partial<Record<ConnectorName, Run>> = {
   'telegram.send': (args, deviceId) => telegram.send(args, deviceId),
   'telegram.read': (args, deviceId) => telegram.read(args, deviceId),

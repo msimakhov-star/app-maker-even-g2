@@ -180,6 +180,9 @@ async function main() {
     LLM_PROVIDER: '',
     ANTHROPIC_API_KEY: '',
     STT_FAKE_TEXT: '',
+    // No Telegram: since #84 a server with a token and a paired chat polls the bot all the time, and two
+    // servers polling one bot take each other's messages (Telegram answers 409).
+    TELEGRAM_BOT_TOKEN: '',
     ALLOWED_ORIGINS: `http://localhost:${VITE_PORT},http://127.0.0.1:${VITE_PORT}`,
   })
   await until('the server', 30_000, async () => (await fetch(`http://localhost:${SERVER_PORT}/`)).status > 0)

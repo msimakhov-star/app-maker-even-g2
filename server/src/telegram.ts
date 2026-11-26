@@ -22,6 +22,16 @@ const API_FAIL = 'Telegram is not reachable right now'
 
 type Store = { pairings: Record<string, number>; last: Record<string, string>; offset: number }
 
+/** What the bot needs from reminders.ts. Injected, so telegram.ts never imports it (reminders imports telegram). */
+export type ReminderHooks = {
+  list(device: string): { id: string; text: string; due: number }[]
+  cancel(device: string, id: string): boolean
+}
+
+export const HELP_TEXT =
+  'This bot connects your G2 glasses to Telegram. Pairing starts on the glasses: when an app first needs Telegram it shows a code, and you send that code here.\n' +
+  'Once paired: /reminders lists your waiting reminders, /cancel <n> cancels one, /unpair forgets this chat.'
+
 export type TelegramDeps = {
   fetch: typeof fetch
   token: string | undefined
@@ -43,6 +53,9 @@ export function makeTelegram(over: Partial<TelegramDeps> = {}) {
   }
   const pending = new Map<string, { deviceId: string; expires: number }>()
   let polling: Promise<void> | null = null
+  let stopping = false
+  let warnedConflict = false
+  let hooks: ReminderHooks | undefined
   let botUsername: string | undefined
 
   // --- storage: the one place that maps a device to a chat. Issue #15 swaps deviceId for the device secret here.
@@ -75,7 +88,7 @@ export function makeTelegram(over: Partial<TelegramDeps> = {}) {
       signal: AbortSignal.timeout(API_TIMEOUT_MS),
     })
     const j = (await res.json()) as { ok?: boolean; result?: unknown }
-    if (!res.ok || !j.ok) throw new Error(`telegram ${method} failed`)
+    if (!res.ok || !j.ok) throw new Error(`telegram ${method} failed (${res.status})`)
     return j.result
   }
 
@@ -95,7 +108,6 @@ export function makeTelegram(over: Partial<TelegramDeps> = {}) {
       store.offset = Math.max(store.offset, u.update_id + 1)
       const m = u.message
       if (!m || typeof m.text !== 'string') continue
-      store.last[String(m.chat.id)] = m.text
       const word = m.text.trim().split(/\s+/).pop()!.toUpperCase()
       const p = pending.get(word)
       if (p && p.expires > now) {
@@ -103,9 +115,57 @@ export function makeTelegram(over: Partial<TelegramDeps> = {}) {
         pending.delete(word)
         save(store)
         await api('sendMessage', { chat_id: m.chat.id, text: 'Paired with your glasses' }).catch(() => {})
+        continue
       }
+      const cmd = /^\/([A-Za-z_]+)(?:@\S+)?(?:\s+(.*))?$/s.exec(m.text.trim())
+      if (cmd) {
+        // Commands are answered here and never stored, so telegram.read cannot return them.
+        const reply = answer(store, m.chat.id, cmd[1]!.toLowerCase(), (cmd[2] ?? '').trim())
+        save(store)
+        await api('sendMessage', { chat_id: m.chat.id, text: reply }).catch(() => {})
+        continue
+      }
+      store.last[String(m.chat.id)] = m.text
     }
     save(store)
+  }
+
+  const dueText = (due: number) => {
+    const mins = Math.max(0, Math.round((due - deps.now()) / 60_000))
+    return `in ${mins} min, ${new Date(due).toISOString().slice(11, 16)} UTC`
+  }
+
+  /** Plain-text answer to a command. No model call: connector text never reaches an LLM. */
+  function answer(store: Store, chat: number, cmd: string, arg: string): string {
+    const devices = Object.entries(store.pairings)
+      .filter(([, c]) => c === chat)
+      .map(([d]) => d)
+    if (!devices.length) return HELP_TEXT
+    const mine = () =>
+      devices
+        .flatMap(device => (hooks?.list(device) ?? []).map(r => ({ ...r, device })))
+        .sort((a, b) => a.due - b.due)
+    if (cmd === 'reminders') {
+      const list = mine()
+      if (!list.length) return 'No reminders waiting.'
+      return list.map((r, i) => `${i + 1}. ${r.text} (${dueText(r.due)})`).join('\n')
+    }
+    if (cmd === 'cancel') {
+      const list = mine()
+      const n = /^\d+$/.test(arg) ? Number(arg) : 0
+      const r = list[n - 1]
+      if (!r) return list.length ? `Send /cancel and a number from 1 to ${list.length}. See /reminders.` : 'No reminders waiting.'
+      return hooks?.cancel(r.device, r.id) ? `Cancelled: ${r.text}` : 'That reminder is already gone.'
+    }
+    if (cmd === 'unpair') {
+      const list = mine()
+      for (const r of list) hooks?.cancel(r.device, r.id)
+      for (const d of devices) delete store.pairings[d]
+      delete store.last[String(chat)]
+      const extra = list.length ? ` ${list.length} waiting reminder${list.length === 1 ? '' : 's'} cancelled.` : ''
+      return `Unpaired. The glasses will ask to pair again next time.${extra}`
+    }
+    return HELP_TEXT
   }
 
   function prune() {
@@ -117,15 +177,21 @@ export function makeTelegram(over: Partial<TelegramDeps> = {}) {
     if (polling) return
     polling = (async () => {
       try {
-        for (prune(); pending.size; prune()) {
+        for (prune(); pending.size || (!stopping && Object.keys(load().pairings).length); prune()) {
           try {
             await drain(deps.pollSeconds)
-          } catch {
+          } catch (e) {
+            // 409: another server is polling the same bot token, and the two take each other's messages.
+            if (!warnedConflict && /\(409\)/.test((e as Error).message)) {
+              warnedConflict = true
+              console.warn('[telegram] another server is polling this bot token: run only one server per bot')
+            }
             await new Promise(r => setTimeout(r, 2000))
           }
         }
       } finally {
         polling = null
+        stopping = false
       }
     })()
   }
@@ -182,8 +248,19 @@ export function makeTelegram(over: Partial<TelegramDeps> = {}) {
       return { ok: true, text: last.length > READ_CAP ? last.slice(0, READ_CAP - 1) + '…' : last }
     },
 
-    /** Test helper: resolves when the poller has stopped. */
+    /** Wire in reminders (list and cancel by device). Set once at startup. */
+    attachReminders(h: ReminderHooks) {
+      hooks = h
+    },
+
+    /** Server start: listen for commands if a chat is already paired. Does nothing without a token. */
+    start() {
+      if (deps.token) startPolling()
+    },
+
+    /** Ask the poller to stop after its current poll; resolves when it has. Also the test helper. */
     idle: async () => {
+      if (polling) stopping = true
       await polling
     },
   }

@@ -96,3 +96,17 @@ test('a restart reschedules saved reminders', async () => {
   await after.c.advance(3 * 60_000)
   assert.deepEqual(after.sent, [{ text: 'Reminder: Kettle', device: 'dev1' }])
 })
+
+test('forDevice lists one device soonest first; cancel drops it and its timer', async () => {
+  const { r, sent, c } = setup()
+  await r.remind({ minutes: '30', text: 'b' }, 'dev')
+  await r.remind({ minutes: '5', text: 'a' }, 'dev')
+  await r.remind({ minutes: '5', text: 'x' }, 'other')
+  const mine = r.forDevice('dev')
+  assert.deepEqual(mine.map(x => x.text), ['a', 'b'])
+  assert.equal(r.cancel('other', mine[0]!.id), false)
+  assert.equal(r.cancel('dev', mine[0]!.id), true)
+  assert.equal(r.cancel('dev', mine[0]!.id), false)
+  await c.advance(60 * 60_000)
+  assert.deepEqual(sent.map(s => s.text).sort(), ['Reminder: b', 'Reminder: x'])
+})

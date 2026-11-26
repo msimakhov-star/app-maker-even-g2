@@ -128,3 +128,5 @@ server.listen(PORT, () =>
 )
 // Reminders saved before a restart are scheduled again (#17).
 reminders.start()
+// Answer /help, /reminders, /cancel and /unpair while a chat is paired (#84).
+telegram.start()

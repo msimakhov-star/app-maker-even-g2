@@ -108,6 +108,20 @@ export function makeReminders(over: Partial<ReminderDeps> & Pick<ReminderDeps, '
       return { ok: true, text: `Reminder in ${minutes} min, on Telegram` }
     },
 
+    /** This device's waiting reminders, soonest first (for the Telegram /reminders command). */
+    forDevice: (device: string) => [...pending.values()].filter(r => r.device === device).sort((a, b) => a.due - b.due),
+
+    /** Drops a waiting reminder of this device. False if it is not there (already sent or cancelled). */
+    cancel(device: string, id: string): boolean {
+      const r = pending.get(id)
+      if (!r || r.device !== device) return false
+      timers.get(id)?.()
+      timers.delete(id)
+      pending.delete(id)
+      save()
+      return true
+    },
+
     /** For tests and the status line. */
     pending: () => [...pending.values()],
   }
