@@ -138,10 +138,15 @@ test('Recording: bytes() joins the chunks in order', () => {
 
 // ---- stt() with a stubbed fetch -------------------------------------------------
 
+/** Answers POST /device with a test identity (the server lock, #15) and every other call with `reply`. */
 async function withFetch<T>(reply: Response, run: (calls: { url: string; init?: RequestInit }[]) => Promise<T>): Promise<T> {
   const original = globalThis.fetch
   const calls: { url: string; init?: RequestInit }[] = []
-  globalThis.fetch = (async (url: string, init?: RequestInit) => (calls.push({ url, init }), reply)) as typeof fetch
+  globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/device')) return json({ id: 'dev1', secret: 'sec1' })
+    calls.push({ url, init })
+    return reply
+  }) as typeof fetch
   try {
     return await run(calls)
   } finally {
@@ -159,6 +164,7 @@ test('stt: posts the raw bytes and returns the trimmed text', async () => {
     assert.match(calls[0]!.url, /\/stt$/)
     assert.equal(calls[0]!.init?.method, 'POST')
     assert.equal((calls[0]!.init?.headers as Record<string, string>)['Content-Type'], 'application/octet-stream')
+    assert.equal((calls[0]!.init?.headers as Record<string, string>).Authorization, 'Device dev1.sec1')
     assert.equal(calls[0]!.init?.body, pcm)
   })
 })

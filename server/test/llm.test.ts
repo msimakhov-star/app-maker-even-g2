@@ -125,3 +125,31 @@ test('LLM_THINKING=off disables thinking, anything else leaves the model default
   await anthropicLlm('k', 'm1', on.client, { LLM_THINKING: 'on' }).text({ system: 'S', user: 'U' })
   assert.equal('thinking' in (on.calls[0] as object), false)
 })
+
+test('a rate limit or a timeout reaches the client as a 503 with the short message (#55)', async () => {
+  const { PublicError, errorReply } = await import('../src/body.ts')
+  const failing = (err: unknown): MessagesClient => ({
+    messages: {
+      async create() {
+        throw err
+      },
+    },
+  })
+  const rateLimit = new Anthropic.RateLimitError(429, { type: 'error', error: { type: 'rate_limit_error', message: 'slow down' } }, 'slow down', new Headers())
+  for (const [err, message] of [
+    [rateLimit, 'Anthropic rate limit reached, try again shortly'],
+    [new Anthropic.APIConnectionTimeoutError(), 'The model took too long to answer'],
+  ] as const) {
+    const caught = await anthropicLlm('k', 'm', failing(err), {}).text({ system: 's', user: 'u' }).catch(e => e)
+    assert.ok(caught instanceof PublicError)
+    assert.deepEqual(errorReply(caught), { status: 503, json: { error: message } })
+  }
+})
+
+test('a refusal stays a plain error, so it becomes the generic 500 (#55)', async () => {
+  const { PublicError, errorReply, GENERIC_500 } = await import('../src/body.ts')
+  const { client } = fake({ stop_reason: 'refusal' })
+  const caught = await anthropicLlm('k', 'm', client, {}).text({ system: 's', user: 'u' }).catch(e => e)
+  assert.ok(!(caught instanceof PublicError))
+  assert.deepEqual(errorReply(caught), { status: 500, json: { error: GENERIC_500 } })
+})

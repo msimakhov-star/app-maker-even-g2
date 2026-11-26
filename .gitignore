@@ -14,4 +14,5 @@ runtime/sim-check-out/
 .claude/worktrees/
 # screenshots from npm run host:check
 runtime/host-check-out/
+# registered devices (hashed secrets), created by the server
 server/data/

@@ -8,6 +8,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { spawn } from 'node:child_process'
 import { tmpdir } from 'node:os'
+import { PublicError } from './body.ts'
 
 export interface Llm {
   name: string
@@ -74,7 +75,9 @@ export function anthropicLlm(
           messages: [{ role: 'user', content: user }],
         })
       } catch (e) {
-        throw new Error(describeApiError(e))
+        // A PublicError reaches the glasses as a short 503 ("rate limit reached, try again shortly"),
+        // instead of the server's generic 500 (#55). The stop_reason errors below stay plain.
+        throw new PublicError(describeApiError(e), 503)
       }
       // Numbers only: never the prompt or the answer.
       if (env.LLM_DEBUG) {

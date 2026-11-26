@@ -2,19 +2,114 @@
 // uses, so app.json whitelists just this one.
 
 import { validateSpec, type AppSpec } from '@appmaker/shared'
+import { authHeader, DeviceIdentity, parseCreds, type Creds, type KeyValue } from './device.ts'
 
 // `env` is undefined when this file runs under node:test instead of Vite.
 export const SERVER = (import.meta.env?.VITE_SERVER_URL as string | undefined) ?? 'http://localhost:8787'
 
-async function post<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(`${SERVER}${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  const json = (await res.json()) as T
-  if (!res.ok) throw Object.assign(new Error(`${path} failed with ${res.status}`), { details: json })
+// Imported lazily: the SDK needs the phone WebView, and this file also runs under node:test.
+// Writes to the bridge AND the page's own localStorage, like the saved apps: the simulator does
+// not keep bridge storage across restarts (checked 25 Nov), and each new launch would otherwise
+// register a new device. Each side fails alone.
+async function bridgeStorage(): Promise<KeyValue | null> {
+  if (typeof window === 'undefined') return null // node:test: no WebView, no bridge
+  const { waitForEvenAppBridge } = await import('@evenrealities/even_hub_sdk')
+  const bridge = await waitForEvenAppBridge()
+  const page = () => window.localStorage
+  return {
+    async get(key) {
+      const v = await bridge.getLocalStorage(key).catch(() => '')
+      if (v) return v
+      try {
+        return page()?.getItem(key) ?? ''
+      } catch {
+        return ''
+      }
+    },
+    async set(key, value) {
+      const ok = await bridge.setLocalStorage(key, value).catch(() => false)
+      try {
+        page()?.setItem(key, value)
+        return true
+      } catch {
+        return ok
+      }
+    },
+  }
+}
+
+/** Every failed call to our server, with a message that is fit for the glasses (plan 002). */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    /** HTTP status, or 0 when there was no answer at all (timeout, no network). */
+    readonly status: number,
+    readonly details?: unknown,
+  ) {
+    super(message)
+    this.name = 'ApiError'
+  }
+}
+
+/** Longest wait per call. Generation can take a model call plus one repair round. */
+export const TIMEOUT_MS = { device: 10_000, generate: 60_000, ask: 30_000, call: 20_000, stt: 30_000 } as const
+
+/** The server's reason, in the order the server gives it: { error } on most routes, { errors } from /generate. */
+function reason(json: unknown, label: string, status: number): string {
+  const j = (json ?? {}) as { error?: unknown; errors?: unknown }
+  if (typeof j.error === 'string' && j.error) return j.error
+  if (Array.isArray(j.errors) && typeof j.errors[0] === 'string') return `${label} failed: ${j.errors[0]}`
+  return `${label} failed (${status})`
+}
+
+/** Sends one request with a timeout and turns every failure into an ApiError. */
+export async function request(
+  label: string,
+  send: (signal: AbortSignal) => Promise<Response>,
+  timeoutMs: number,
+): Promise<unknown> {
+  let res: Response
+  try {
+    res = await send(AbortSignal.timeout(timeoutMs))
+  } catch (e) {
+    if (e instanceof ApiError) throw e
+    const name = (e as Error)?.name
+    if (name === 'TimeoutError' || name === 'AbortError') throw new ApiError('The server took too long to answer', 0)
+    throw new ApiError('Cannot reach the server', 0)
+  }
+  const json: unknown = await res.json().catch(() => undefined) // a proxy error page is not JSON
+  if (!res.ok) throw new ApiError(reason(json, label, res.status), res.status, json)
   return json
+}
+
+/** POST /device: a new anonymous identity. No body and no custom header, so the browser sends no preflight. */
+async function registerDevice(): Promise<Creds> {
+  const json = await request('Registering with the server', signal => fetch(`${SERVER}/device`, { method: 'POST', signal }), TIMEOUT_MS.device)
+  const creds = parseCreds(json)
+  if (!creds) throw new ApiError('The server sent no device identity', 200, json)
+  return creds
+}
+
+const identity = new DeviceIdentity(bridgeStorage, registerDevice)
+
+/** Every call to our server goes through here: it adds the device secret (issue #15), and
+ * registers again once if the server no longer knows this device. */
+export async function serverFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const send = (c: Creds) =>
+    fetch(`${SERVER}${path}`, { ...init, headers: { ...(init.headers as Record<string, string>), Authorization: authHeader(c) } })
+  const creds = await identity.get()
+  const res = await send(creds)
+  return res.status === 401 ? send(await identity.renew(creds)) : res
+}
+
+// The server's own words (a daily limit, say) are clearer on the glasses than a status code.
+async function post<T>(path: keyof typeof TIMEOUT_MS, label: string, body: unknown): Promise<T> {
+  const json = await request(
+    label,
+    signal => serverFetch(`/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal }),
+    TIMEOUT_MS[path],
+  )
+  return (json ?? {}) as T
 }
 
 export type GenerateOutcome =
@@ -24,14 +119,14 @@ export type GenerateOutcome =
 
 const checkSpec = (spec: unknown): AppSpec => {
   const checked = validateSpec(spec)
-  if (!checked.ok) throw Object.assign(new Error('server sent an invalid spec'), { details: checked.errors })
+  if (!checked.ok) throw new ApiError('The server sent an app that does not fit the glasses', 200, checked.errors)
   return checked.spec
 }
 
 /** Asks the server for an app, a question or an honest refusal. Validates any
  * spec again here: never trust the network. */
 export async function generate(request: string, current?: AppSpec, answer?: string): Promise<GenerateOutcome> {
-  const r = await post<{ spec?: unknown; question?: string; options?: string[]; cannot?: string; closest?: unknown }>('/generate', {
+  const r = await post<{ spec?: unknown; question?: string; options?: string[]; cannot?: string; closest?: unknown }>('generate', 'Making the app', {
     request,
     current,
     answer,
@@ -43,30 +138,20 @@ export async function generate(request: string, current?: AppSpec, answer?: stri
     const closest = r.closest === undefined ? undefined : validateSpec(r.closest)
     return { kind: 'cannot', reason: r.cannot, ...(closest?.ok ? { closest: closest.spec } : {}) }
   }
-  throw new Error('server sent an unknown reply')
+  throw new ApiError('The server sent an unknown reply', 200, r)
 }
 
 /** Sends raw PCM (16 kHz, signed 16-bit little-endian, mono) to the server and returns the words. */
 export async function stt(pcm: Uint8Array): Promise<string> {
-  const res = await fetch(`${SERVER}/stt`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/octet-stream' },
-    body: pcm as BodyInit,
-  })
-  let json: { text?: unknown; error?: unknown } = {}
-  try {
-    json = (await res.json()) as typeof json
-  } catch {
-    // A non-JSON body (a proxy error page, say) still gets the generic message below.
-  }
-  if (!res.ok) {
-    const message = typeof json.error === 'string' && json.error ? json.error : `Speech to text failed (${res.status})`
-    throw Object.assign(new Error(message), { status: res.status })
-  }
-  return typeof json.text === 'string' ? json.text.trim() : ''
+  const json = (await request(
+    'Speech to text',
+    signal => serverFetch('/stt', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: pcm as BodyInit, signal }),
+    TIMEOUT_MS.stt,
+  )) as { text?: unknown } | undefined
+  return typeof json?.text === 'string' ? json.text.trim() : ''
 }
 
-export const ask = async (prompt: string) => (await post<{ text: string }>('/ask', { prompt })).text
+export const ask = async (prompt: string) => (await post<{ text?: string }>('ask', 'Asking the AI', { prompt })).text ?? ''
 
 export const call = (connector: string, args: Record<string, string>) =>
-  post<{ ok: boolean; text: string }>('/call', { connector, args })
+  post<{ ok: boolean; text: string }>('call', connector, { connector, args })
