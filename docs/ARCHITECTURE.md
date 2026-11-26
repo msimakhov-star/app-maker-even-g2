@@ -1,6 +1,6 @@
 # Architecture
 
-How the app maker works, end to end. Written on 25 Nov 2026 against the **whole stack**: `main` plus the 17 pull requests that were open that afternoon, merged together on a trial branch (all tests pass there, see `docs/HANDOFF.md`). Where something only exists in an open pull request, the section says which one. Read `docs/HANDOFF.md` first for the state of the work; this file is the map of the code.
+How the app maker works, end to end. Written on 25 Nov 2026 and updated on 26 Nov, after the five contract pull requests (#29, #31, #49, #50, #75) merged. It describes `main`. Read `docs/HANDOFF.md` first for the state of the work; this file is the map of the code.
 
 ## 1. The system in one picture
 
@@ -186,7 +186,7 @@ All of `server/data/` is gitignored.
 
 Screens are pushed on top of each other and popped. A confirm, a recording, "Working out what you said..." or a notice about an app sit on top of that same app screen, so its state (and a "Keep this app" done meanwhile) is never lost. The app screen saves its state when it is removed from the stack, not when it is merely covered, and its countdown only ticks while it is on top.
 
-On `main` today, before #45 is merged, `runtime/src/main.ts` is the older single 500-line file with the same behaviour and without the four fixes in #45 stage D.
+#45 is merged: the old single `runtime/src/main.ts` is gone and the four fixes of stage D are in.
 
 ### 4.3 What the wearer does
 
@@ -208,10 +208,10 @@ Apps made by voice are saved automatically. An example is only tried out until "
 
 | Check | Command | Needs | What it proves |
 |---|---|---|---|
-| Typecheck and unit tests | `npm run check` | nothing | All three workspaces. 411 tests on the merged stack. CI runs it on every pull request once #39 is merged. |
+| Typecheck and unit tests | `npm run check` | nothing | All three workspaces. On `main` (26 Nov): shared 61, runtime 261, server 116. CI runs it on every pull request (#39). |
 | Bundle | `npm run build -w runtime` | nothing | The glasses app compiles for the WebView |
 | Spec harness | `npm run sim:check -w runtime` | a display | Every example and every stored spec renders and takes input in the simulator |
-| Real-app flows | `npm run host:check -w runtime` | a display | Home, lists, an app, voice (with a stand-in phrase), saved apps in the simulator. Added by #45. **Needs three fixes once #29 is merged**, see `docs/HANDOFF.md`. |
+| Real-app flows | `npm run host:check -w runtime` | a display | Home, lists, an app, voice (with a stand-in phrase), saved apps in the simulator. Added by #45. The three fixes for the server lock are in (#74); it passes 13 of 13. |
 | Redraw cost | `npm run measure:redraw -w runtime` | a display | Text-only update against rebuild (#32) |
 | 20-request tally | `npm run eval -w server` | a model provider | Which everyday requests become working apps (`server/eval/TALLY.md`) |
 | Edits eval | `npm run eval:edits -w server` | a model provider | 8 "change this app" cases (#46) |

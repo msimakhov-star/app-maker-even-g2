@@ -193,7 +193,7 @@ Add tests, one accepted and one rejected each:
 - `set` a number key to a number passes; to the string `"30"` is rejected.
 - `set` a boolean key to `"yes"` is rejected; `set` a string key to `"Count: {n}"` passes.
 - `ask_ai` into a number key is rejected; into a string key passes.
-- `call` with `connector: 'notion.read'` into a list key is rejected; into a string key passes.
+- `call` with `connector: 'telegram.read'` into a list key is rejected; into a string key passes.
 
 **Verify**: `npm test -w shared` passes, including the existing test `every example validates`.
 

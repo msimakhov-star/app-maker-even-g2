@@ -45,7 +45,7 @@ There is no owner per folder. Any person and any Claude may take any issue.
 
 Two things are contracts, and both sides of the app depend on them:
 - **`shared/src/spec.ts`**, the app format.
-- **The HTTP endpoints** in `server/src/index.ts` (`runtime/src/api.ts` depends on them).
+- **The HTTP endpoints** in `server/src/index.ts` (`runtime/src/api.ts` depends on them): `GET /health`, `POST /device`, `POST /generate`, `POST /ask`, `POST /stt`, `POST /call`, `POST /telegram/pair` and `GET /telegram/status`. Every endpoint except `/health` and `/device` needs the device secret.
 
 A change to either goes in a PR labelled `contract`. Update the validator, its tests, the examples and both sides of the endpoint in the same PR, so `main` never has two halves that disagree. Batch related spec changes into one contract PR.
 
@@ -102,7 +102,7 @@ From the Even Hub docs (display and contextual-menu pages, checked 25 Nov 2026):
 - Contextual menu: up to 10 items. Labels are at most 32 UTF-8 bytes (not characters). The user opens it with a tap, then a long press.
 - Root page double-tap must call `shutDownPageContainer(1)`, the system exit dialog, or Even Realities rejects the app.
 - Network: every origin must be in `runtime/app.json` and pass CORS. The runtime therefore talks only to our server.
-- No background running: the WebView is suspended when the phone app goes to the background. Nothing can remind or notify while the app is closed.
+- No background running: the WebView is suspended when the phone app goes to the background. The app cannot remind or notify while it is closed. A reminder works because the server sends a Telegram message later (`telegram.remind`).
 
 Gestures seen in the simulator:
 - Tap arrives with no eventType (CLICK is 0 and gets dropped).

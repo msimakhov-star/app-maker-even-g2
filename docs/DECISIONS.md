@@ -68,7 +68,7 @@ Every product and technical decision behind the code, with its date, who made it
 
 **D29. Telegram is tested and recorded on a phone hotspot (25 Nov).** One network the team used intercepts `telegram.org` with its own TLS certificate. The team chose not to trust that certificate.
 
-**D30. Accepted variance (25 Nov).** "Remind me in 10 minutes" is refused 2 times in 3 on #46 alone; once it built a timer that says to keep the app open. Accepted until #49 turns it into a `telegram.remind` app.
+**D30. Accepted variance (25 Nov).** "Remind me in 10 minutes" is refused 2 times in 3 on #46 alone; once it built a timer that says to keep the app open. Accepted until #49 (merged 26 Nov) turned it into a `telegram.remind` app.
 
 ## Open decisions (nobody has decided these yet)
 
