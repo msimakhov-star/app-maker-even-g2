@@ -86,7 +86,10 @@ export function buildUserPrompt({ request, current, answer }: GenerateInput): st
   const parts: string[] = []
   if (current !== undefined) {
     parts.push(`Change this existing app.\nCurrent spec:\n${JSON.stringify(current)}\n\nRequested change: ${request}`)
-  } else parts.push(`Request: ${request}`)
+  } else parts.push(`Request (from speech to text): ${request}`)
+  // Seen on main, 25 Nov: "A rest timer for ninety seconds" came back as "Arrest timer", and the
+  // app was named ARREST. The wearer sees the transcript, so the app should follow what they meant.
+  parts.push('The request was spoken, so a word may be misheard. Build what the person most likely meant, and name the app for that meaning, not for a misheard word (for example "arrest timer" means a rest timer).')
   // A request phrased as a question ("What can I use instead of buttermilk?") was answered in prose
   // in 2 of 3 runs, which cost a whole repair round. The answer belongs inside the app.
   parts.push('Treat this as a request for an app, even when it is phrased as a question. If it names no task at all ("a tracker", "something for the kids", "help me with my day"), ask your one question. Reply with one JSON object only (spec, question or cannot), never with a plain-text answer.')

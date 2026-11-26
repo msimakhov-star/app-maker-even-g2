@@ -189,7 +189,7 @@ test('request too long is an error with no model call; the request is trimmed', 
   assert.deepEqual(long, { kind: 'error', errors: ['request: at most 500 characters'], attempts: 0 })
   assert.equal(llm.calls.length, 0)
   await generateApp({ request: `  ${'a'.repeat(500)}  ` }, llm)
-  assert.match(llm.calls[0]!.user, /Request: a{500}\n/)
+  assert.match(llm.calls[0]!.user, /Request \(from speech to text\): a{500}\n/)
 })
 
 test('a bad answer is an error with no model call', async () => {
