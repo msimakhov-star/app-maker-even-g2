@@ -24,6 +24,9 @@ export type Row = {
   /** What lint found on the first valid answer, and what it still found on the final one. */
   lintFirst: string[]
   lintLeft: string[]
+  /** Why the first answer was rejected (parse or validator errors). Empty when it was valid.
+   * Without it a first-time miss had no known cause (#83). */
+  firstErrors: string[]
   reason?: string
   question?: string
   errors?: string[]
@@ -49,6 +52,7 @@ export function toRow(n: number, run: number, request: string, r: GenerateResult
     missing: r.kind === 'spec' || r.kind === 'cannot' ? r.missing : [],
     lintFirst,
     lintLeft: r.lint?.left ?? [],
+    firstErrors: r.firstErrors ?? [],
     ...(r.kind === 'cannot' ? { reason: r.reason } : {}),
     ...(r.kind === 'question' ? { question: r.question } : {}),
     ...(r.kind === 'error' ? { errors: r.errors } : {}),
@@ -137,6 +141,14 @@ export function tallyMarkdown(rows: Row[], provider: string, date: string, runs:
     '## Lint',
     '',
     ...(lintMessages.length ? lintMessages.map(([m, n]) => `- ${n}x ${cell(m)}`) : ['No findings.']),
+    '',
+    '## First-answer errors',
+    '',
+    'Why a first answer was sent back (lint findings are listed above). Each one cost a repair round.',
+    '',
+    ...(rows.some(r => r.firstErrors.length)
+      ? rows.filter(r => r.firstErrors.length).map(r => `- #${r.n} run ${r.run}: ${cell(r.firstErrors.join('; '))}`)
+      : ['Every first answer parsed and passed the validator.']),
     '',
     '## Reasons for refusals and errors',
     '',

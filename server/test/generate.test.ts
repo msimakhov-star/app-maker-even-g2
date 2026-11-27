@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { EXAMPLES } from '@appmaker/shared'
-import { generateApp } from '../src/generate.ts'
+import { buildSystemPrompt, generateApp } from '../src/generate.ts'
 import type { Llm } from '../src/llm.ts'
 
 const good = EXAMPLES['push-ups']
@@ -89,6 +89,93 @@ test('braces in chatter after the object do not break parsing', async () => {
   const r = await generateApp({ request: 'x' }, fake(text))
   assert.equal(r.kind, 'spec')
   assert.equal(r.attempts, 1)
+})
+
+// ---- closing brackets the model got wrong (#83) ---------------------------------
+
+/** A one-page phrase list, as the model wrote it on 26 Nov, ending with the given closers. */
+const phrases = (tail: string) =>
+  '{"kind":"spec","spec":{"version":2,"name":"Spanish","state":{},"start":"main","pages":{"main":{"containers":[{"id":"t","type":"list","items":["Hola - Hello","La cuenta - The bill"' +
+  tail
+
+test('a dropped containers bracket is rebuilt and costs no repair round', async () => {
+  const llm = fake(phrases(']}}}},"missing":[]}'))
+  const r = await generateApp({ request: 'spanish phrases' }, llm)
+  assert.equal(r.kind, 'spec')
+  assert.equal(r.attempts, 1)
+  assert.equal(llm.calls.length, 1)
+})
+
+test('a closer swapped for a brace is rebuilt', async () => {
+  const r = await generateApp({ request: 'spanish phrases' }, fake(phrases(']}}}}},"missing":[]}')))
+  assert.equal(r.kind, 'spec')
+  assert.equal(r.attempts, 1)
+})
+
+test('a missing final brace is rebuilt, also before a code fence', async () => {
+  for (const tail of [']}]}}},"missing":[]', ']}]}}},"missing":[]\n```\n'])
+    assert.equal((await generateApp({ request: 'spanish phrases' }, fake(phrases(tail)))).attempts, 1, tail)
+})
+
+test('closeBrackets leaves strings alone and refuses what it cannot fix', async () => {
+  const { closeBrackets } = await import('../src/generate.ts')
+  assert.equal(closeBrackets('{"a":["}]"]}'), '{"a":["}]"]}')
+  assert.equal(closeBrackets('{"a":[1}'), '{"a":[1]}')
+  assert.equal(closeBrackets('{"a":"cut off'), undefined)
+  assert.equal(closeBrackets('{"a":1}}'), '{"a":1}')
+  assert.equal(closeBrackets('{"a":1]'), undefined)
+})
+
+test('a first answer cut off inside a string still goes to the repair round, with its error kept', async () => {
+  const llm = fake('{"kind":"spec","spec":{"name":"Spa', { kind: 'spec', spec: good, missing: [] })
+  const r = await generateApp({ request: 'x' }, llm)
+  assert.equal(r.attempts, 2)
+  assert.deepEqual(r.firstErrors, ['answer: not valid JSON (unterminated JSON object in the answer)'])
+})
+
+test('firstErrors carries the validator errors of a rejected first answer, and is absent otherwise', async () => {
+  const r = await generateApp({ request: 'x' }, fake({ kind: 'spec', spec: bad, missing: [] }, { kind: 'spec', spec: good, missing: [] }))
+  assert.ok(r.firstErrors?.some(e => e.startsWith('version')))
+  const clean = await generateApp({ request: 'x' }, fake({ kind: 'spec', spec: good, missing: [] }))
+  assert.equal(clean.firstErrors, undefined)
+  const failed = await generateApp({ request: 'x' }, fake({ kind: 'spec', spec: bad }, { kind: 'spec', spec: bad }))
+  assert.equal(failed.kind, 'error')
+  assert.ok(failed.firstErrors?.length)
+})
+
+// ---- state written last (#83) ---------------------------------------------------
+
+test('the prompt shows every example with state as its last field, and asks for that', () => {
+  const system = buildSystemPrompt()
+  for (const name of Object.keys(EXAMPLES)) {
+    const line = system.split('\n')[system.split('\n').indexOf(`${name}:`) + 1]!
+    assert.deepEqual(Object.keys(JSON.parse(line)).at(-1), 'state', name)
+  }
+  assert.match(system, /Write "state" as the LAST field of the spec/)
+})
+
+test('state that slipped out of spec into the envelope is put back, with no repair round', async () => {
+  const { state, ...rest } = good as Record<string, unknown>
+  const llm = fake({ kind: 'spec', spec: rest, state, missing: [] })
+  const r = await generateApp({ request: 'x' }, llm)
+  assert.equal(r.kind, 'spec')
+  assert.equal(r.attempts, 1)
+  assert.deepEqual(r.kind === 'spec' && r.spec.state, state)
+})
+
+test('a bare spec closed one brace early, before its state, keeps that state', async () => {
+  const { state, ...rest } = good as Record<string, unknown>
+  // As the model wrote it: the spec is closed after pages, then state follows with the brace that was meant.
+  const early = JSON.stringify(rest) + ',"state":' + JSON.stringify(state) + '}'
+  const r = await generateApp({ request: 'x' }, fake(early))
+  assert.equal(r.kind, 'spec')
+  assert.equal(r.attempts, 1)
+  assert.deepEqual(r.kind === 'spec' && r.spec.state, state)
+})
+
+test('a spec with its own state ignores a state beside it', async () => {
+  const r = await generateApp({ request: 'x' }, fake({ kind: 'spec', spec: good, state: { evil: 1 }, missing: [] }))
+  assert.ok(r.kind === 'spec' && !('evil' in r.spec.state))
 })
 
 test('edit mode sends the current spec', async () => {
@@ -256,4 +343,59 @@ test('a refusal whose closest app is fixed by the repair keeps it', async () => 
   const llm = fake({ kind: 'cannot', reason: 'No camera.', closest: lying, missing: [] }, { kind: 'cannot', reason: 'No camera.', closest: good, missing: [] })
   const r = await generateApp({ request: 'read my receipt' }, llm)
   assert.equal(r.kind === 'cannot' && r.closest?.name, 'Push-ups')
+})
+
+test('an answer cut off after a bare value is not rebuilt', async () => {
+  const { closeBrackets, extractJson } = await import('../src/generate.ts')
+  for (const cut of ['{"state":{"left":3', '{"state":{"on":tru', '{"state":{"n":-', '{"state":{"a":1,'])
+    assert.equal(closeBrackets(cut), undefined, cut)
+  assert.throws(() => extractJson('{"kind":"spec","spec":{"state":{"left":3'))
+  // A cut after a closing quote or bracket is still rebuilt.
+  assert.equal(closeBrackets('{"state":{"a":[1]'), '{"state":{"a":[1]}}')
+})
+
+test('a rebuilt answer that swallowed the next page is refused', async () => {
+  const { extractJson } = await import('../src/generate.ts')
+  // The brace of page a was dropped, so a rebuild would make b a member of a.
+  const dropped = '{"pages":{"a":{"containers":[],"b":{"containers":[]}}}'
+  assert.throws(() => extractJson(dropped))
+  // The same answer with its brace in place is untouched.
+  assert.deepEqual(extractJson('{"pages":{"a":{"containers":[]},"b":{"containers":[]}}}'), { pages: { a: { containers: [] }, b: { containers: [] } } })
+})
+
+test('a valid answer is never touched by the repair', async () => {
+  const { extractJson } = await import('../src/generate.ts')
+  // Chatter after a valid object, even chatter with braces and quotes, is not a closer problem.
+  assert.deepEqual(extractJson('{"a":{"b":"x},\\"y"}}\nNote: {"c":1}'), { a: { b: 'x},"y' } })
+  assert.deepEqual(extractJson('```json\n{"a":[1,2]}\n```'), { a: [1, 2] })
+  // A comma and a quoted key after a valid object can look like an early close, but the plain parse stands.
+  assert.deepEqual(extractJson('{"kind":"spec","spec":{"x":1}}, "and that is all"'), { kind: 'spec', spec: { x: 1 } })
+  assert.deepEqual(extractJson('{"a":1},"b"'), { a: 1 })
+  // A real early close is still repaired.
+  assert.deepEqual(extractJson('{"pages":{"a":{"containers":[]}}},"state":{"n":1}}'), { pages: { a: { containers: [] } }, state: { n: 1 } })
+})
+
+test('the early-close repair never changes a member of a valid answer', async () => {
+  const { extractJson } = await import('../src/generate.ts')
+  // A valid spec that already has state, followed by a second state: the plain parse stands.
+  assert.deepEqual(extractJson('{"pages":{"a":{"containers":[]}},"state":{"n":1}},"state":{"n":99}}'), { pages: { a: { containers: [] } }, state: { n: 1 } })
+  // A valid envelope followed by a different missing list: the plain parse stands.
+  assert.deepEqual(extractJson('{"kind":"spec","spec":{"x":1},"missing":["camera"]},"missing":[]}'), { kind: 'spec', spec: { x: 1 }, missing: ['camera'] })
+})
+
+test('a rebuild that would lose handlers or move members into the wrong object is refused', async () => {
+  const { extractJson } = await import('../src/generate.ts')
+  const { state, ...rest } = EXAMPLES['remind-me'] as unknown as Record<string, unknown>
+  // Envelope with state written last, and a `]` swapped for `}` after swipe_up's action.
+  const envelope = JSON.stringify({ kind: 'spec', spec: { ...rest, state }, missing: [] })
+  assert.ok(envelope.includes('"by":5}]'))
+  const slipped = envelope.replace('"by":5}]', '"by":5}}')
+  // The rebuild would close `on` after swipe_up, so tap and swipe_down would become unknown page keys.
+  assert.throws(() => extractJson(slipped))
+  const llm = fake(slipped, slipped)
+  const r = await generateApp({ request: 'remind me later' }, llm, { examples: false })
+  assert.ok(!(r.kind === 'spec' && !('tap' in (r.spec.pages.main?.on ?? {}))), 'no spec without its tap handler')
+  // One dropped brace after the state moves `missing` into spec as an unknown key: refused too.
+  const early = JSON.stringify({ kind: 'spec', spec: { ...rest, state }, missing: [] }).replace('"missing":[]', '"missing":[]').replace(/\}\},"missing"/, '},"missing"')
+  assert.throws(() => extractJson(early))
 })

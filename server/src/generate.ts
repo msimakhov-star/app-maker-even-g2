@@ -3,7 +3,7 @@
 // and every `closest` goes through validateSpec before it leaves this file.
 
 import { readFileSync } from 'node:fs'
-import { EXAMPLES, LIMITS, validateSpec, type AppSpec } from '@appmaker/shared'
+import { EXAMPLES, GESTURES, LIMITS, validateSpec, type AppSpec, type Countdown, type Page } from '@appmaker/shared'
 import { pickLlm, type Llm } from './llm.ts'
 import { lintSpec } from './lint.ts'
 
@@ -14,8 +14,10 @@ export type GenerateReply =
   | { kind: 'error'; errors: string[] }
 
 export type GenerateInput = { request: string; current?: unknown; answer?: string }
-/** lint.first: what the first valid answer got wrong on screen. lint.left: what the final answer still gets wrong. */
-export type GenerateResult = GenerateReply & { attempts: number; lint?: { first: string[]; left: string[] } }
+/** lint.first: what the first valid answer got wrong on screen. lint.left: what the final answer still gets wrong.
+ * firstErrors: why the first answer was rejected (parse or validation errors), present only when it was.
+ * The eval records it: without it a first-time miss in the tally has no known cause (#83). */
+export type GenerateResult = GenerateReply & { attempts: number; lint?: { first: string[]; left: string[] }; firstErrors?: string[] }
 export type GenerateOptions = { examples?: boolean }
 
 const REQUEST_CHARS = 500
@@ -29,6 +31,21 @@ const REASON_CHARS = 120
 
 // Read once at startup so the model always sees the contract as it is on disk.
 const SPEC_TS = readFileSync(new URL('../../shared/src/spec.ts', import.meta.url), 'utf8')
+
+/** The examples are shown with state as their LAST field, and the model is told to write it last.
+ * Measured 26 Nov (#83): writing state first, the model filled a packing or leaving-the-house list
+ * with items, closed state, and only then wrote the shopping-list menu whose listen needs "heard",
+ * which state no longer had: 4 of 8 checklist and packing-list first answers rejected. With a prompt
+ * rule alone, still 5 of 6 packing lists; with state last, 0 of 6 lost "heard" (the misses left were
+ * closer slips, handled in extractJson and parseEnvelope). Key order means nothing to the validator
+ * or the runtime.
+ * The current spec in an edit is shown as it is: with state last there, "Count down from 20" came
+ * back unchanged 1 of 8 times against 0 of 8 as it is, and edits declare their keys already. */
+function stateLast(spec: unknown): unknown {
+  if (!isObj(spec) || !('state' in spec)) return spec
+  const { state, ...rest } = spec
+  return { ...rest, state }
+}
 
 export function buildSystemPrompt(specSource = SPEC_TS): string {
   return `You build tiny apps for monochrome smart glasses. A person says what they want, and you answer with a JSON app spec that our runtime interprets. You write data, never code.
@@ -46,7 +63,7 @@ ${JSON.stringify(LIMITS)}
 
 EXAMPLE SPECS (all valid)
 ${Object.entries(EXAMPLES)
-  .map(([n, s]) => `${n}:\n${JSON.stringify(s)}`)
+  .map(([n, s]) => `${n}:\n${JSON.stringify(stateLast(s))}`)
   .join('\n\n')}
 
 WHAT THE GLASSES CANNOT DO
@@ -60,9 +77,11 @@ WHAT THE GLASSES CANNOT DO
 
 HOW TO BUILD
 - Step-by-step content (a recipe, a routine, a list of exercises) is one page per step: swipe up goes to the next page, swipe down to the previous.
-- Short items the wearer reads at a glance (phrases, swaps, ideas, a packing list) are ONE page with a list container, each item under 64 characters, not one page per item. Fewer pages also means the app is ready sooner. Never try to step through items by setting one state key.
+- Short items the wearer reads at a glance (phrases, swaps, ideas, a packing list) are ONE page with a list container, each item under 64 characters, not one page per item. A phrase and its translation together are one item, so keep both short. Fewer pages also means the app is ready sooner. Never try to step through items by setting one state key.
 - You may write the content yourself (recipe steps, phrases, a packing list) and do sums yourself. Put the finished text in the spec.
 - A list the wearer adds to or ticks off is a list state key plus a list container with itemsFrom (and ticks: true for tick boxes, with tick in onSelect). Add by voice with listen, then push.
+- Write "state" as the LAST field of the spec, after "pages", as in the examples. It must hold a starting value for every key the pages use. listen, pick, call and ask_ai write into a STRING key, for example "heard": "", which a list filled with starting items still needs when its menu adds by voice.
+- Starting items of a list go in state, never in push actions: a handler has at most ${LIMITS.actionsPerHandler} actions. To start a checklist over, use untick_all.
 - A timer is a number state key of seconds plus a page countdown, shown with {key:mmss}. It runs only while the app is open on that page.
 - A timer with phases (work then rest, breathe in then hold then out) is one page per phase: each countdown's then sets the next time and goes to the next page, exactly as in the intervals example.
 - Anything random is pick.
@@ -104,20 +123,122 @@ export function buildUserPrompt({ request, current, answer }: GenerateInput): st
 export function extractJson(text: string): unknown {
   const start = text.indexOf('{')
   if (start < 0) throw new Error('no JSON object in the answer')
-  // Walk to the matching brace instead of the last one: chatter after the
-  // object may contain braces of its own.
+  const body = text.slice(start)
+  const end = closingBrace(body)
+  const plain = end < 0 ? undefined : parsed(body.slice(0, end + 1))
+  // An object that parses is returned as it is, unless a comma and a quoted key follow it: then it may
+  // have been closed early and the repair below gets the first try. If that repair does not give a
+  // clean answer, the plain parse stands, so a valid answer is never rejected because of chatter.
+  if (plain && !EARLY_CLOSE.test(body.slice(end + 1))) return plain.value
+  // A spec rebuilt here still goes through validateSpec like any other.
+  const rebuilt = parsed(closeBrackets(body))
+  // Over a valid plain parse the repair may only add members, never change one: a trailing
+  // `,"state":{...}` after a spec that already has state must not overwrite it.
+  if (rebuilt && hasOnlyKnownFields(rebuilt.value) && (!plain || onlyAdds(plain.value, rebuilt.value))) return rebuilt.value
+  if (plain) return plain.value
+  // Let the parser report its own error for a broken object.
+  if (end >= 0) JSON.parse(body.slice(0, end + 1))
+  throw new Error('unterminated JSON object in the answer')
+}
+
+/** True when `b` holds everything `a` holds, unchanged, and at most adds keys to objects. */
+function onlyAdds(a: unknown, b: unknown): boolean {
+  if (isObj(a) && isObj(b)) return Object.keys(a).every(k => k in b && onlyAdds(a[k], b[k]))
+  return JSON.stringify(a) === JSON.stringify(b)
+}
+
+/** JSON.parse that returns undefined instead of throwing, also for a missing input. */
+function parsed(s: string | undefined): { value: unknown } | undefined {
+  if (s === undefined) return undefined
+  try {
+    return { value: JSON.parse(s) }
+  } catch {
+    return undefined
+  }
+}
+
+// satisfies Record<keyof X, 1> fails to compile when the contract gains or loses a field, so a
+// contract PR cannot leave these lists behind and make every rebuilt answer that uses the field fail.
+const SPEC_KEYS = Object.keys({ version: 1, name: 1, about: 1, state: 1, start: 1, pages: 1 } satisfies Record<keyof AppSpec, 1>)
+const PAGE_KEYS = Object.keys({ containers: 1, on: 1, menu: 1, countdown: 1 } satisfies Record<keyof Page, 1>)
+const COUNTDOWN_KEYS = Object.keys({ key: 1, then: 1 } satisfies Record<keyof Countdown, 1>)
+
+const onlyKeys = (v: unknown, known: readonly string[]) => !isObj(v) || Object.keys(v).every(k => known.includes(k))
+
+/** A rebuilt answer is accepted only when every key of the spec, its pages, their `on` and their
+ * countdowns is a known field. A closer inserted in the wrong place moves later members into the
+ * wrong object (a swapped `]` for `}` makes swipe_down and tap keys of the page), and validateSpec
+ * ignores unknown keys, so the spec would pass with handlers silently gone. The envelope keeps its
+ * own keys (kind, missing, a state that sits beside spec). */
+function hasOnlyKnownFields(value: unknown): boolean {
+  if (!isObj(value)) return true
+  const spec = value.kind === 'spec' ? value.spec : value.kind === 'cannot' ? value.closest : value.kind === undefined ? value : undefined
+  if (!isObj(spec)) return true
+  if (!onlyKeys(spec, SPEC_KEYS)) return false
+  if (!isObj(spec.pages)) return true
+  return Object.values(spec.pages).every(
+    page =>
+      onlyKeys(page, PAGE_KEYS) &&
+      (!isObj(page) || (onlyKeys(page.on, GESTURES) && onlyKeys(page.countdown, COUNTDOWN_KEYS))),
+  )
+}
+
+const EARLY_CLOSE = /^\s*,\s*"/
+
+/** Index of the brace that closes the object opening at text[0], or -1. It walks to the matching
+ * brace instead of the last one: chatter after the object may contain braces of its own. */
+function closingBrace(text: string): number {
   let depth = 0
   let inString = false
-  for (let i = start; i < text.length; i++) {
+  for (let i = 0; i < text.length; i++) {
     const c = text[i]
     if (inString) {
       if (c === '\\') i++
       else if (c === '"') inString = false
     } else if (c === '"') inString = true
     else if (c === '{') depth++
-    else if (c === '}' && --depth === 0) return JSON.parse(text.slice(start, i + 1))
+    else if (c === '}' && --depth === 0) return i
   }
-  throw new Error('unterminated JSON object in the answer')
+  return -1
+}
+
+/** Rebuilds the closing brackets of a JSON object from its opening ones, or undefined if that cannot help.
+ * Measured 26 Nov (#83): at the end of a deep spec the model now and then writes `"]}}}}` where
+ * `"]}]}}}` was meant, so the containers array is never closed, and the repair answer can repeat it
+ * (that is how one tally run ended in an error). The content is complete; only a closer is missing
+ * or swapped. Nothing but closers is added, and only where an opened bracket is still waiting. */
+export function closeBrackets(text: string): string | undefined {
+  const open: string[] = []
+  let out = ''
+  let inString = false
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!
+    if (inString) {
+      out += c
+      if (c === '\\') out += text[++i] ?? ''
+      else if (c === '"') inString = false
+    } else if (c === '}' || c === ']') {
+      if (!open.includes(c)) return undefined
+      // A closer that would end the object while a comma and a quoted key follow is one too many
+      // (seen 26 Nov, #83, with state written last: a bare spec closed after pages, so `,"state":{...}`
+      // was lost as chatter). Nothing else can follow a finished object that way, so it is skipped.
+      if (open.lastIndexOf(c) === 0 && EARLY_CLOSE.test(text.slice(i + 1))) continue
+      // The closers the model left out go in front of this one.
+      while (open.at(-1) !== c) out += open.pop()
+      out += open.pop()
+      if (!open.length) return out
+    } else {
+      out += c
+      if (c === '"') inString = true
+      else if (c === '{') open.push('}')
+      else if (c === '[') open.push(']')
+    }
+  }
+  // Cut off inside a string, or right after a bare value (`"left":3` where 30 was coming), is real
+  // truncation: the value is unknown, so closing the brackets would invent a wrong one.
+  const trimmed = out.replace(/[\s`]+$/, '')
+  if (inString || !/["}\]]$/.test(trimmed)) return undefined
+  return trimmed + open.reverse().join('')
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -141,6 +262,11 @@ export function parseEnvelope(raw: unknown, hasAnswer: boolean): { ok: true; env
     return { ok: true, env: { kind: 'spec', spec: raw, missing: [] } }
   if (raw.kind === 'spec') {
     if (!isObj(raw.spec)) return { ok: false, errors: ['spec: must be an object'] }
+    // state is written last (see stateLast), and now and then one closing brace too many puts it
+    // beside spec in the envelope instead of inside it (1 in 6 on the leaving-the-house checklist,
+    // 26 Nov). It is still this app's state, so it goes back in; validateSpec checks it as usual.
+    if (raw.spec.state === undefined && isObj(raw.state))
+      return { ok: true, env: { kind: 'spec', spec: { ...raw.spec, state: raw.state }, missing: tags(raw.missing) } }
     return { ok: true, env: { kind: 'spec', spec: raw.spec, missing: tags(raw.missing) } }
   }
   if (raw.kind === 'question') {
@@ -264,6 +390,7 @@ export async function generateApp(input: GenerateInput, llm: Llm | null = pickLl
     : `It was rejected for these reasons:\n${a.errors.map(e => `- ${e}`).join('\n')}`
   const repairUser = `${user}\n\nYour previous answer was:\n${first}\n\n${problem}\n\nAnswer again with ONE corrected JSON object and nothing else.`
   const firstLint = a.ok ? a.lint : []
+  const firstErrors = a.ok ? {} : { firstErrors: a.errors }
 
   let second: string
   try {
@@ -274,10 +401,10 @@ export async function generateApp(input: GenerateInput, llm: Llm | null = pickLl
     throw e
   }
   const b = check(second, hasAnswer)
-  if (b.ok) return { ...dropLyingClosest(b), attempts: 2, ...withLint(firstLint, b.lint) }
+  if (b.ok) return { ...dropLyingClosest(b), attempts: 2, ...withLint(firstLint, b.lint), ...firstErrors }
   // Lint can only ever cost one more round, never the app itself.
   if (a.ok) return { ...dropLyingClosest(a), attempts: 2, ...withLint(firstLint, firstLint) }
-  return { kind: 'error', errors: b.errors, attempts: 2 }
+  return { kind: 'error', errors: b.errors, attempts: 2, ...firstErrors }
 }
 
 // ---- stub (no model configured) -------------------------------------------------

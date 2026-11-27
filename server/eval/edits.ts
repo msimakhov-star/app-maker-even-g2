@@ -131,6 +131,8 @@ export type CaseResult = {
   seconds: number
   lintFirst: string[]
   lintLeft: string[]
+  /** Why the first answer was rejected, when it was (#83). */
+  firstErrors: string[]
   spec?: AppSpec
 }
 
@@ -171,6 +173,12 @@ export function editsMarkdown(rs: CaseResult[], provider: string, date: string):
     `- Needed a repair round: ${rs.filter(r => r.attempts > 1).length}`,
     `- Median seconds: ${median(rs.map(r => r.seconds)).toFixed(1)}`,
     '',
+    '## First-answer errors',
+    '',
+    ...(rs.some(r => r.firstErrors.length)
+      ? rs.flatMap((r, i) => (r.firstErrors.length ? [`- #${i + 1} ${r.name}: ${cell(r.firstErrors.join('; '))}`] : []))
+      : ['Every first answer parsed and passed the validator.']),
+    '',
   ].join('\n')
 }
 
@@ -201,6 +209,7 @@ async function main() {
       seconds,
       lintFirst: r.lint?.first ?? [],
       lintLeft: r.lint?.left ?? [],
+      firstErrors: r.firstErrors ?? [],
       ...(r.kind === 'spec' ? { spec: r.spec } : {}),
     })
     console.log(`${out.length}/${CASES.length} ${c.name}: ${reason ?? 'pass'} (${seconds.toFixed(1)}s)`)
