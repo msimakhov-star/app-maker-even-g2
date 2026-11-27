@@ -22,7 +22,8 @@ export const lineY = (n: number) => GRID.top + GRID.pitch * n
 /** A text box `lines` lines tall (the 2 extra pixels keep descenders, as in the probe). */
 const textHeight = (lines: number) => GRID.pitch * lines + 2
 
-/** Lists keep clear of the screen edges: a full-width list loses its right border (issue #88). */
+/** Host lists keep a margin to the screen edges so the card looks like the rest of the host screens.
+ * (The right-border loss of #88 was the row width, now set in render.ts; the margin is not needed for it.) */
 export const LIST_X = 8
 export const LIST_W = 552
 /** Height of one list row in the simulator (the probe's list: rows 40 px apart). */
