@@ -5,7 +5,7 @@
 import type { Host } from '../host/context.ts'
 import type { Screen } from '../host/screen.ts'
 import { Recording, type EndReason } from '../voice.ts'
-import { messagePage } from './message.ts'
+import { card } from '../host/card.ts'
 
 export interface RecordingScreen extends Screen {
   rec: Recording
@@ -17,7 +17,13 @@ export interface RecordingScreen extends Screen {
   stop(): Promise<void>
 }
 
+/** `prompt` is what to say ("Say the app you want."). The gesture line follows `holdToTalk`. */
 export function recordingScreen(host: Host, prompt: string, holdToTalk: boolean): RecordingScreen {
+  const footer = holdToTalk ? ['release: done'] : ['tap: done', 'double-tap: cancel']
+  // Nothing tells the wearer to speak before the microphone is open.
+  const waiting = card({ title: 'One moment...', body: [], footer })
+  // A made app's listen without a hint gets the engine's default, "Listening...": said once, as the title.
+  const listening = card({ title: 'Listening...', body: prompt === 'Listening...' ? [] : [{ text: prompt }], footer })
   const rec = new Recording(() => host.now())
   let end!: (why: EndReason) => void
   const ended = new Promise<EndReason>(resolve => (end = resolve))
@@ -39,7 +45,7 @@ export function recordingScreen(host: Host, prompt: string, holdToTalk: boolean)
     get started() {
       return started
     },
-    view: () => ({ page: messagePage(live ? prompt : 'One moment...') }),
+    view: () => (live ? listening : waiting),
     enter() {
       if (stopping || timer) return
       // Chunks may stop coming (a dead mic), so the clock also checks the limits.

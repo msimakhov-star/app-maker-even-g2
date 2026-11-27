@@ -29,6 +29,7 @@ export type Heard =
   /** The wearer left while the words were being worked out. Nothing is on the stack for the caller to handle. */
   | { ok: false; stale: true }
 
+/** `prompt` is the one line that says what to say; the recording screen adds the rest. */
 export async function hear(host: Host, prompt: string, opts: { holdToTalk: boolean }): Promise<Heard> {
   if (host.fakeHeard) return { ok: true, text: host.fakeHeard, screen: host.nav.top }
 
@@ -52,7 +53,7 @@ export async function hear(host: Host, prompt: string, opts: { holdToTalk: boole
   )
   if (miss) return { ok: false, miss, screen: rec }
 
-  const working = busyScreen(host, 'Working out what you said...')
+  const working = busyScreen(host, { title: 'Voice', body: [{ text: 'Working out what you said...' }] })
   host.nav.replace(working)
   let text = ''
   let failure: { error: unknown } | undefined

@@ -90,3 +90,38 @@ test('a refused startup page whose rebuild also fails is reported, and the next 
   await display.show({ page: page('a') })
   assert.deepEqual(calls, ['create', 'rebuild', 'create'])
 })
+
+test('a brightness-only change of the same page reaches the glasses as a text update with textColor', async () => {
+  const sent: unknown[] = []
+  const bridge: DrawBridge = {
+    createStartUpPageContainer: async () => 0 as never,
+    rebuildPageContainer: async () => true,
+    textContainerUpgrade: async u => {
+      sent.push(JSON.parse(JSON.stringify(u)))
+      return true
+    },
+  }
+  const display = createDisplay(bridge, () => {})
+  const p = page('a')
+  await display.show({ page: p, tones: { a: 2 } })
+  await display.show({ page: p, tones: { a: 4 } })
+  assert.equal(sent.length, 1)
+  assert.equal((sent[0] as { textColor?: number }).textColor, 4)
+})
+
+test('a text update on a page without tones sends no textColor', async () => {
+  const sent: unknown[] = []
+  const bridge: DrawBridge = {
+    createStartUpPageContainer: async () => 0 as never,
+    rebuildPageContainer: async () => true,
+    textContainerUpgrade: async u => {
+      sent.push(JSON.stringify(u))
+      return true
+    },
+  }
+  const display = createDisplay(bridge, () => {})
+  await display.show({ page: counter, state: { count: 1 } })
+  await display.show({ page: counter, state: { count: 2 } })
+  assert.equal(sent.length, 1)
+  assert.ok(!String(sent[0]).includes('textColor'))
+})

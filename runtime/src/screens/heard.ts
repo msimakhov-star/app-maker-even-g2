@@ -4,7 +4,8 @@
 
 import type { Host } from '../host/context.ts'
 import type { Screen } from '../host/screen.ts'
-import { clip, messagePage } from './message.ts'
+import { card } from '../host/card.ts'
+import { clip } from './message.ts'
 
 /** Keep it as heard, say it again, or the wearer left meanwhile. */
 export type HeardChoice = 'keep' | 'again' | 'gone'
@@ -36,9 +37,10 @@ export function heardScreen(host: Host, words: string, decide: (choice: HeardCho
     timer = undefined
     decide(choice)
   }
+  const drawn = card({ title: 'Heard', body: [{ text: clip(words, 40) }], footer: ['tap: keep', 'double-tap: say again'] })
   const self: Screen = {
     kind: 'heard',
-    view: () => ({ page: messagePage(`HEARD\n${clip(words, 40)}\n\nDouble tap: say again`) }),
+    view: () => drawn,
     enter() {
       if (timer || decided) return
       timer = setTimeout(() => {

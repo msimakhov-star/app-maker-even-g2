@@ -204,3 +204,35 @@ test('a bound list of 20 long items plus a long text fits, every item at least 1
   assert.ok(totalChars(r) <= LIMITS.pageChars)
   assert.ok(r.listObject[0]!.itemContainer!.itemName!.every(it => it.length >= 1))
 })
+
+// ---- host-only drawing options (tones, padding) ------------------------------------------
+
+test('a made app renders byte for byte as before: no textColor field, padding 4', () => {
+  for (const raw of Object.values(EXAMPLES)) {
+    const spec = raw as AppSpec
+    const s = newSession(spec)
+    for (const page of Object.values(spec.pages)) {
+      const plain = JSON.stringify(renderPage(page, s.state, ['Delete app']))
+      assert.equal(JSON.stringify(renderPage(page, s.state, ['Delete app'], {})), plain)
+      assert.ok(!plain.includes('textColor'), `${spec.name} sends textColor`)
+      assert.ok(!plain.includes('"paddingLength":0'))
+    }
+  }
+})
+
+test('tones become textColor on the named text containers only', () => {
+  const page: Page = { containers: [{ id: 'a', type: 'text', text: 'A' }, { id: 'b', type: 'text', text: 'B', input: true }] }
+  const r = renderPage(page, {}, [], { tones: { a: 1 }, padding: 0 })
+  assert.equal(r.textObject[0]!.textColor, 1)
+  assert.ok(!('textColor' in r.textObject[1]!) || r.textObject[1]!.textColor === undefined)
+  assert.ok(!JSON.stringify(r.textObject[1]).includes('textColor'))
+  assert.equal(r.textObject[0]!.paddingLength, 0)
+})
+
+test('textOnlyChanges: a brightness-only change is an in-place update; unsetting one rebuilds', () => {
+  const page: Page = { containers: [{ id: 'a', type: 'text', text: 'A', input: true }] }
+  const dim = renderPage(page, {}, [], { tones: { a: 2 } })
+  const bright = renderPage(page, {}, [], { tones: { a: 4 } })
+  assert.deepEqual(textOnlyChanges(dim, bright)?.map(t => t.textColor), [4])
+  assert.equal(textOnlyChanges(dim, renderPage(page, {})), null)
+})

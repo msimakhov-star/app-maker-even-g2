@@ -36,7 +36,7 @@ test('wordCount drops trailing punctuation and whitespace', () => {
 test('a short phrase shows HEARD, and after the delay it is kept', async t => {
   const { f, app } = await addByVoice(t, 'Oat milk.')
   assert.equal(f.host.nav.top.kind, 'heard')
-  assert.match(f.topText(), /^HEARD\nOat milk\n\nDouble tap: say again$/)
+  assert.match(f.topText(), /^Heard\nOat milk\ntap: keep  ·  double-tap: say again$/)
   assert.deepEqual(items(app), [])
   await sleep(90)
   assert.equal(f.host.nav.top, app)

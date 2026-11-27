@@ -65,7 +65,7 @@ export function appScreen(host: Host, session: Session, savedId?: string): AppSc
     listen: async hint => {
       if (!host.nav.isTop(self)) return ''
       for (let retries = 0; ; retries++) {
-        const heard = await hear(host, `${hint}\n\nTap when done`, { holdToTalk: false })
+        const heard = await hear(host, hint, { holdToTalk: false })
         // The wearer left while the words were being worked out: nothing is added to a dead app.
         if ('stale' in heard) return ''
         // Back to this same app screen, whatever hear() left on top.
@@ -151,7 +151,7 @@ export function appScreen(host: Host, session: Session, savedId?: string): AppSc
     host.nav.push(
       noticeScreen(
         host,
-        `Delete "${clip(self.session.spec.name, 30)}"?\n\nTap: delete\nDouble tap: keep`,
+        { title: 'Delete app?', body: [{ text: `Delete "${clip(self.session.spec.name, 30)}"?` }], footer: ['tap: delete', 'double-tap: keep'] },
         () => {
           host.apps.remove(id)
           host.status(`Deleted "${self.session.spec.name}"`)

@@ -9,6 +9,10 @@ export interface View {
   page: Page
   state?: Record<string, StateValue>
   hostMenu?: string[]
+  /** Host screens only (host/card.ts): text brightness 0 to 4 by container id. Made apps give none. */
+  tones?: Record<string, number>
+  /** Host screens only: padding inside every container (default 4, what made apps always get). */
+  padding?: number
 }
 
 /** The three bridge calls drawing needs, so a test can fake them. */
@@ -26,8 +30,8 @@ export function createDisplay(bridge: DrawBridge, report: (text: string) => void
   let last: { page: Page; rendered: RenderedPage } | null = null
 
   /** Serialises writes to the glasses: the BLE queue cannot take overlapping rebuilds. */
-  function show({ page, state = {}, hostMenu = [] }: View) {
-    const r: RenderedPage = renderPage(page, state, hostMenu)
+  function show({ page, state = {}, hostMenu = [], tones, padding }: View) {
+    const r: RenderedPage = renderPage(page, state, hostMenu, { tones, padding })
     const payload = {
       containerTotalNum: r.containerTotalNum,
       textObject: r.textObject.length ? r.textObject : undefined,
@@ -50,6 +54,7 @@ export function createDisplay(bridge: DrawBridge, report: (text: string) => void
               containerID: t.containerID,
               containerName: t.containerName,
               content: t.content,
+              ...(t.textColor === undefined ? {} : { textColor: t.textColor }),
             }),
           )
         if (ok) {

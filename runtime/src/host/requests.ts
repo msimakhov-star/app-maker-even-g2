@@ -5,6 +5,7 @@ import type { AppSpec } from '@appmaker/shared'
 import { newSession } from '../engine.ts'
 import { appScreen, type AppScreen } from '../screens/app.ts'
 import { busyScreen, clip, noticeScreen } from '../screens/message.ts'
+import { TONE } from './card.ts'
 import { questionScreen } from '../screens/question.ts'
 import { migrateState } from '../store.ts'
 import type { GenerateOutcome, Host } from './context.ts'
@@ -78,15 +79,25 @@ export function handleOutcome(host: Host, request: string, r: GenerateOutcome, a
       if (change) {
         // The closest app is for a new app; a change that cannot be done leaves the app as it is.
         host.reply('cannot', `Can't change that: ${r.reason}`)
-        return place(host, change, noticeScreen(host, `Can't change that:\n${reason}\n\nTap: back to your app`, back, back))
+        return place(host, change, noticeScreen(host, { title: "Can't change that", body: [{ text: reason }], footer: ['tap: back to your app'] }, back, back))
       }
       host.detail(r.closest ?? r.reason)
       const closest = r.closest
-      if (!closest) return place(host, change, noticeScreen(host, `Can't build that:\n${reason}\n\nTap: back`))
+      if (!closest) return place(host, change, noticeScreen(host, { title: "Can't build that", body: [{ text: reason }], footer: ['tap: back'] }))
       return place(
         host,
         change,
-        noticeScreen(host, `Can't build that:\n${reason}\n\nTap: use "${clip(closest.name, 30)}" instead\nDouble tap: back`, () =>
+        noticeScreen(
+          host,
+          {
+            title: "Can't build that",
+            body: [
+              { text: reason, lines: 4, tone: TONE.dim },
+              { text: `Closest I can make: "${clip(closest.name, 30)}"` },
+            ],
+            footer: ['tap: use the closest', 'double-tap: back'],
+          },
+          () =>
           host.nav.reset(unsaved ? openUnsaved(host, closest) : openCreated(host, closest)),
         ),
       )
@@ -95,8 +106,10 @@ export function handleOutcome(host: Host, request: string, r: GenerateOutcome, a
       // The server allows one question per request. A second one is a server fault, not a loop.
       if (answered || r.options.length === 0) {
         host.status(`Unexpected question: ${r.question}`, true)
-        if (change) return place(host, change, noticeScreen(host, 'Could not change the app.\nThe server asked again.\n\nTap: back to your app', back, back))
-        return place(host, change, noticeScreen(host, 'Could not make the app.\nThe server asked again.\n\nTap: back'))
+        const asked = [{ text: 'The server asked again.' }]
+        if (change)
+          return place(host, change, noticeScreen(host, { title: 'Could not change the app', body: asked, footer: ['tap: back to your app'] }, back, back))
+        return place(host, change, noticeScreen(host, { title: 'Could not make the app', body: asked, footer: ['tap: back'] }))
       }
       host.status(`Question: ${r.question}`)
       host.reply('question', r.question, r.options)
@@ -114,10 +127,12 @@ export interface RequestOptions {
 
 export async function openRequest(host: Host, request: string, { answer, change, unsaved = false }: RequestOptions = {}): Promise<void> {
   host.clearReply()
-  // The wait is the one moment the wearer reads anything, so it teaches the gesture nothing
-  // else on screen explains: the menu, where "Change by voice" and "Delete app" live.
-  const tip = change ? '' : '\n\nTip: in any app, tap then hold\nfor its menu, to change or delete it.'
-  const busy = busyScreen(host, `${change ? 'Changing' : 'Making'} your app...\n\n"${clip(request, 120)}"${tip}`)
+  // The heard words stay on screen (D21), so a mishearing shows before the app arrives. The wait is
+  // the one moment the wearer reads anything, so it teaches the gesture nothing else on screen
+  // explains (D28): the menu, where "Change by voice" and "Delete app" live.
+  const words = { text: `"${clip(request, 120)}"`, lines: 3 }
+  const tip = { text: 'Tip: in any app, tap then hold\nfor its menu, to change or delete it.', tone: TONE.dim }
+  const busy = busyScreen(host, { title: `${change ? 'Changing' : 'Making'} your app...`, body: change ? [words] : [words, tip] })
   if (!change) host.nav.reset(busy)
   else if (host.nav.isTop(change)) host.nav.push(busy)
   else host.nav.replace(busy)
@@ -140,32 +155,32 @@ export async function openRequest(host: Host, request: string, { answer, change,
     if (change) {
       host.reply('error', `Could not change the app: ${why}`)
       const back = () => host.nav.popTo(change)
-      place(host, change, noticeScreen(host, `Could not change the app.\n${why}\n\nTap: back to your app`, back, back))
+      place(host, change, noticeScreen(host, { title: 'Could not change the app', body: [{ text: why }], footer: ['tap: back to your app'] }, back, back))
     } else {
-      place(host, change, noticeScreen(host, `Could not make the app.\n${why}\n\nTap: back`))
+      place(host, change, noticeScreen(host, { title: 'Could not make the app', body: [{ text: why }], footer: ['tap: back'] }))
     }
   }
 }
 
 export async function createByVoice(host: Host): Promise<void> {
-  const heard = await hear(host, 'Listening...\n\nSay the app you want.\nRelease when done.', { holdToTalk: true })
+  const heard = await hear(host, 'Say the app you want.', { holdToTalk: true })
   if (heard.ok) return void openRequest(host, heard.text)
   if ('stale' in heard) return
   if ('error' in heard) {
     host.status(sttNotice(heard.error), true)
-    return host.nav.reset(noticeScreen(host, `${sttNotice(heard.error)}\n\nTap: back`))
+    return host.nav.reset(noticeScreen(host, { title: 'Voice', body: [{ text: sttNotice(heard.error) }], footer: ['tap: back'] }))
   }
-  host.nav.reset(noticeScreen(host, `${MISS_TEXT[heard.miss]}\n\nTap: back`))
+  host.nav.reset(noticeScreen(host, { title: 'Voice', body: [{ text: MISS_TEXT[heard.miss] }], footer: ['tap: back'] }))
 }
 
 export async function changeByVoice(host: Host, app: AppScreen): Promise<void> {
-  const heard = await hear(host, 'Say the change\n\nTap when done', { holdToTalk: false })
+  const heard = await hear(host, 'Say the change.', { holdToTalk: false })
   if (heard.ok) return openRequest(host, heard.text, { change: app })
   if ('stale' in heard) return
   if ('error' in heard) {
     host.status(sttNotice(heard.error), true)
     const back = () => host.nav.popTo(app)
-    return place(host, app, noticeScreen(host, `${sttNotice(heard.error)}\n\nTap: back to your app`, back, back))
+    return place(host, app, noticeScreen(host, { title: 'Voice', body: [{ text: sttNotice(heard.error) }], footer: ['tap: back to your app'] }, back, back))
   }
   // Nothing heard: the same notice as when making an app, then back to the app (hear() already wrote the numbers).
   host.status(MISS_TEXT[heard.miss])

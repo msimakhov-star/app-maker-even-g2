@@ -6,7 +6,7 @@
 
 import type { Host } from '../host/context.ts'
 import type { Screen } from '../host/screen.ts'
-import { messagePage } from './message.ts'
+import { card, cached, TONE, type CardSpec } from '../host/card.ts'
 
 /** Connectors that need this device's Telegram chat. */
 export const TELEGRAM_CONNECTORS: readonly string[] = ['telegram.send', 'telegram.read', 'telegram.remind']
@@ -20,14 +20,20 @@ type State =
   | { kind: 'code'; code: string; bot: string; since: number }
   | { kind: 'failed'; message: string }
 
-export function telegramView(state: State): string {
+export function telegramView(state: State): CardSpec {
+  const title = 'Connect Telegram'
   switch (state.kind) {
     case 'asking':
-      return 'CONNECT TELEGRAM\n\nGetting a code...\n\nDouble tap: cancel'
+      return { title, body: [{ text: 'Getting a code...' }], footer: ['double-tap: cancel'] }
     case 'code':
-      return `CONNECT TELEGRAM\n\nSend this code to @${state.bot}\nin Telegram:\n\n${state.code}\n\nWaiting...    Double tap: cancel`
+      return {
+        title,
+        status: 'waiting',
+        body: [{ text: `Send this code to @${state.bot}\nin Telegram:`, tone: TONE.dim }, { text: state.code }],
+        footer: ['double-tap: cancel'],
+      }
     case 'failed':
-      return `CONNECT TELEGRAM\n\n${state.message}\n\nDouble tap: back`
+      return { title, body: [{ text: state.message }], footer: ['double-tap: back'] }
   }
 }
 
@@ -85,8 +91,10 @@ export function telegramScreen(host: Host, done: (paired: boolean) => void): Scr
     }
   }
 
+  // One page per state, so redraws of the same state reuse it.
+  const draw = cached((s: State) => card(telegramView(s)))
   const self: Screen = {
-    view: () => ({ page: messagePage(telegramView(state)) }),
+    view: () => draw(state),
     on(input) {
       if (input.kind === 'double') finish(false)
     },

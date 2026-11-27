@@ -143,7 +143,7 @@ test('remove of the open app goes home and does not save it again', async t => {
   app.session.state.count = 4
   link.handlers.remove(app.savedId!)
   await f.host.apps.flush()
-  assert.equal(f.topText(), 'APP MAKER')
+  assert.match(f.topText(), /^App Maker\n/)
   assert.equal(f.host.apps.list().length, 0)
   assert.ok(f.statuses.includes('Deleted "Push-ups"'))
 })
@@ -162,11 +162,11 @@ test('remove while My apps shows refreshes the list, or goes home when none are 
   f.send(tap())
   const [first, second] = f.host.apps.list()
   link.handlers.remove(first!.id)
-  assert.equal(f.topText(), 'MY APPS')
+  assert.match(f.topText(), /^My apps\n/)
   const list = f.host.nav.top.view().page.containers.find(c => c.type === 'list')
   assert.deepEqual(list?.type === 'list' ? list.items : [], [second!.spec.name, 'Example apps'])
   link.handlers.remove(second!.id)
-  assert.equal(f.topText(), 'APP MAKER')
+  assert.match(f.topText(), /^App Maker\n/)
 })
 
 // ---- open -------------------------------------------------------------------------
@@ -253,7 +253,7 @@ test('answer passes the option to the question on the glasses, as the same reque
   const app = openRow0(f)
   f.generate.answer = async () => ({ kind: 'question', question: 'Which red?', options: ['Dark', 'Light'] })
   await link.handlers.change('make it red')
-  assert.equal(f.topText(), 'Which red?')
+  assert.match(f.topText(), /\nWhich red\?\n/)
   f.generate.answer = async (): Promise<never> => ({ kind: 'spec', spec: pushUps() }) as never
   await link.handlers.answer('Light')
   assert.equal(f.generateCalls.at(-1)?.answer, 'Light')

@@ -3,12 +3,13 @@
 
 import { type Host } from '../host/context.ts'
 import type { Screen } from '../host/screen.ts'
-import { messagePage } from './message.ts'
+import { card } from '../host/card.ts'
 
 export function confirmScreen(host: Host, question: string, answer: (yes: boolean) => void): Screen {
+  const drawn = card({ title: 'Confirm', body: [{ text: question }], footer: ['tap: yes', 'swipe or double-tap: no'] })
   const self: Screen = {
     kind: 'confirm',
-    view: () => ({ page: messagePage(`${question}\n\nTap: yes    Swipe: cancel`) }),
+    view: () => drawn,
     on(input) {
       if (input.kind !== 'tap' && input.kind !== 'double' && input.kind !== 'swipe_up' && input.kind !== 'swipe_down') return
       host.nav.pop()

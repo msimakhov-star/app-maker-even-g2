@@ -41,7 +41,7 @@ test('a send from an unpaired device shows the pairing code, then sends once pai
   const app = await sendFromRunningLate(f)
 
   await f.settle()
-  assert.match(f.topText(), /CONNECT TELEGRAM/)
+  assert.match(f.topText(), /Connect Telegram/)
   assert.match(f.topText(), /ABC234/)
   assert.match(f.topText(), /@TestBot/)
   assert.ok(f.statuses.some(s => s.includes('ABC234') && s.includes('@TestBot')), 'the phone shows the code too')
@@ -64,7 +64,7 @@ test('a double tap on the pairing screen gives up: back on the app, which reads 
   f.call.answer = async () => notPaired
   const app = await sendFromRunningLate(f)
   await f.settle()
-  assert.match(f.topText(), /CONNECT TELEGRAM/)
+  assert.match(f.topText(), /Connect Telegram/)
 
   f.send({ kind: 'double' })
   await f.settle()
@@ -111,7 +111,8 @@ test('going home while waiting stops the polling and leaves the send unsent', as
 })
 
 test('the pairing text fits the glasses', () => {
-  const text = telegramView({ kind: 'code', code: 'ABC234', bot: 'ExampleBot', since: 0 })
+  const spec = telegramView({ kind: 'code', code: 'ABC234', bot: 'ExampleBot', since: 0 })
+  const text = [spec.title, ...spec.body.map(b => ('text' in b ? b.text : '')), ...(spec.footer ?? [])].join('\n')
   assert.ok(text.length < 200)
   assert.ok(!/[\u2013\u2014]/.test(text))
 })

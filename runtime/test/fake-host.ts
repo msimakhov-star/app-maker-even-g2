@@ -145,10 +145,11 @@ export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[]; heardMs?
     telegramCalls,
     wall,
     topIds: () => topView().page.containers.map(c => c.id),
-    topText: () => {
-      const c = topView().page.containers.find(c => c.type === 'text')
-      return c && c.type === 'text' ? c.text : ''
-    },
+    // Every text container in order, one per line: a card splits a screen into title, body and gestures.
+    topText: () =>
+      topView()
+        .page.containers.flatMap(c => (c.type === 'text' ? [c.text] : []))
+        .join('\n'),
     send: input => nav.top.on(input),
     settle: () => new Promise<void>(r => setImmediate(r)),
     done: () => nav.leaveAll(),

@@ -59,7 +59,21 @@ export function effectiveHostMenu(page: Page, hostMenu: string[] = []): string[]
   return (page.menu?.length ?? 0) + hostMenu.length <= LIMITS.menuItems ? hostMenu : []
 }
 
-export function renderPage(page: Page, state: Record<string, StateValue>, hostMenu: string[] = []): RenderedPage {
+/** Host-only drawing options (host/card.ts). They never come from a spec, so a made app draws
+ * exactly as before: no textColor at all, padding 4. */
+export interface DrawOptions {
+  /** Text brightness 0 to 4 by container id. A container without one gets no textColor field. */
+  tones?: Record<string, number>
+  /** Padding inside every container (default 4). */
+  padding?: number
+}
+
+export function renderPage(
+  page: Page,
+  state: Record<string, StateValue>,
+  hostMenu: string[] = [],
+  { tones, padding = 4 }: DrawOptions = {},
+): RenderedPage {
   const n = page.containers.length
   const inputIndex = Math.max(0, page.containers.findIndex(c => c.input))
   const slot = Math.floor(LIMITS.screenHeight / n)
@@ -94,14 +108,15 @@ export function renderPage(page: Page, state: Record<string, StateValue>, hostMe
       height: box.h,
       borderWidth: 0,
       borderColor: 5,
-      paddingLength: 4,
+      paddingLength: padding,
       containerID: i + 1,
       containerName: c.id,
       isEventCapture: i === inputIndex ? 1 : 0,
     }
     const content = contents[i]!
     if (c.type === 'text') {
-      textObject.push(new TextContainerProperty({ ...common, content: content[0]! }))
+      const tone = tones?.[c.id]
+      textObject.push(new TextContainerProperty({ ...common, content: content[0]!, ...(tone === undefined ? {} : { textColor: tone }) }))
       return
     }
     const items = content
@@ -128,8 +143,9 @@ export function renderPage(page: Page, state: Record<string, StateValue>, hostMe
   return { containerTotalNum: n, textObject, listObject, menuObject }
 }
 
-/** The text containers whose content changed, when that is ALL that changed between two
- * renders of the same page (same layout, lists and menu). Null means a full rebuild is needed.
+/** The text containers whose content or brightness changed, when that is ALL that changed between
+ * two renders of the same page (same layout, lists and menu). Null means a full rebuild is needed.
+ * A brightness that goes from set to unset also needs a rebuild: an update cannot unset it.
  * A text-only update does not rebuild the page, so the selection and the BLE traffic stay small. */
 export function textOnlyChanges(prev: RenderedPage, next: RenderedPage): TextContainerProperty[] | null {
   if (prev.textObject.length !== next.textObject.length) return null
@@ -138,8 +154,9 @@ export function textOnlyChanges(prev: RenderedPage, next: RenderedPage): TextCon
       total: r.containerTotalNum,
       lists: r.listObject,
       menu: r.menuObject,
-      texts: r.textObject.map(t => ({ ...t, content: undefined })),
+      texts: r.textObject.map(t => ({ ...t, content: undefined, textColor: undefined })),
     })
   if (shape(prev) !== shape(next)) return null
-  return next.textObject.filter((t, i) => t.content !== prev.textObject[i]!.content)
+  if (next.textObject.some((t, i) => t.textColor === undefined && prev.textObject[i]!.textColor !== undefined)) return null
+  return next.textObject.filter((t, i) => t.content !== prev.textObject[i]!.content || t.textColor !== prev.textObject[i]!.textColor)
 }

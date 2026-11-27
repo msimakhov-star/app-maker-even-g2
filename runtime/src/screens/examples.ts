@@ -1,9 +1,8 @@
 // The example apps: each row asks the server for an app, which is tried out and not kept.
 
-import type { Page } from '@appmaker/shared'
+import { card } from '../host/card.ts'
 import { goHome, type Host } from '../host/context.ts'
 import type { Screen } from '../host/screen.ts'
-import { LIST_WIDTH } from '../render.ts'
 import { openRequest } from '../host/requests.ts'
 
 export const DEMO_REQUESTS = [
@@ -15,17 +14,17 @@ export const DEMO_REQUESTS = [
   'Carbonara step by step',
 ]
 
-const page: Page = {
-  containers: [
-    { id: 'title', type: 'text', text: 'EXAMPLE APPS', x: 0, y: 0, w: 576, h: 48 },
-    { id: 'requests', type: 'list', items: DEMO_REQUESTS, input: true, x: 0, y: 48, w: LIST_WIDTH, h: 240 },
-  ],
-}
+// The list starts right under the title, as in the probe, so more rows fit.
+const drawn = card({
+  title: 'Example apps',
+  body: [{ list: DEMO_REQUESTS, at: 1, id: 'requests' }],
+  footer: ['tap: try it', 'double-tap: home'],
+})
 
 export function examplesScreen(host: Host): Screen {
   return {
     kind: 'examples',
-    view: () => ({ page }),
+    view: () => drawn,
     on(input) {
       if (input.kind === 'double') return goHome(host)
       if (input.kind !== 'tap') return
