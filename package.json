@@ -18,6 +18,6 @@
     "stt:model": "mkdir -p \"$HOME/whisper-models\" && curl -L --fail -o \"$HOME/whisper-models/ggml-large-v3-turbo.bin\" https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.12"
   }
 }
