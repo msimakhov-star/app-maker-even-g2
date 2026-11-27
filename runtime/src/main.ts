@@ -74,6 +74,7 @@ const host: Host = {
   server: SERVER,
   fakeHeard: import.meta.env.VITE_FAKE_HEARD as string | undefined,
   acceptSilence: !!import.meta.env.VITE_VOICE_ACCEPT_SILENCE,
+  frame: (page, id, text) => display.update(page, id, text),
   home: () => homeScreen(host),
 }
 

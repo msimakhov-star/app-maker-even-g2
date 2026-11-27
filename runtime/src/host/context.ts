@@ -3,6 +3,7 @@
 // Only types are imported from api.ts, so this file loads in Node.
 
 import type { ask, call, generate, GenerateOutcome, stt, telegramPair, telegramStatus } from '../api.ts'
+import type { Page } from '@appmaker/shared'
 import type { CountdownEnd } from '../engine.ts'
 import type { AppsStore } from './apps.ts'
 import type { Nav, Screen } from './screen.ts'
@@ -44,6 +45,9 @@ export interface Host {
   acceptSilence: boolean
   /** How long the "HEARD" check stays up before the words are kept (ms). Tests make it short. */
   heardMs?: number
+  /** One awaited in-place text write for an animation frame (Display.update): false when the
+   * glasses no longer show `page`, so the frame was dropped. Screens draw everything else via nav. */
+  frame(page: Page, id: string, text: string): Promise<boolean>
   /** A fresh home screen each time: its text shows how many apps are saved. */
   home(): Screen
 }

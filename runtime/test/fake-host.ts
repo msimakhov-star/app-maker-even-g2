@@ -2,7 +2,7 @@
 // calls that tests can hold back, a fake microphone, and an in-memory saved-apps store.
 // Not a test file itself (the test glob is test/*.test.ts).
 
-import { EXAMPLES, validateSpec, type AppSpec } from '@appmaker/shared'
+import { EXAMPLES, validateSpec, type AppSpec, type Page } from '@appmaker/shared'
 import type { GenerateOutcome, Host } from '../src/host/context.ts'
 import type { View } from '../src/host/display.ts'
 import { AppsStore } from '../src/host/apps.ts'
@@ -31,6 +31,9 @@ export function deferred<T>() {
 export interface Fake {
   host: Host
   views: View[]
+  /** Every animation frame written (Host.frame). Set `frameResult.ok` to false to make frames drop. */
+  frames: { page: Page; id: string; text: string }[]
+  frameResult: { ok: boolean }
   statuses: string[]
   micLog: string[]
   exits: { count: number }
@@ -86,6 +89,8 @@ export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[]; heardMs?
   } as Pick<Fake, 'generate' | 'stt' | 'ask' | 'call' | 'telegram'>
   const telegramCalls: string[] = []
 
+  const frames: { page: Page; id: string; text: string }[] = []
+  const frameResult = { ok: true }
   const nav = new Nav(v => void views.push(v))
   const host: Host = {
     nav,
@@ -126,6 +131,10 @@ export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[]; heardMs?
     fakeHeard: opts.fakeHeard,
     acceptSilence: true,
     heardMs: opts.heardMs ?? 40,
+    frame: async (page, id, text) => {
+      frames.push({ page, id, text })
+      return frameResult.ok
+    },
     home: () => homeScreen(host),
   }
   nav.reset(host.home())
@@ -135,6 +144,8 @@ export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[]; heardMs?
     ...fake,
     host,
     views,
+    frames,
+    frameResult,
     statuses,
     micLog,
     exits,

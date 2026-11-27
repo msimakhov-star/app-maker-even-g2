@@ -53,7 +53,7 @@ export async function hear(host: Host, prompt: string, opts: { holdToTalk: boole
   )
   if (miss) return { ok: false, miss, screen: rec }
 
-  const working = busyScreen(host, { title: 'Voice', body: [{ text: 'Working out what you said...' }] })
+  const working = busyScreen(host, { title: 'Working out what you said', body: [] })
   host.nav.replace(working)
   let text = ''
   let failure: { error: unknown } | undefined

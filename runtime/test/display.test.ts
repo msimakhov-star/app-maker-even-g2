@@ -125,3 +125,29 @@ test('a text update on a page without tones sends no textColor', async () => {
   assert.equal(sent.length, 1)
   assert.ok(!String(sent[0]).includes('textColor'))
 })
+
+test('update: a frame is one in-place text write that keeps the tone, and a stale frame is dropped', async () => {
+  const sent: string[] = []
+  const bridge: DrawBridge = {
+    createStartUpPageContainer: async () => 0 as never,
+    rebuildPageContainer: async () => (sent.push('rebuild'), true),
+    textContainerUpgrade: async u => (sent.push(JSON.stringify(u)), true),
+  }
+  const display = createDisplay(bridge, () => {})
+  const a = page('a')
+  await display.show({ page: a, tones: { a: 2 } })
+  assert.equal(await display.update(a, 'a', 'a ·'), true)
+  assert.equal(sent.length, 1)
+  assert.match(sent[0]!, /"content":"a ·"/)
+  assert.match(sent[0]!, /"textColor":2/)
+  // A frame queued before a newer screen still runs first; one queued after it is dropped.
+  const b = page('b')
+  void display.show({ page: b })
+  assert.equal(await display.update(a, 'a', 'a ··'), false)
+  assert.deepEqual(sent.slice(1), ['rebuild'])
+  // Back to the same page object after a frame: the page's own text goes back in place.
+  await display.show({ page: a, tones: { a: 2 } })
+  await display.update(a, 'a', 'a ···')
+  await display.show({ page: a, tones: { a: 2 } })
+  assert.match(sent.at(-1)!, /"content":"a"/)
+})

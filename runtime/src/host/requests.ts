@@ -132,7 +132,7 @@ export async function openRequest(host: Host, request: string, { answer, change,
   // explains (D28): the menu, where "Change by voice" and "Delete app" live.
   const words = { text: `"${clip(request, 120)}"`, lines: 3 }
   const tip = { text: 'Tip: in any app, tap then hold\nfor its menu, to change or delete it.', tone: TONE.dim }
-  const busy = busyScreen(host, { title: `${change ? 'Changing' : 'Making'} your app...`, body: change ? [words] : [words, tip] })
+  const busy = busyScreen(host, { title: `${change ? 'Changing' : 'Making'} your app`, body: change ? [words] : [words, tip] })
   if (!change) host.nav.reset(busy)
   else if (host.nav.isTop(change)) host.nav.push(busy)
   else host.nav.replace(busy)
