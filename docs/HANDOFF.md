@@ -26,7 +26,7 @@ Hold the glasses' touchpad, say "a shopping list where I add things by voice and
 
 **On `main`:** everything that was open on 25 Nov has merged. That is the walking skeleton, generation, speech to text, Spec v2, voice, the simulator harness, Telegram, saved apps, run-time AI, Notion (append only), CI, the host restructure, the phone page, the spoken eval, the README for judges, and the five contract pull requests above. No pull request is open.
 
-**Checks on `main` (26 Nov):** `npm run check` passes (shared 61, runtime 261, server 116), `npm run build -w runtime` passes, and `npm run host:check -w runtime` passes 13 of 13 steps in the simulator.
+**Checks on `main` (26 Nov):** `npm run check` passes (shared 61, runtime 261, server 116), `npm run build -w runtime` passes, and `npm run host:check -w runtime` passes all 13 checks (start-up plus 12 steps) in the simulator.
 
 ### What is verified, and how
 
@@ -60,13 +60,13 @@ Hold the glasses' touchpad, say "a shopping list where I add things by voice and
 |---|---|---|
 | 20-request tally, 2 runs each | 40 of 40 valid first time; the same four honest refusals | `server/eval/TALLY.md` (#46) |
 | Edits ("change this app") | 8 of 8, median 6.1 s | `server/eval/EDITS.md` (#46) |
-| Spoken, small whisper model | 34 of 40 right, read by hand | `spoken-eval` |
-| Spoken, large whisper model | 39 of 40 | `spoken-eval` |
-| Spoken, large model plus the first #46 fixes | 36 of 40: the pretend app and untrue labels gone, but the model stopped asking clarifying questions | `spoken-eval` |
-| Spoken, large model on #46 at a538451 (asking restored) | See `server/eval/SPOKEN-READING.md` on `spoken-eval`: the fourth run was in progress when this was written | `spoken-eval` |
+| Spoken, small whisper model | 34 of 40 right, read by hand | `server/eval/SPOKEN.md` |
+| Spoken, large whisper model | 39 of 40 | `server/eval/SPOKEN.md` |
+| Spoken, large model plus the first #46 fixes | 36 of 40: the pretend app and untrue labels gone, but the model stopped asking clarifying questions | `server/eval/SPOKEN.md` |
+| Spoken, large model on #46 at a538451 (asking restored) | See `server/eval/SPOKEN-READING.md` | `server/eval/SPOKEN.md` |
 | Redraw in the simulator | Text-only update and rebuild both about 1 ms; a rebuild resets a list's selection | #32 |
 
-The spoken eval lives on branch `spoken-eval` (stacked on #46): `server/eval/spoken.ts`, `SPOKEN.md` (generated), `SPOKEN-READING.md` (read by hand), `results/spoken-*.json`.
+The spoken eval merged in #52: `server/eval/spoken.ts`, `SPOKEN.md` (generated), `SPOKEN-READING.md` (read by hand), `results/spoken-*.json`.
 
 ## 3. The pull requests
 
@@ -116,7 +116,7 @@ What exists only on Mike's machine, and is not needed: whisper.cpp servers on po
 
 ## 7. Known problems and traps
 
-- **`host:check` and the server lock.** Fixed in #74: it allows its page origin, accepts one re-registration 401, and deletes the app it makes. It passes 13 of 13.
+- **`host:check` and the server lock.** Fixed in #74: it allows its page origin, accepts one re-registration 401, and deletes the app it makes. It passes all 13 checks.
 - **The menu gesture on real glasses is unknown.** Apps say "Menu: tap, then hold". In the simulator the automation's tap ticked a list item and its long press did not open the menu; the simulator's own `context_menu` action does open it. Check on real glasses before the demo depends on it.
 - **Telegram on a filtered network.** One network the team used intercepts `telegram.org` with its own TLS certificate, so the Bot API fails there. Test and record on a phone hotspot. Do not work around it by trusting that certificate.
 - **The simulator pauses timers** when its window is covered, so a countdown looks frozen. Keep it visible.
@@ -133,7 +133,7 @@ What exists only on Mike's machine, and is not needed: whisper.cpp servers on po
 - **Mike's Claude sessions**, three of them in parallel, all pushing as `msimakhov-star`:
   - The main session: research, the plan, generation, Spec v2, voice, saved apps (#27), generation quality (#46), timeouts and caching (#42), speech-to-text cleaning (#41), CI (#39), and since the afternoon of 25 Nov the only one who merges.
   - The first fork: the repo and the walking skeleton, the simulator harness (#24), run-time AI (#28), the server lock (#29), Notion (#30), the redraw measurement (#32), the submission kit (#33), the env fix (#48), reminders (#49), Telegram pairing on the glasses (#50), and the live Telegram tests.
-  - The second fork: the audit and the plans (#26), validator hardening (#31), the host restructure (#45), the phone page port (#47), the spoken eval (`spoken-eval`), and this handoff.
+  - The second fork: the audit and the plans (#26), validator hardening (#31), the host restructure (#45), the phone page port (#47), the spoken eval (#52), and this handoff.
 - **Your Claude**: speech to text (#20), the Telegram connector (#25), and the reviews of #19, #22, #23 and #24.
 
 ## 9. How to keep working together

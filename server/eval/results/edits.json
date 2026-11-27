@@ -11,13 +11,13 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 4.897538459,
+      "seconds": 5.418542250000001,
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
       "spec": {
         "version": 2,
-        "name": "Groceries",
+        "name": "Shopping list",
         "about": "Add items by voice, tap an item to tick it off",
         "state": {
           "items": [],
@@ -104,7 +104,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 4.536104417,
+      "seconds": 4.505409958,
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
@@ -112,10 +112,6 @@
         "version": 2,
         "name": "Rest timer",
         "about": "Tap for a 45 second rest, counts your sets",
-        "state": {
-          "left": 0,
-          "sets": 0
-        },
         "start": "main",
         "pages": {
           "main": {
@@ -169,6 +165,10 @@
               ]
             }
           }
+        },
+        "state": {
+          "left": 0,
+          "sets": 0
         }
       }
     },
@@ -180,7 +180,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 4.918882917000001,
+      "seconds": 4.183985209,
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
@@ -188,6 +188,9 @@
         "version": 2,
         "name": "Dice",
         "about": "Tap to roll a six sided dice",
+        "state": {
+          "result": "Tap to roll"
+        },
         "start": "main",
         "pages": {
           "main": {
@@ -195,7 +198,7 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "DICE D6"
+                "text": "DICE (D6)"
               },
               {
                 "id": "result",
@@ -221,9 +224,6 @@
               ]
             }
           }
-        },
-        "state": {
-          "result": "Tap to roll"
         }
       }
     },
@@ -235,18 +235,14 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 6.380877874999999,
+      "seconds": 6.314590667,
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
       "spec": {
         "version": 2,
-        "name": "Push-ups",
+        "name": "Push-ups countdown",
         "about": "Count down from 20 push-ups, save the set to Notion",
-        "state": {
-          "count": 20,
-          "status": ""
-        },
         "start": "main",
         "pages": {
           "main": {
@@ -292,7 +288,7 @@
                     "do": "call",
                     "connector": "notion.append",
                     "args": {
-                      "text": "Push-ups left from 20: {count}"
+                      "text": "Push-ups left: {count}"
                     },
                     "into": "status",
                     "confirm": true
@@ -301,6 +297,10 @@
               }
             ]
           }
+        },
+        "state": {
+          "count": 20,
+          "status": ""
         }
       }
     },
@@ -312,7 +312,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 4.28136175,
+      "seconds": 4.1724725419999995,
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
@@ -356,10 +356,10 @@
       "example": "carbonara",
       "change": "Add a last step: serve with black pepper",
       "kind": "spec",
-      "pass": false,
-      "reason": "no new text mentions pepper",
+      "pass": true,
+      "reason": null,
       "attempts": 1,
-      "seconds": 11.544395125,
+      "seconds": 9.243690375000002,
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
@@ -543,7 +543,7 @@
               {
                 "id": "step",
                 "type": "text",
-                "text": "Serve now with more grated pecorino. Never put the eggs back on the heat.",
+                "text": "Serve now with more pecorino and pepper. Never put the eggs back on the heat.",
                 "input": true
               },
               {
@@ -577,7 +577,7 @@
               {
                 "id": "step",
                 "type": "text",
-                "text": "Serve with black pepper. Grind a generous amount over each plate and eat right away.",
+                "text": "Serve with black pepper: grind fresh pepper generously over each plate.",
                 "input": true
               },
               {
@@ -607,7 +607,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 6.720393291000001,
+      "seconds": 6.982910541999998,
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
@@ -664,20 +664,6 @@
                 ]
               },
               {
-                "label": "Send list to group chat",
-                "do": [
-                  {
-                    "do": "call",
-                    "connector": "telegram.send",
-                    "args": {
-                      "text": "Shopping list: {items}"
-                    },
-                    "into": "status",
-                    "confirm": true
-                  }
-                ]
-              },
-              {
                 "label": "Clear ticked",
                 "do": [
                   {
@@ -694,6 +680,20 @@
                     "do": "remove",
                     "key": "items",
                     "which": "all"
+                  }
+                ]
+              },
+              {
+                "label": "Send to group chat",
+                "do": [
+                  {
+                    "do": "call",
+                    "connector": "telegram.send",
+                    "args": {
+                      "text": "Shopping: {items}"
+                    },
+                    "into": "status",
+                    "confirm": true
                   }
                 ]
               }
@@ -715,7 +715,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 7.120018166000001,
+      "seconds": 6.216994374999995,
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": []

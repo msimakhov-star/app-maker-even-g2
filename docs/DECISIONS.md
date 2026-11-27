@@ -44,7 +44,7 @@ Every product and technical decision behind the code, with its date, who made it
 
 **D18. Lock the server without accounts (25 Nov, #29).** An anonymous device id and secret on first run, daily caps, CORS and Host checks. Anyone who can reach the server can still register a device; the per-IP cap slows that down. The demo server runs locally.
 
-**D19. Speech to text (25 Nov).** Production default: Groq's `whisper-large-v3-turbo`. Development: a local whisper.cpp server, no key, also with a large-v3-turbo model (the `stt:local` script still defaults to the small one). The spoken eval measured the small model at 34 of 40 and the large model at 39 of 40, for about one second more per request: use the large model.
+**D19. Speech to text (25 Nov).** Production default: Groq's `whisper-large-v3-turbo`. Development: a local whisper.cpp server, no key, also with a large-v3-turbo model (the `stt:local` script defaults to it since #73). The spoken eval measured the small model at 34 of 40 read by hand (35 by the eval's checks) and the large model at 39 of 40, for about one second more per request: use the large model.
 
 **D20. Short items are one list page (25 Nov, #46).** Phrases, substitutions and packing items are one list page, not one page each. French phrases went from 10 pages and 16.8 s to 1 page and 10.5 s.
 

@@ -1,6 +1,6 @@
 # Architecture
 
-How the app maker works, end to end. Written on 25 Nov 2026 and updated on 26 Nov, after the five contract pull requests (#29, #31, #49, #50, #75) merged. It describes `main`. Read `docs/HANDOFF.md` first for the state of the work; this file is the map of the code.
+How the app maker works, end to end. Written on 25 Nov 2026 and updated on 27 Nov, after the five contract pull requests (#29, #31, #49, #50, #75) and the request edge (#106) merged. It describes `main` at 8a6e0a5. Read `docs/HANDOFF.md` first for the state of the work; this file is the map of the code.
 
 ## 1. The system in one picture
 
@@ -89,7 +89,7 @@ It runs on the server before a spec leaves, and again on the glasses before a sp
 
 ## 3. The server: `server/`
 
-Plain `node:http`, no framework. `src/index.ts` holds the routes; `src/env.ts` is imported first so `server/.env` is loaded before any module reads it (#48: before that fix, the Telegram token was always empty).
+Plain `node:http`, no framework. `src/index.ts` starts it. `src/app.ts` is the request edge (#106): CORS, the Host check, registering a device, the lock, the body, and one `try` around all of it, so a request the server cannot read is answered (a malformed target is a 400), never an unhandled rejection. `src/routes.ts` is the endpoint table, and each handler checks its own input. `src/env.ts` is imported first so `server/.env` is loaded before any module reads it (#48: before that fix, the Telegram token was always empty).
 
 ### 3.1 Routes
 
@@ -109,10 +109,10 @@ Plain `node:http`, no framework. `src/index.ts` holds the routes; `src/env.ts` i
 ### 3.2 The lock: `src/lock.ts`, `src/body.ts` (#29)
 
 - No sign-up: the glasses register an anonymous device on first use (`runtime/src/device.ts`) and send `Authorization: Device <id>.<secret>` on every call. Only a sha256 of each secret is stored, in `server/data/devices.json`.
-- Daily caps per device (generate 60, ask 200, stt 120, call 60; new devices 50 per IP), set by `DAILY_CAP_*`.
+- Daily caps per device (generate 60, ask 200, stt 120, call 60; new devices 50 per IP), set by `DAILY_CAP_*` (defaults in `lock.ts`). Behind a tunnel every device would share one IP, so the per-IP cap does not tell them apart; nothing is hosted, so this is not handled.
 - CORS answers only `ALLOWED_ORIGINS` (default `http://localhost:5173`). The `Host` header must be localhost, an IP, or in `ALLOWED_HOSTS` (against DNS rebinding).
 - A 401 makes the glasses register again once and retry.
-- Every JSON body is capped at 256 KB (413), a malformed body is a 400, and a 500 never shows internal error text: only a `PublicError` carries its message to the client.
+- Every JSON body is capped at 256 KB (413), a malformed body or request target is a 400, `/ask` prompts over 4,000 characters and `/call` args that are not an object of strings are a 400, and a 500 never shows internal error text: only a `PublicError` carries its message to the client.
 - **When you test from another origin or port, add it to `ALLOWED_ORIGINS`.** A phone on the LAN needs `http://<laptop-ip>:5173`.
 
 ### 3.3 Generation: `src/generate.ts`, `src/lint.ts`, `src/llm.ts`
@@ -137,7 +137,7 @@ Plain `node:http`, no framework. `src/index.ts` holds the routes; `src/env.ts` i
 
 ### 3.4 Speech to text: `src/stt.ts`
 
-PCM is wrapped in a WAV header and sent to an OpenAI-compatible transcription endpoint: Groq's `whisper-large-v3-turbo` by default (`STT_API_KEY`), or any host through `STT_BASE_URL` and `STT_MODEL`. In development a local whisper.cpp server works with `STT_API_KEY=local` (`npm run stt:local`, which defaults to the small model: point `WHISPER_MODEL` at a large-v3-turbo file, because the spoken eval measured 34 of 40 with small against 39 of 40 with large). With no key, `/stt` answers 503, or `STT_FAKE_TEXT` when that is set. `cleanTranscript` (#41) removes whisper's annotations (`[BLANK_AUDIO]`, `(water splashing)`), so noise comes back as empty text, which the glasses read as "nothing heard".
+PCM is wrapped in a WAV header and sent to an OpenAI-compatible transcription endpoint: Groq's `whisper-large-v3-turbo` by default (`STT_API_KEY`), or any host through `STT_BASE_URL` and `STT_MODEL`. In development a local whisper.cpp server works with `STT_API_KEY=local` (`npm run stt:local`, which defaults to the large-v3-turbo model, #73, and `npm run stt:model` downloads it, because the spoken eval scored the small model 35 of 40 by its checks and 34 of 40 read by hand, against 39 of 40 with large, `server/eval/SPOKEN.md` and `SPOKEN-READING.md`). With no key, `/stt` answers 503, or `STT_FAKE_TEXT` when that is set. `cleanTranscript` (#41) removes whisper's annotations (`[BLANK_AUDIO]`, `(water splashing)`), so noise comes back as empty text, which the glasses read as "nothing heard".
 
 ### 3.5 Run-time AI: `src/ask.ts` (#28)
 
@@ -145,9 +145,11 @@ One short model call for the `ask_ai` action. Plain text, at most 200 characters
 
 ### 3.6 Connectors: `src/connectors.ts`, `src/telegram.ts`, `src/notion.ts`, `src/reminders.ts`
 
-- **Telegram** (`TELEGRAM_BOT_TOKEN`): pairing by a 6-character code that the wearer sends to the bot. Pairings are per device, in `server/data/telegram.json`. Send, read (capped at 200 characters, never sent to a model), and remind.
+- **Telegram** (`TELEGRAM_BOT_TOKEN`): pairing by a 6-character code that the wearer sends to the bot. Pairings are per device, in `server/data/telegram.json`. Send, read (capped at 200 characters, never sent to a model), and remind. Once a chat is paired the bot polls and answers `/help`, `/reminders`, `/cancel <n>` and `/unpair` (#86). `/call` and the Telegram routes answer 401 when no device id reaches them (`routes.ts`, #110).
 - **Reminders** (#49): kept in `server/data/reminders.json`, sent by the server when due, rescheduled after a restart, at most 20 waiting per device, one retry.
 - **Notion** (#30, `NOTION_TOKEN`, `NOTION_PAGE_ID`): appends one paragraph to one page shared with an internal integration.
+
+`connectors.ts` holds one table with a runner for every connector name, so a connector without a runner does not compile (#110). The JSON state files (devices, Telegram, reminders) are written to a temp file and renamed, and a file that cannot be read is kept aside as `<file>.corrupt-<time>` instead of being overwritten (`json-file.ts`, #107).
 
 All of `server/data/` is gitignored.
 
@@ -176,7 +178,8 @@ All of `server/data/` is gitignored.
 | `host/requests.ts` | `openRequest`, `handleOutcome`, `createByVoice`, `changeByVoice`, `applyChange`, `openSaved`. A reply that arrives after the wearer backed out is dropped. |
 | `host/apps.ts` | `AppsStore`: the saved apps in memory plus one serial write chain |
 | `host/phone-link.ts` | Tells the phone page what the glasses show, and carries out what the page asks (#47) |
-| `screens/*.ts` | `home`, `examples`, `mine`, `message` (busy and notice), `question`, `app`, `confirm`, `recording`, `telegram` (pairing, #50) |
+| `host/card.ts` | The one layout every host screen uses, a card: a dim title on line 0, the body on lines 2 to 8, one dim gesture line on line 9, on a fixed line grid with three brightness levels (#95). Made apps never use it. |
+| `screens/*.ts` | `home`, `examples`, `mine`, `message` (busy and notice), `question`, `app`, `confirm`, `recording`, `heard` (#76), `telegram` (pairing, #50). The host screens are drawn as cards (#95 to #97: a busy card with cycling dots, a listening card with a level meter). |
 | `engine.ts` | The pure interpreter: `runActions`, `tickCountdown`, `selectItem`, `currentPage`, `CountdownClock` |
 | `render.ts` | A page plus state into SDK containers: bound lists, tick boxes, the empty line, clipping to the page budget, `textOnlyChanges`, the host menu |
 | `voice.ts` | The pure recorder: loudness, stop on silence (1.5 s), give up with no speech (6 s), 15 s cap, and the verdict on what was recorded |
@@ -208,14 +211,14 @@ Apps made by voice are saved automatically. An example is only tried out until "
 
 | Check | Command | Needs | What it proves |
 |---|---|---|---|
-| Typecheck and unit tests | `npm run check` | nothing | All three workspaces. On `main` (26 Nov): shared 61, runtime 261, server 116. CI runs it on every pull request (#39). |
+| Typecheck and unit tests | `npm run check` | nothing | All three workspaces. On `main` (27 Nov, 8a6e0a5): shared 61, runtime 309, server 146. CI runs it on every pull request (#39). |
 | Bundle | `npm run build -w runtime` | nothing | The glasses app compiles for the WebView |
 | Spec harness | `npm run sim:check -w runtime` | a display | Every example and every stored spec renders and takes input in the simulator |
-| Real-app flows | `npm run host:check -w runtime` | a display | Home, lists, an app, voice (with a stand-in phrase), saved apps in the simulator. Added by #45. The three fixes for the server lock are in (#74); it passes 13 of 13. |
+| Real-app flows | `npm run host:check -w runtime` | a display | Home, lists, an app, voice (with a stand-in phrase), saved apps in the simulator. Added by #45. The three fixes for the server lock are in (#74). It is 13 checks (start-up plus 12 steps) and passed on 26 Nov; not re-run on 27 Nov. |
 | Redraw cost | `npm run measure:redraw -w runtime` | a display | Text-only update against rebuild (#32) |
 | 20-request tally | `npm run eval -w server` | a model provider | Which everyday requests become working apps (`server/eval/TALLY.md`) |
 | Edits eval | `npm run eval:edits -w server` | a model provider | 8 "change this app" cases (#46) |
-| Spoken eval | `npm run eval:spoken -w server` | a provider, speech to text, macOS `say` and `ffmpeg` | 40 requests spoken by 5 voices, from audio to app (branch `spoken-eval`) |
+| Spoken eval | `npm run eval:spoken -w server` | a provider, speech to text, macOS `say` and `ffmpeg` | 40 requests spoken by 5 voices, from audio to app (merged, #52; results in `server/eval/SPOKEN.md`) |
 
 Unit tests use `node:test` through `tsx`, in `<workspace>/test/*.test.ts`. The SDK-free modules (`engine`, `render`, `voice`, `store`, `input`, every screen through `test/fake-host.ts`) are tested directly.
 

@@ -35,9 +35,9 @@ There is no owner per folder. Any person and any Claude may take any issue.
 | Folder | What lives there |
 |---|---|
 | `runtime/` | The glasses app: renders specs, handles gestures, voice capture, saved apps, the phone page |
-| `runtime/src/host/` | What screens share: the screen stack (`screen.ts`), drawing (`display.ts`), input (`input.ts`), saved apps (`apps.ts`), the `Host` they are given (`context.ts`), and the server and voice flows (`requests.ts`, `hear.ts`) |
-| `runtime/src/screens/` | One file per screen (home, My apps, examples, app, confirm, recording, question, notices). A new feature is a new screen here plus the one place that pushes it |
-| `server/` | Backend: spec generation with Claude, speech-to-text, `/ask`, connectors (Telegram, Notion) |
+| `runtime/src/host/` | What screens share: the screen stack (`screen.ts`), drawing (`display.ts`), the card layout every host screen uses (`card.ts`), input (`input.ts`), saved apps (`apps.ts`), the `Host` they are given (`context.ts`), and the server and voice flows (`requests.ts`, `hear.ts`) |
+| `runtime/src/screens/` | One file per screen (home, My apps, examples, app, confirm, recording, heard, question, Telegram pairing, notices). A new feature is a new screen here plus the one place that pushes it |
+| `server/` | Backend: the request edge (`app.ts`) and routes (`routes.ts`), spec generation with Claude, speech-to-text, `/ask`, connectors (Telegram, Notion, reminders) |
 | `shared/` | `spec.ts` (the contract), `limits.ts`, `validate.ts`, example specs |
 | `docs/` | `PLAN.md`: the product decisions and the build order |
 
@@ -45,7 +45,7 @@ There is no owner per folder. Any person and any Claude may take any issue.
 
 Two things are contracts, and both sides of the app depend on them:
 - **`shared/src/spec.ts`**, the app format.
-- **The HTTP endpoints** in `server/src/index.ts` (`runtime/src/api.ts` depends on them): `GET /health`, `POST /device`, `POST /generate`, `POST /ask`, `POST /stt`, `POST /call`, `POST /telegram/pair` and `GET /telegram/status`. Every endpoint except `/health` and `/device` needs the device secret.
+- **The HTTP endpoints**: the table in `server/src/routes.ts`, behind the request edge in `server/src/app.ts`, with the shapes written at the top of `server/src/index.ts` (`runtime/src/api.ts` depends on them): `GET /health`, `POST /device`, `POST /generate`, `POST /ask`, `POST /stt`, `POST /call`, `POST /telegram/pair` and `GET /telegram/status`. Every endpoint except `/health` and `/device` needs the device secret.
 
 A change to either goes in a PR labelled `contract`. Update the validator, its tests, the examples and both sides of the endpoint in the same PR, so `main` never has two halves that disagree. Batch related spec changes into one contract PR.
 
@@ -71,6 +71,8 @@ A change to either goes in a PR labelled `contract`. Update the validator, its t
 
 ## Run it
 
+Node 20.12 or later (`engines` in `package.json`).
+
 ```bash
 npm install
 npm run dev:server     # http://localhost:8787 (stubs work without keys)
@@ -81,6 +83,7 @@ npm run check          # typecheck + tests, run before every PR
 npm run stt:local      # optional: local speech to text with whisper.cpp on port 8791
 npm run eval -w server # 20-request tally, writes server/eval/TALLY.md (needs a provider); add `-- --runs N` to repeat each request N times
 npm run eval:edits -w server # 8 "change this app" cases, writes server/eval/EDITS.md (needs a provider)
+npm run eval:spoken -w server # 40 spoken requests from audio to app, writes server/eval/SPOKEN.md (needs a provider, speech to text, macOS `say` and `ffmpeg`)
 ```
 
 Speech to text without a key: `npm run stt:local` starts whisper.cpp's server (`brew install whisper-cpp`, model path in `WHISPER_MODEL`, default `~/whisper-models/ggml-large-v3-turbo.bin`, which `npm run stt:model` downloads, 1.6 GB). Then set `STT_API_KEY=local` and `STT_BASE_URL=http://127.0.0.1:8791/v1` in `server/.env`. The audio then never leaves the computer. Checked 25 Nov: a 2.7 second request came back in 0.4 seconds. The model matters for short phrases: `ggml-small` heard a spoken "oat milk" as "milk", and `ggml-large-v3-turbo` heard it right, in about 1.5 seconds against 0.5. Silence and noise come back as annotations such as `[BLANK_AUDIO]`, or as "Thank you." on the large model: `cleanTranscript` in `server/src/stt.ts` removes the annotations, and the glasses' loudness check is what stops silent audio from being sent at all.
@@ -121,10 +124,10 @@ Gestures seen in the simulator:
 
 - The LLM outputs a spec only. Nothing from the LLM is ever executed as code.
 - Every spec is validated on the server AND again on the glasses before it runs.
-- Connectors that write (`notion.append`, `telegram.send`) need `confirm: true`. The user taps "yes" on the glasses before anything is sent.
+- Connectors that write (`notion.append`, `telegram.send`, `telegram.remind`; `WRITE_CONNECTORS` in `shared/src/spec.ts`) need `confirm: true`. The user taps "yes" on the glasses before anything is sent.
 - The LLM sees the user's spoken request. It never sees text that came from a connector (Telegram's terms limit AI use of its data, and connector text could carry instructions). From Spec v2 the validator rejects any `ask_ai` prompt that references a state key a read connector writes into.
 - When a request cannot be built, say so honestly and offer the closest app. Never fake a feature the glasses do not have.
-- Keys live only on the server. From issue #15 every endpoint requires the device secret.
+- Keys live only on the server. Every endpoint except `/health` and `/device` requires the device secret.
 
 ## Code style
 
