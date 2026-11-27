@@ -11,13 +11,13 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 5.418542250000001,
+      "seconds": 4.980410666999999,
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
       "spec": {
         "version": 2,
-        "name": "Shopping list",
+        "name": "Groceries",
         "about": "Add items by voice, tap an item to tick it off",
         "state": {
           "items": [],
@@ -104,7 +104,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 4.505409958,
+      "seconds": 4.1749930420000005,
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
@@ -112,6 +112,10 @@
         "version": 2,
         "name": "Rest timer",
         "about": "Tap for a 45 second rest, counts your sets",
+        "state": {
+          "left": 0,
+          "sets": 0
+        },
         "start": "main",
         "pages": {
           "main": {
@@ -165,10 +169,6 @@
               ]
             }
           }
-        },
-        "state": {
-          "left": 0,
-          "sets": 0
         }
       }
     },
@@ -180,7 +180,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 4.183985209,
+      "seconds": 4.647262749999999,
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
@@ -188,9 +188,6 @@
         "version": 2,
         "name": "Dice",
         "about": "Tap to roll a six sided dice",
-        "state": {
-          "result": "Tap to roll"
-        },
         "start": "main",
         "pages": {
           "main": {
@@ -198,7 +195,7 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "DICE (D6)"
+                "text": "DICE"
               },
               {
                 "id": "result",
@@ -224,6 +221,9 @@
               ]
             }
           }
+        },
+        "state": {
+          "result": "Tap to roll"
         }
       }
     },
@@ -235,14 +235,14 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 6.314590667,
+      "seconds": 6.903338416,
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
       "spec": {
         "version": 2,
-        "name": "Push-ups countdown",
-        "about": "Count down from 20 push-ups, save the set to Notion",
+        "name": "Push-ups",
+        "about": "Tap to count down push-ups from 20, save the set to Notion",
         "start": "main",
         "pages": {
           "main": {
@@ -261,7 +261,7 @@
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap -1   Swipe down: reset to 20\n{status}"
+                "text": "Tap -1   Swipe down: reset to 20\nMenu: tap, then hold\n{status}"
               }
             ],
             "on": {
@@ -288,7 +288,7 @@
                     "do": "call",
                     "connector": "notion.append",
                     "args": {
-                      "text": "Push-ups left: {count}"
+                      "text": "Push-ups: {count} left of 20"
                     },
                     "into": "status",
                     "confirm": true
@@ -312,7 +312,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 4.1724725419999995,
+      "seconds": 5.0984004160000005,
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
@@ -320,15 +320,28 @@
         "version": 2,
         "name": "Running late",
         "about": "One tap tells the group chat you are 10 minutes late",
+        "state": {
+          "status": "10 minutes late?"
+        },
         "start": "main",
         "pages": {
           "main": {
             "containers": [
               {
+                "id": "title",
+                "type": "text",
+                "text": "RUNNING LATE"
+              },
+              {
                 "id": "msg",
                 "type": "text",
                 "text": "{status}",
                 "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: send to the group"
               }
             ],
             "on": {
@@ -345,9 +358,6 @@
               ]
             }
           }
-        },
-        "state": {
-          "status": "Tap: tell the group I'm late"
         }
       }
     },
@@ -359,7 +369,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 9.243690375000002,
+      "seconds": 9.653032916999997,
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
@@ -367,6 +377,7 @@
         "version": 2,
         "name": "Carbonara",
         "about": "Cook carbonara, one step per page",
+        "state": {},
         "start": "s1",
         "pages": {
           "s1": {
@@ -577,7 +588,7 @@
               {
                 "id": "step",
                 "type": "text",
-                "text": "Serve with black pepper: grind fresh pepper generously over each plate.",
+                "text": "Finish with a generous grind of black pepper over each plate.",
                 "input": true
               },
               {
@@ -595,8 +606,7 @@
               ]
             }
           }
-        },
-        "state": {}
+        }
       }
     },
     {
@@ -607,7 +617,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 6.982910541999998,
+      "seconds": 9.172903291999996,
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
@@ -638,13 +648,22 @@
                 "x": 0,
                 "y": 40,
                 "w": 576,
-                "h": 248,
+                "h": 208,
                 "onSelect": [
                   {
                     "do": "tick",
                     "key": "items"
                   }
                 ]
+              },
+              {
+                "id": "status",
+                "type": "text",
+                "text": "{status}",
+                "x": 0,
+                "y": 248,
+                "w": 576,
+                "h": 40
               }
             ],
             "menu": [
@@ -660,6 +679,20 @@
                     "do": "push",
                     "key": "items",
                     "value": "{heard}"
+                  }
+                ]
+              },
+              {
+                "label": "Send to group chat",
+                "do": [
+                  {
+                    "do": "call",
+                    "connector": "telegram.send",
+                    "args": {
+                      "text": "Shopping list: {items}"
+                    },
+                    "into": "status",
+                    "confirm": true
                   }
                 ]
               },
@@ -682,20 +715,6 @@
                     "which": "all"
                   }
                 ]
-              },
-              {
-                "label": "Send to group chat",
-                "do": [
-                  {
-                    "do": "call",
-                    "connector": "telegram.send",
-                    "args": {
-                      "text": "Shopping: {items}"
-                    },
-                    "into": "status",
-                    "confirm": true
-                  }
-                ]
               }
             ]
           }
@@ -715,7 +734,7 @@
       "pass": true,
       "reason": null,
       "attempts": 1,
-      "seconds": 6.216994374999995,
+      "seconds": 6.469029249999999,
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": []

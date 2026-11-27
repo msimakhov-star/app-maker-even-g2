@@ -113,7 +113,7 @@ On real glasses: **never tried.** Our reading of the code, not tested, is that i
 ## How we measure it
 
 Every prompt or format change is measured before it merges. Numbers as of 27 Nov 2026, measured on `main` after every fix of 26 and 27 Nov, from [`docs/SUBMISSION.md`](docs/SUBMISSION.md) section 4. All of them went through the Claude Code command line as a stand-in for the Anthropic API, so the seconds include its start-up. **The real API has not been measured.**
-- [`server/eval/TALLY.md`](server/eval/TALLY.md): 20 everyday requests, run twice each. 39 of 40 runs were valid at the first answer, 1 after one repair round, 0 failed. 3 requests were refused honestly in both runs (bus times, snake, receipt photo). 0 on-screen lies were left. Median 6.4 s.
+- [`server/eval/TALLY.md`](server/eval/TALLY.md): 20 everyday requests, run twice each. 39 of 40 runs were valid at the first answer; the one miss failed its repair round too (it passed in the other run). 3 requests were refused honestly in both runs (bus times, snake, receipt photo). 0 on-screen lies were left. Median 6.5 s.
 - [`server/eval/EDITS.md`](server/eval/EDITS.md): 8 "change this app" requests, each with a check of the result. 8 of 8 pass, including one honest refusal. Median 5.8 s.
 - [`server/eval/SPOKEN.md`](server/eval/SPOKEN.md): 40 messy spoken requests, from audio to app (computer voices in several accents, ten with background noise). 39 of 40 right. Speech to text median 1.2 s, generation median 5.9 s, 3 of 40 over 12 s. These are synthetic voices, not people.
 - `npm run host:check -w runtime`: drives the real app in the simulator: 13 checks (start-up plus 12 steps). It passed all 13 on `main` on 27 Nov.

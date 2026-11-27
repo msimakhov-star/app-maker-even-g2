@@ -6,14 +6,14 @@ Provider: claude-cli:claude-haiku-5-5. Run on 2026-11-27. Each case edits a hand
 
 | # | Example | Change | Outcome | Result | Attempts | Seconds |
 |---|---|---|---|---|---|---|
-| 1 | shopping-list | Change the title to groceries | spec | pass | 1 | 5.4 |
-| 2 | rest-timer | Make the rest 45 seconds | spec | pass | 1 | 4.5 |
-| 3 | coin-flip | Make it a six sided dice | spec | pass | 1 | 4.2 |
-| 4 | push-ups | Count down from 20 instead | spec | pass | 1 | 6.3 |
-| 5 | running-late | Say 10 minutes instead of 5 | spec | pass | 1 | 4.2 |
-| 6 | carbonara | Add a last step: serve with black pepper | spec | pass | 1 | 9.2 |
-| 7 | shopping-list | Add a menu item that sends the list to my group chat | spec | pass | 1 | 7.0 |
-| 8 | push-ups | Count them automatically with the camera | cannot | pass | 1 | 6.2 |
+| 1 | shopping-list | Change the title to groceries | spec | pass | 1 | 5.0 |
+| 2 | rest-timer | Make the rest 45 seconds | spec | pass | 1 | 4.2 |
+| 3 | coin-flip | Make it a six sided dice | spec | pass | 1 | 4.6 |
+| 4 | push-ups | Count down from 20 instead | spec | pass | 1 | 6.9 |
+| 5 | running-late | Say 10 minutes instead of 5 | spec | pass | 1 | 5.1 |
+| 6 | carbonara | Add a last step: serve with black pepper | spec | pass | 1 | 9.7 |
+| 7 | shopping-list | Add a menu item that sends the list to my group chat | spec | pass | 1 | 9.2 |
+| 8 | push-ups | Count them automatically with the camera | cannot | pass | 1 | 6.5 |
 
 ## Totals
 

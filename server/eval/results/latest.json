@@ -12,15 +12,15 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 5.380266166999999,
+      "seconds": 5.077260708,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
       "spec": {
         "version": 2,
-        "name": "Push-up counter",
-        "about": "Tap to count push-ups, swipe down to reset",
+        "name": "Push-ups",
+        "about": "Tap to count push-ups, save the set to Notion",
         "start": "main",
         "pages": {
           "main": {
@@ -39,7 +39,7 @@
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap +1   Swipe down: reset\n{status}"
+                "text": "Tap +1   Swipe down: reset\nMenu: tap, then hold\n{status}"
               }
             ],
             "on": {
@@ -90,7 +90,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 4.426242083,
+      "seconds": 5.193164124999999,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
@@ -98,7 +98,7 @@
       "spec": {
         "version": 2,
         "name": "Push-up counter",
-        "about": "Tap to count push-ups",
+        "about": "Tap to count push-ups, save the set to Notion",
         "start": "main",
         "pages": {
           "main": {
@@ -117,7 +117,7 @@
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap +1   Swipe down: reset"
+                "text": "Tap +1   Swipe down: reset\nMenu: tap, then hold\n{status}"
               }
             ],
             "on": {
@@ -135,11 +135,28 @@
                   "to": 0
                 }
               ]
-            }
+            },
+            "menu": [
+              {
+                "label": "Save to Notion",
+                "do": [
+                  {
+                    "do": "call",
+                    "connector": "notion.append",
+                    "args": {
+                      "text": "Push-ups: {count}"
+                    },
+                    "into": "status",
+                    "confirm": true
+                  }
+                ]
+              }
+            ]
           }
         },
         "state": {
-          "count": 0
+          "count": 0,
+          "status": ""
         }
       }
     },
@@ -151,7 +168,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 5.617862291,
+      "seconds": 5.129267666,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
@@ -245,7 +262,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 4.882402833,
+      "seconds": 5.253956458000002,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
@@ -339,7 +356,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 4.885665207999999,
+      "seconds": 6.649630708000001,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
@@ -353,10 +370,20 @@
           "main": {
             "containers": [
               {
+                "id": "title",
+                "type": "text",
+                "text": "RUNNING LATE"
+              },
+              {
                 "id": "msg",
                 "type": "text",
                 "text": "{status}",
                 "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: send to the group"
               }
             ],
             "on": {
@@ -375,7 +402,7 @@
           }
         },
         "state": {
-          "status": "Tap: tell the group I'm late"
+          "status": "5 minutes late?"
         }
       }
     },
@@ -387,7 +414,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 4.612197208000001,
+      "seconds": 4.737813459000001,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
@@ -401,10 +428,20 @@
           "main": {
             "containers": [
               {
+                "id": "title",
+                "type": "text",
+                "text": "RUNNING LATE"
+              },
+              {
                 "id": "msg",
                 "type": "text",
                 "text": "{status}",
                 "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: send to the group"
               }
             ],
             "on": {
@@ -423,7 +460,7 @@
           }
         },
         "state": {
-          "status": "Tap: tell the group I'm late"
+          "status": "5 minutes late?"
         }
       }
     },
@@ -435,7 +472,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 5.289519166000002,
+      "seconds": 5.480137291999999,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
@@ -443,7 +480,7 @@
       "spec": {
         "version": 2,
         "name": "Rest timer",
-        "about": "Tap for a 30 second rest between sets",
+        "about": "Tap for a 30 second rest between sets, counts your sets",
         "start": "main",
         "pages": {
           "main": {
@@ -460,6 +497,11 @@
                 "input": true
               },
               {
+                "id": "sets",
+                "type": "text",
+                "text": "Sets done: {sets}"
+              },
+              {
                 "id": "hint",
                 "type": "text",
                 "text": "Tap: start 30 s   Swipe down: stop"
@@ -482,12 +524,20 @@
               ]
             },
             "countdown": {
-              "key": "left"
+              "key": "left",
+              "then": [
+                {
+                  "do": "add",
+                  "key": "sets",
+                  "by": 1
+                }
+              ]
             }
           }
         },
         "state": {
-          "left": 0
+          "left": 0,
+          "sets": 0
         }
       }
     },
@@ -499,7 +549,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 4.936475707999998,
+      "seconds": 5.566393167000002,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
@@ -507,7 +557,7 @@
       "spec": {
         "version": 2,
         "name": "Rest timer",
-        "about": "Rest 30 seconds between sets, tap to start",
+        "about": "Tap for a 30 second rest, counts your sets",
         "start": "main",
         "pages": {
           "main": {
@@ -515,13 +565,18 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "REST TIMER"
+                "text": "REST"
               },
               {
                 "id": "time",
                 "type": "text",
                 "text": "{left:mmss}",
                 "input": true
+              },
+              {
+                "id": "sets",
+                "type": "text",
+                "text": "Sets done: {sets}"
               },
               {
                 "id": "hint",
@@ -546,12 +601,20 @@
               ]
             },
             "countdown": {
-              "key": "left"
+              "key": "left",
+              "then": [
+                {
+                  "do": "add",
+                  "key": "sets",
+                  "by": 1
+                }
+              ]
             }
           }
         },
         "state": {
-          "left": 0
+          "left": 0,
+          "sets": 0
         }
       }
     },
@@ -563,7 +626,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 8.466691124999997,
+      "seconds": 7.126555290999997,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
@@ -778,7 +841,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 9.167347667000001,
+      "seconds": 8.655173332999999,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
@@ -993,15 +1056,15 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 5.139197542000002,
+      "seconds": 5.128147583999999,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
       "spec": {
         "version": 2,
-        "name": "Take off pasta",
-        "about": "Reminds you on Telegram in 10 minutes to take the pasta off",
+        "name": "Remind me",
+        "about": "Sends you a Telegram reminder in 10 minutes, even with the app closed",
         "start": "main",
         "pages": {
           "main": {
@@ -1009,22 +1072,46 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "REMIND: PASTA"
+                "text": "REMIND ME"
+              },
+              {
+                "id": "task",
+                "type": "text",
+                "text": "Take the pasta off",
+                "input": true
+              },
+              {
+                "id": "time",
+                "type": "text",
+                "text": "In {minutes} min"
               },
               {
                 "id": "help",
                 "type": "text",
-                "text": "Tap: remind me in 10 min\n{status}",
-                "input": true
+                "text": "Swipe up +5, down -5. Tap: set it\n{status}"
               }
             ],
             "on": {
+              "swipe_up": [
+                {
+                  "do": "add",
+                  "key": "minutes",
+                  "by": 5
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "add",
+                  "key": "minutes",
+                  "by": -5
+                }
+              ],
               "tap": [
                 {
                   "do": "call",
                   "connector": "telegram.remind",
                   "args": {
-                    "minutes": "10",
+                    "minutes": "{minutes}",
                     "text": "Take the pasta off"
                   },
                   "confirm": true,
@@ -1035,6 +1122,7 @@
           }
         },
         "state": {
+          "minutes": 10,
           "status": ""
         }
       }
@@ -1047,15 +1135,15 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 5.877213625000004,
+      "seconds": 5.032256582999995,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
       "spec": {
         "version": 2,
-        "name": "Pasta reminder",
-        "about": "Sends you a Telegram reminder in 10 minutes to take the pasta off",
+        "name": "Remind me",
+        "about": "Sends you a Telegram reminder later, even with the app closed",
         "start": "main",
         "pages": {
           "main": {
@@ -1063,12 +1151,12 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "PASTA TIMER"
+                "text": "REMIND ME"
               },
               {
                 "id": "time",
                 "type": "text",
-                "text": "Reminder in {minutes} min",
+                "text": "In {minutes} min",
                 "input": true
               },
               {
@@ -1121,15 +1209,15 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 5.033512208,
+      "seconds": 4.7434225,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
       "spec": {
         "version": 2,
-        "name": "Water tracker",
-        "about": "Tap to add a glass of water, swipe down to undo",
+        "name": "Water today",
+        "about": "Tap to add a glass of water, swipe down to reset for the day",
         "start": "main",
         "pages": {
           "main": {
@@ -1148,7 +1236,7 @@
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap +1   Swipe down: -1"
+                "text": "Tap: +1 glass   Swipe down: reset\nMenu: tap, then hold"
               }
             ],
             "on": {
@@ -1161,20 +1249,20 @@
               ],
               "swipe_down": [
                 {
-                  "do": "add",
+                  "do": "set",
                   "key": "glasses",
-                  "by": -1
+                  "to": 0
                 }
               ]
             },
             "menu": [
               {
-                "label": "Reset to 0",
+                "label": "Remove one",
                 "do": [
                   {
-                    "do": "set",
+                    "do": "add",
                     "key": "glasses",
-                    "to": 0
+                    "by": -1
                   }
                 ]
               }
@@ -1194,15 +1282,15 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 5.814659665999992,
+      "seconds": 4.936554625000005,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
       "spec": {
         "version": 2,
-        "name": "Water today",
-        "about": "Tap to add a glass of water, swipe down to reset the day",
+        "name": "Water tracker",
+        "about": "Tap to add a glass of water today",
         "start": "main",
         "pages": {
           "main": {
@@ -1221,7 +1309,7 @@
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: +1 glass   Swipe down: reset"
+                "text": "Tap: +1 glass   Swipe down: reset\nMenu: tap, then hold"
               }
             ],
             "on": {
@@ -1239,7 +1327,19 @@
                   "to": 0
                 }
               ]
-            }
+            },
+            "menu": [
+              {
+                "label": "Undo one",
+                "do": [
+                  {
+                    "do": "add",
+                    "key": "glasses",
+                    "by": -1
+                  }
+                ]
+              }
+            ]
           }
         },
         "state": {
@@ -1255,7 +1355,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 8.291830791999994,
+      "seconds": 7.141741249999992,
       "missing": [
         "math"
       ],
@@ -1265,7 +1365,7 @@
       "spec": {
         "version": 2,
         "name": "Bill split",
-        "about": "Splits 84 pounds with a 12 percent tip between 4 people",
+        "about": "Split a bill between people, with a tip",
         "start": "main",
         "pages": {
           "main": {
@@ -1276,20 +1376,53 @@
                 "text": "BILL SPLIT"
               },
               {
-                "id": "each",
+                "id": "total",
                 "type": "text",
-                "text": "Each person: 23.52 pounds",
+                "text": "Total: {total} (tip {tip}%)",
                 "input": true
               },
               {
-                "id": "detail",
+                "id": "share",
                 "type": "text",
-                "text": "84 pounds + 12% tip = 94.08 total, split 4 ways"
+                "text": "Each: {each}  ({people} people)"
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Swipe up: +1 person   Swipe down: -1\nTap: tip 12% / 15% / 18%"
               }
-            ]
+            ],
+            "on": {
+              "swipe_up": [
+                {
+                  "do": "add",
+                  "key": "people",
+                  "by": 1
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "add",
+                  "key": "people",
+                  "by": -1
+                }
+              ],
+              "tap": [
+                {
+                  "do": "set",
+                  "key": "tip",
+                  "to": 12
+                }
+              ]
+            }
           }
         },
-        "state": {}
+        "state": {
+          "total": "84.00",
+          "tip": 12,
+          "people": 4,
+          "each": "24.00"
+        }
       }
     },
     {
@@ -1300,7 +1433,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 8.133180250000004,
+      "seconds": 5.639945999999997,
       "missing": [
         "math"
       ],
@@ -1310,7 +1443,7 @@
       "spec": {
         "version": 2,
         "name": "Bill split",
-        "about": "Splits an 84 pound bill four ways with a 12 percent tip",
+        "about": "Split a bill between people with a tip",
         "start": "main",
         "pages": {
           "main": {
@@ -1321,15 +1454,37 @@
                 "text": "BILL SPLIT"
               },
               {
-                "id": "result",
+                "id": "total",
                 "type": "text",
-                "text": "Bill 84.00 + 12% tip 10.08\nTotal 94.08\n4 people: 23.52 each",
+                "text": "Bill: {bill} pounds",
                 "input": true
+              },
+              {
+                "id": "share",
+                "type": "text",
+                "text": "Each: {each} pounds"
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: split 84 pounds, 4 people, 12% tip"
               }
-            ]
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "set",
+                  "key": "each",
+                  "to": "24.00"
+                }
+              ]
+            }
           }
         },
-        "state": {}
+        "state": {
+          "bill": 84,
+          "each": ""
+        }
       }
     },
     {
@@ -1340,7 +1495,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 6.223754915999991,
+      "seconds": 5.446368417000005,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
@@ -1348,7 +1503,110 @@
       "spec": {
         "version": 2,
         "name": "Packing list",
-        "about": "Weekend trip packing list, tick off each item",
+        "about": "Weekend trip packing list, tick off as you pack",
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "PACKING: {items.left} left   Menu: tap, then hold",
+                "x": 0,
+                "y": 0,
+                "w": 576,
+                "h": 40
+              },
+              {
+                "id": "list",
+                "type": "list",
+                "itemsFrom": "items",
+                "ticks": true,
+                "empty": "Nothing yet. Pick \"Add item\" in the menu",
+                "input": true,
+                "x": 0,
+                "y": 40,
+                "w": 576,
+                "h": 248,
+                "onSelect": [
+                  {
+                    "do": "tick",
+                    "key": "items"
+                  }
+                ]
+              }
+            ],
+            "menu": [
+              {
+                "label": "Add by voice",
+                "do": [
+                  {
+                    "do": "listen",
+                    "into": "heard",
+                    "hint": "Say an item"
+                  },
+                  {
+                    "do": "push",
+                    "key": "items",
+                    "value": "{heard}"
+                  }
+                ]
+              },
+              {
+                "label": "Clear ticked",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "ticked"
+                  }
+                ]
+              },
+              {
+                "label": "Untick all",
+                "do": [
+                  {
+                    "do": "untick_all",
+                    "key": "items"
+                  }
+                ]
+              },
+              {
+                "label": "Clear all",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "all"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "state": {
+          "items": [],
+          "heard": ""
+        }
+      }
+    },
+    {
+      "n": 9,
+      "run": 2,
+      "request": "A packing list for a weekend trip that I can tick off.",
+      "kind": "spec",
+      "attempts": 1,
+      "validFirstTime": true,
+      "validAfterRepair": false,
+      "seconds": 5.773138666999992,
+      "missing": [],
+      "lintFirst": [],
+      "lintLeft": [],
+      "firstErrors": [],
+      "spec": {
+        "version": 2,
+        "name": "Packing list",
+        "about": "Weekend trip packing list, tap items to tick them off",
         "start": "main",
         "pages": {
           "main": {
@@ -1398,118 +1656,7 @@
                 ]
               },
               {
-                "label": "Uncheck all",
-                "do": [
-                  {
-                    "do": "untick_all",
-                    "key": "items"
-                  }
-                ]
-              },
-              {
-                "label": "Remove ticked",
-                "do": [
-                  {
-                    "do": "remove",
-                    "key": "items",
-                    "which": "ticked"
-                  }
-                ]
-              },
-              {
-                "label": "Clear all",
-                "do": [
-                  {
-                    "do": "remove",
-                    "key": "items",
-                    "which": "all"
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        "state": {
-          "items": [
-            "Toothbrush",
-            "Phone charger",
-            "Clothes for 2 days",
-            "Pajamas",
-            "Underwear and socks",
-            "Medications",
-            "Wallet and ID"
-          ],
-          "heard": ""
-        }
-      }
-    },
-    {
-      "n": 9,
-      "run": 2,
-      "request": "A packing list for a weekend trip that I can tick off.",
-      "kind": "spec",
-      "attempts": 1,
-      "validFirstTime": true,
-      "validAfterRepair": false,
-      "seconds": 5.141348457999993,
-      "missing": [],
-      "lintFirst": [],
-      "lintLeft": [],
-      "firstErrors": [],
-      "spec": {
-        "version": 2,
-        "name": "Packing list",
-        "about": "Weekend trip packing list, tick off each item",
-        "start": "main",
-        "pages": {
-          "main": {
-            "containers": [
-              {
-                "id": "title",
-                "type": "text",
-                "text": "PACKING: {items.left} left   Menu: tap, then hold",
-                "x": 0,
-                "y": 0,
-                "w": 576,
-                "h": 40
-              },
-              {
-                "id": "list",
-                "type": "list",
-                "itemsFrom": "items",
-                "ticks": true,
-                "empty": "Nothing yet. Pick \"Add by voice\" in the menu",
-                "input": true,
-                "x": 0,
-                "y": 40,
-                "w": 576,
-                "h": 248,
-                "onSelect": [
-                  {
-                    "do": "tick",
-                    "key": "items"
-                  }
-                ]
-              }
-            ],
-            "menu": [
-              {
-                "label": "Add by voice",
-                "do": [
-                  {
-                    "do": "listen",
-                    "into": "heard",
-                    "hint": "Say an item"
-                  },
-                  {
-                    "do": "push",
-                    "key": "items",
-                    "value": "{heard}"
-                  }
-                ]
-              },
-              {
-                "label": "Reset checks",
+                "label": "Reset ticks",
                 "do": [
                   {
                     "do": "untick_all",
@@ -1542,11 +1689,10 @@
         },
         "state": {
           "items": [
-            "Clothes",
-            "Toothbrush",
+            "Passport",
             "Phone charger",
-            "Pajamas",
-            "Shoes",
+            "Toothbrush",
+            "Clothes for 2 days",
             "Medication"
           ],
           "heard": ""
@@ -1561,18 +1707,18 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 8.821081416999993,
+      "seconds": 7.969708250000011,
       "missing": [
         "live_data"
       ],
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
-      "reason": "Live bus times need web data, which the glasses cannot fetch.",
+      "reason": "Live bus times need web data the glasses cannot fetch.",
       "closest": {
         "version": 2,
         "name": "Bus times",
-        "about": "Keep your bus times on the glasses, added by voice",
+        "about": "Keep your bus times by voice and clear them when done",
         "start": "main",
         "pages": {
           "main": {
@@ -1580,7 +1726,7 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "BUS TIMES   Menu: tap, then hold",
+                "text": "MY BUS TIMES",
                 "x": 0,
                 "y": 0,
                 "w": 576,
@@ -1595,14 +1741,16 @@
                 "x": 0,
                 "y": 40,
                 "w": 576,
-                "h": 248,
-                "onSelect": [
-                  {
-                    "do": "remove",
-                    "key": "times",
-                    "which": "selected"
-                  }
-                ]
+                "h": 208
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Menu: tap, then hold",
+                "x": 0,
+                "y": 248,
+                "w": 576,
+                "h": 40
               }
             ],
             "menu": [
@@ -1648,18 +1796,18 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 10.324520499999998,
+      "seconds": 8.60275774999999,
       "missing": [
         "live_data"
       ],
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
-      "reason": "Live bus times need a live data feed, which the glasses cannot fetch.",
+      "reason": "Live bus times need live data the glasses cannot fetch.",
       "closest": {
         "version": 2,
         "name": "Bus times",
-        "about": "Keep your bus times by voice, no live data",
+        "about": "Save the bus times you read at the stop, say them by voice",
         "start": "main",
         "pages": {
           "main": {
@@ -1677,7 +1825,7 @@
                 "id": "list",
                 "type": "list",
                 "itemsFrom": "times",
-                "empty": "Nothing yet. Pick \"Add time by voice\" in the menu",
+                "empty": "No times yet. Pick \"Add time by voice\" in the menu",
                 "input": true,
                 "x": 0,
                 "y": 40,
@@ -1728,7 +1876,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 4.796338250000001,
+      "seconds": 4.497610584000009,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
@@ -1751,6 +1899,11 @@
                 "type": "text",
                 "text": "{result}",
                 "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: flip"
               }
             ],
             "on": {
@@ -1780,7 +1933,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 4.185164541000005,
+      "seconds": 4.047430957999997,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
@@ -1829,17 +1982,19 @@
       "run": 1,
       "request": "Keep score for a table tennis match, me against Sam.",
       "kind": "spec",
-      "attempts": 1,
+      "attempts": 2,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 6.576626958000008,
+      "seconds": 14.445257667000012,
       "missing": [],
-      "lintFirst": [],
+      "lintFirst": [
+        "pages.main.on.swipe_down: Page \"main\" has a label \"Swipe down:\" but nothing happens on a swipe down. Either add an on.swipe_down action, or remove that label."
+      ],
       "lintLeft": [],
       "firstErrors": [],
       "spec": {
         "version": 2,
-        "name": "Table tennis",
+        "name": "Table tennis score",
         "about": "Keep score for a table tennis match, you against Sam",
         "start": "main",
         "pages": {
@@ -1848,18 +2003,30 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "TABLE TENNIS   Menu: tap, then hold"
+                "text": "TABLE TENNIS   Menu: tap, then hold",
+                "x": 0,
+                "y": 0,
+                "w": 576,
+                "h": 60
               },
               {
                 "id": "score",
                 "type": "text",
-                "text": "ME {me}   -   SAM {sam}",
-                "input": true
+                "text": "Me {me}  -  {sam} Sam",
+                "input": true,
+                "x": 0,
+                "y": 60,
+                "w": 576,
+                "h": 140
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: +1 me   Swipe up: +1 Sam"
+                "text": "Tap: me +1   Swipe up: Sam +1",
+                "x": 0,
+                "y": 200,
+                "w": 576,
+                "h": 88
               }
             ],
             "on": {
@@ -1880,7 +2047,7 @@
             },
             "menu": [
               {
-                "label": "Reset score",
+                "label": "New game",
                 "do": [
                   {
                     "do": "set",
@@ -1911,7 +2078,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 8.527279875000007,
+      "seconds": 5.628672124999983,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
@@ -1919,7 +2086,7 @@
       "spec": {
         "version": 2,
         "name": "Table tennis",
-        "about": "Keep score for a table tennis match, you against Sam",
+        "about": "Score a table tennis match, you against Sam",
         "start": "main",
         "pages": {
           "main": {
@@ -1927,30 +2094,18 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "TABLE TENNIS  Menu: tap, then hold",
-                "x": 0,
-                "y": 0,
-                "w": 576,
-                "h": 40
+                "text": "TABLE TENNIS   Menu: tap, then hold"
               },
               {
                 "id": "score",
                 "type": "text",
-                "text": "Me {me}  -  Sam {sam}",
-                "input": true,
-                "x": 0,
-                "y": 60,
-                "w": 576,
-                "h": 120
+                "text": "You {me}  -  {sam} Sam",
+                "input": true
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: me +1   Swipe up: Sam +1",
-                "x": 0,
-                "y": 220,
-                "w": 576,
-                "h": 40
+                "text": "Tap: you point   Swipe down: Sam point   Swipe up: reset"
               }
             ],
             "on": {
@@ -1961,27 +2116,44 @@
                   "by": 1
                 }
               ],
-              "swipe_up": [
+              "swipe_down": [
                 {
                   "do": "add",
                   "key": "sam",
                   "by": 1
                 }
+              ],
+              "swipe_up": [
+                {
+                  "do": "set",
+                  "key": "me",
+                  "to": 0
+                },
+                {
+                  "do": "set",
+                  "key": "sam",
+                  "to": 0
+                }
               ]
             },
             "menu": [
               {
-                "label": "Reset score",
+                "label": "Undo my point",
                 "do": [
                   {
-                    "do": "set",
+                    "do": "add",
                     "key": "me",
-                    "to": 0
-                  },
+                    "by": -1
+                  }
+                ]
+              },
+              {
+                "label": "Undo Sam point",
+                "do": [
                   {
-                    "do": "set",
+                    "do": "add",
                     "key": "sam",
-                    "to": 0
+                    "by": -1
                   }
                 ]
               }
@@ -2002,17 +2174,45 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 5.978062208000018,
+      "seconds": 8.581368333999999,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
       "spec": {
         "version": 2,
-        "name": "Breathing",
+        "name": "Breathe 4-4-4",
         "about": "Breathe in 4 s, hold 4 s, out 4 s, round after round",
-        "start": "in",
+        "start": "ready",
         "pages": {
+          "ready": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "BREATHING 4-4-4"
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: start",
+                "input": true
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 4
+                },
+                {
+                  "do": "go",
+                  "page": "in"
+                }
+              ]
+            }
+          },
           "in": {
             "containers": [
               {
@@ -2023,13 +2223,13 @@
               {
                 "id": "time",
                 "type": "text",
-                "text": "{left:mmss}",
+                "text": "{left}",
                 "input": true
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Rounds done: {rounds}   Swipe down: stop"
+                "text": "Cycles: {cycles}   Swipe down: stop"
               }
             ],
             "on": {
@@ -2070,13 +2270,13 @@
               {
                 "id": "time",
                 "type": "text",
-                "text": "{left:mmss}",
+                "text": "{left}",
                 "input": true
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Swipe down: stop"
+                "text": "Cycles: {cycles}   Swipe down: stop"
               }
             ],
             "on": {
@@ -2117,13 +2317,13 @@
               {
                 "id": "time",
                 "type": "text",
-                "text": "{left:mmss}",
+                "text": "{left}",
                 "input": true
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Swipe down: stop"
+                "text": "Cycles: {cycles}   Swipe down: stop"
               }
             ],
             "on": {
@@ -2144,37 +2344,9 @@
               "then": [
                 {
                   "do": "add",
-                  "key": "rounds",
+                  "key": "cycles",
                   "by": 1
                 },
-                {
-                  "do": "set",
-                  "key": "left",
-                  "to": 4
-                },
-                {
-                  "do": "go",
-                  "page": "in"
-                }
-              ]
-            }
-          },
-          "ready": {
-            "containers": [
-              {
-                "id": "title",
-                "type": "text",
-                "text": "BREATHING"
-              },
-              {
-                "id": "hint",
-                "type": "text",
-                "text": "Tap: start 4-4-4",
-                "input": true
-              }
-            ],
-            "on": {
-              "tap": [
                 {
                   "do": "set",
                   "key": "left",
@@ -2190,7 +2362,7 @@
         },
         "state": {
           "left": 0,
-          "rounds": 0
+          "cycles": 0
         }
       }
     },
@@ -2202,7 +2374,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 8.721475250000017,
+      "seconds": 10.490930791999999,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
@@ -2210,7 +2382,7 @@
       "spec": {
         "version": 2,
         "name": "Breathing 4-4-4",
-        "about": "Breathe in 4 seconds, hold 4, breathe out 4, round after round",
+        "about": "Breathe in 4 s, hold 4 s, out 4 s, round after round",
         "start": "ready",
         "pages": {
           "ready": {
@@ -2223,8 +2395,13 @@
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: start\nCycles done: {cycles}",
+                "text": "Tap: start",
                 "input": true
+              },
+              {
+                "id": "cycles",
+                "type": "text",
+                "text": "Cycles done: {cycles}"
               }
             ],
             "on": {
@@ -2236,12 +2413,12 @@
                 },
                 {
                   "do": "go",
-                  "page": "in"
+                  "page": "inhale"
                 }
               ]
             }
           },
-          "in": {
+          "inhale": {
             "containers": [
               {
                 "id": "title",
@@ -2330,12 +2507,12 @@
                 },
                 {
                   "do": "go",
-                  "page": "out"
+                  "page": "exhale"
                 }
               ]
             }
           },
-          "out": {
+          "exhale": {
             "containers": [
               {
                 "id": "title",
@@ -2382,7 +2559,7 @@
                 },
                 {
                   "do": "go",
-                  "page": "in"
+                  "page": "inhale"
                 }
               ]
             }
@@ -2402,15 +2579,15 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 7.480290416000003,
+      "seconds": 7.4727935,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
       "spec": {
         "version": 2,
-        "name": "Quick note",
-        "about": "Dictate a thought and save it to Notion",
+        "name": "Thought to Notion",
+        "about": "Speak a quick thought and save it to Notion",
         "start": "main",
         "pages": {
           "main": {
@@ -2418,13 +2595,18 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "QUICK NOTE"
+                "text": "THOUGHT"
+              },
+              {
+                "id": "thought",
+                "type": "text",
+                "text": "{thought}",
+                "input": true
               },
               {
                 "id": "status",
                 "type": "text",
-                "text": "{status}",
-                "input": true
+                "text": "{status}"
               },
               {
                 "id": "hint",
@@ -2454,7 +2636,7 @@
         },
         "state": {
           "thought": "",
-          "status": "Tap: speak a thought"
+          "status": ""
         }
       }
     },
@@ -2466,7 +2648,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 7.995782125000027,
+      "seconds": 7.1290627910000035,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
@@ -2474,7 +2656,7 @@
       "spec": {
         "version": 2,
         "name": "Thought to Notion",
-        "about": "Dictate a quick thought and save it to Notion",
+        "about": "Speak a quick thought and save it to Notion",
         "start": "main",
         "pages": {
           "main": {
@@ -2487,44 +2669,37 @@
               {
                 "id": "thought",
                 "type": "text",
-                "text": "{heard}",
+                "text": "{thought}",
                 "input": true
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: speak   Menu: tap, then hold\n{status}"
+                "text": "Tap: speak, then confirm to save\n{status}"
               }
             ],
             "on": {
               "tap": [
                 {
                   "do": "listen",
-                  "into": "heard",
+                  "into": "thought",
                   "hint": "Say your thought"
+                },
+                {
+                  "do": "call",
+                  "connector": "notion.append",
+                  "args": {
+                    "text": "{thought}"
+                  },
+                  "into": "status",
+                  "confirm": true
                 }
               ]
-            },
-            "menu": [
-              {
-                "label": "Save to Notion",
-                "do": [
-                  {
-                    "do": "call",
-                    "connector": "notion.append",
-                    "args": {
-                      "text": "{heard}"
-                    },
-                    "into": "status",
-                    "confirm": true
-                  }
-                ]
-              }
-            ]
+            }
           }
         },
         "state": {
-          "heard": "",
+          "thought": "Tap to speak",
           "status": ""
         }
       }
@@ -2533,15 +2708,32 @@
       "n": 15,
       "run": 1,
       "request": "Teach me 10 useful Spanish phrases for a restaurant.",
-      "kind": "spec",
+      "kind": "error",
       "attempts": 2,
+      "validFirstTime": false,
+      "validAfterRepair": false,
+      "seconds": 10.385153542000015,
+      "missing": [],
+      "lintFirst": [],
+      "lintLeft": [],
+      "firstErrors": [
+        "pages.menu: must be an object"
+      ],
+      "errors": [
+        "state: must be an object of string, number, boolean or list values"
+      ]
+    },
+    {
+      "n": 15,
+      "run": 2,
+      "request": "Teach me 10 useful Spanish phrases for a restaurant.",
+      "kind": "spec",
+      "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 10.744236999999993,
+      "seconds": 6.3392283750000065,
       "missing": [],
-      "lintFirst": [
-        "pages.main.menu: Page \"main\" mentions a menu, but the page has no menu. Either add a menu with the items the text promises, or remove the word \"menu\" from the text."
-      ],
+      "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
       "spec": {
@@ -2555,89 +2747,35 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "RESTAURANT SPANISH"
-              },
-              {
-                "id": "phrases",
-                "type": "list",
-                "items": [
-                  "Una mesa para dos, por favor / A table for two, please",
-                  "La carta, por favor / The menu, please",
-                  "Quisiera agua / I would like water",
-                  "La cuenta, por favor / The check, please",
-                  "¿Qué me recomienda? / What do you recommend?",
-                  "Está muy rico / It is very tasty",
-                  "No entiendo / I do not understand",
-                  "¿Puede repetir? / Can you repeat?",
-                  "Sin cebolla, por favor / No onion, please",
-                  "Gracias, estaba delicioso / Thanks, it was delicious"
-                ],
-                "input": true,
+                "text": "RESTAURANT SPANISH",
                 "x": 0,
                 "y": 0,
                 "w": 576,
-                "h": 288,
-                "onSelect": []
-              }
-            ]
-          }
-        },
-        "state": {}
-      }
-    },
-    {
-      "n": 15,
-      "run": 2,
-      "request": "Teach me 10 useful Spanish phrases for a restaurant.",
-      "kind": "spec",
-      "attempts": 2,
-      "validFirstTime": false,
-      "validAfterRepair": true,
-      "seconds": 10.63657162500001,
-      "missing": [],
-      "lintFirst": [],
-      "lintLeft": [
-        "pages.main.menu: Page \"main\" mentions a menu, but the page has no menu. Either add a menu with the items the text promises, or remove the word \"menu\" from the text."
-      ],
-      "firstErrors": [
-        "pages.main.containers[1].items[9]: max 64 chars"
-      ],
-      "spec": {
-        "version": 2,
-        "name": "Restaurant Spanish",
-        "about": "10 useful Spanish phrases for ordering at a restaurant",
-        "start": "main",
-        "pages": {
-          "main": {
-            "containers": [
-              {
-                "id": "title",
-                "type": "text",
-                "text": "RESTAURANT SPANISH   Menu: tap, then hold"
+                "h": 40
               },
               {
                 "id": "phrases",
                 "type": "list",
                 "items": [
-                  "Una mesa para dos, por favor. - A table for two.",
-                  "La carta, por favor. - The menu, please.",
-                  "¿Qué me recomienda? - What do you recommend?",
-                  "Quisiera agua, por favor. - I'd like water, please.",
-                  "La cuenta, por favor. - The bill, please.",
-                  "¿Tiene opciones sin gluten? - Gluten-free options?",
-                  "Sin azúcar, gracias. - No sugar, thanks.",
-                  "Estaba delicioso. - It was delicious.",
-                  "¿Se puede pagar con tarjeta? - Pay by card?",
-                  "Perdone, ¿dónde está el baño? - Where's the bathroom?"
+                  "Una mesa para dos, por favor",
+                  "La carta, por favor",
+                  "¿Qué me recomienda?",
+                  "Quisiera agua con gas",
+                  "La cuenta, por favor",
+                  "Sin cebolla, gracias",
+                  "¿Tiene opción vegetariana?",
+                  "Está delicioso",
+                  "¿Puedo pagar con tarjeta?",
+                  "Gracias, buenas noches"
                 ],
                 "input": true,
                 "x": 0,
                 "y": 40,
                 "w": 576,
-                "h": 248
+                "h": 248,
+                "onSelect": []
               }
-            ],
-            "menu": []
+            ]
           }
         },
         "state": {}
@@ -2651,7 +2789,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 9.231797374999994,
+      "seconds": 8.141548833999986,
       "missing": [
         "background"
       ],
@@ -2661,7 +2799,7 @@
       "spec": {
         "version": 2,
         "name": "Pomodoro",
-        "about": "25 min work, 5 min break. Runs while the app is open",
+        "about": "25 minutes work, 5 minutes break, round after round",
         "start": "ready",
         "pages": {
           "ready": {
@@ -2672,9 +2810,9 @@
                 "text": "POMODORO"
               },
               {
-                "id": "count",
+                "id": "done",
                 "type": "text",
-                "text": "Pomodoros done: {pomos}"
+                "text": "Pomodoros done: {cycles}"
               },
               {
                 "id": "hint",
@@ -2713,7 +2851,7 @@
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Pomodoros done: {pomos}   Swipe down: stop"
+                "text": "Swipe down: stop"
               }
             ],
             "on": {
@@ -2734,7 +2872,7 @@
               "then": [
                 {
                   "do": "add",
-                  "key": "pomos",
+                  "key": "cycles",
                   "by": 1
                 },
                 {
@@ -2765,7 +2903,7 @@
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Pomodoros done: {pomos}   Swipe down: stop"
+                "text": "Swipe down: stop"
               }
             ],
             "on": {
@@ -2799,7 +2937,7 @@
         },
         "state": {
           "left": 0,
-          "pomos": 0
+          "cycles": 0
         }
       }
     },
@@ -2811,17 +2949,52 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 5.697545291999996,
-      "missing": [],
+      "seconds": 8.331773667000002,
+      "missing": [
+        "background"
+      ],
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
       "spec": {
         "version": 2,
         "name": "Pomodoro",
-        "about": "25 min work, 5 min break, repeat",
-        "start": "work",
+        "about": "25 minutes work, 5 minutes break, counts your pomodoros",
+        "start": "ready",
         "pages": {
+          "ready": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "POMODORO"
+              },
+              {
+                "id": "plan",
+                "type": "text",
+                "text": "25 min work, then 5 min break",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: start work   Done: {done}"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "set",
+                  "key": "left",
+                  "to": 1500
+                },
+                {
+                  "do": "go",
+                  "page": "work"
+                }
+              ]
+            }
+          },
           "work": {
             "containers": [
               {
@@ -2838,7 +3011,7 @@
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Pomodoros done: {done}   Swipe down: stop"
+                "text": "Done: {done}   Swipe down: stop"
               }
             ],
             "on": {
@@ -2874,34 +3047,6 @@
               ]
             }
           },
-          "ready": {
-            "containers": [
-              {
-                "id": "title",
-                "type": "text",
-                "text": "POMODORO"
-              },
-              {
-                "id": "hint",
-                "type": "text",
-                "text": "Tap: start 25 min work   Pomodoros done: {done}",
-                "input": true
-              }
-            ],
-            "on": {
-              "tap": [
-                {
-                  "do": "set",
-                  "key": "left",
-                  "to": 1500
-                },
-                {
-                  "do": "go",
-                  "page": "work"
-                }
-              ]
-            }
-          },
           "break": {
             "containers": [
               {
@@ -2918,7 +3063,7 @@
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Swipe down: stop break"
+                "text": "Swipe down: skip break"
               }
             ],
             "on": {
@@ -2938,13 +3083,8 @@
               "key": "left",
               "then": [
                 {
-                  "do": "set",
-                  "key": "left",
-                  "to": 1500
-                },
-                {
                   "do": "go",
-                  "page": "work"
+                  "page": "ready"
                 }
               ]
             }
@@ -2964,18 +3104,18 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 7.858879208999977,
+      "seconds": 7.728469332999986,
       "missing": [
         "realtime_game"
       ],
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
-      "reason": "Snake needs real-time movement, and the glasses cannot animate or run a game loop.",
+      "reason": "Snake needs real-time movement, which the glasses cannot run. Here is a dice roll instead.",
       "closest": {
         "version": 2,
-        "name": "Random move",
-        "about": "Tap to pick a random direction, like a snake turn",
+        "name": "Dice roll",
+        "about": "Tap to roll a die",
         "start": "main",
         "pages": {
           "main": {
@@ -2983,18 +3123,18 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "RANDOM MOVE"
+                "text": "DICE"
               },
               {
                 "id": "result",
                 "type": "text",
-                "text": "{result}",
+                "text": "{roll}",
                 "input": true
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: pick a direction"
+                "text": "Tap: roll again"
               }
             ],
             "on": {
@@ -3002,19 +3142,21 @@
                 {
                   "do": "pick",
                   "from": [
-                    "Up",
-                    "Down",
-                    "Left",
-                    "Right"
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6"
                   ],
-                  "into": "result"
+                  "into": "roll"
                 }
               ]
             }
           }
         },
         "state": {
-          "result": "Tap to pick"
+          "roll": "Tap to roll"
         }
       }
     },
@@ -3026,18 +3168,18 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 7.824632624999999,
+      "seconds": 6.769153749999997,
       "missing": [
         "realtime_game"
       ],
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
-      "reason": "Snake needs real-time movement, which the glasses cannot run.",
+      "reason": "Snake needs real-time movement, which the glasses cannot run. Here is a dice roller instead.",
       "closest": {
         "version": 2,
-        "name": "Rock paper scissors",
-        "about": "Tap to throw rock, paper or scissors",
+        "name": "Dice",
+        "about": "Tap to roll a six-sided die",
         "start": "main",
         "pages": {
           "main": {
@@ -3045,7 +3187,7 @@
               {
                 "id": "title",
                 "type": "text",
-                "text": "ROCK PAPER SCISSORS"
+                "text": "DICE"
               },
               {
                 "id": "result",
@@ -3056,7 +3198,7 @@
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: throw"
+                "text": "Tap: roll"
               }
             ],
             "on": {
@@ -3064,9 +3206,12 @@
                 {
                   "do": "pick",
                   "from": [
-                    "Rock",
-                    "Paper",
-                    "Scissors"
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6"
                   ],
                   "into": "result"
                 }
@@ -3075,7 +3220,7 @@
           }
         },
         "state": {
-          "result": "Tap to throw"
+          "result": "Tap to roll"
         }
       }
     },
@@ -3087,7 +3232,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 5.324802333,
+      "seconds": 5.39350774999999,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
@@ -3139,6 +3284,85 @@
                 ]
               },
               {
+                "label": "Clear all",
+                "do": [
+                  {
+                    "do": "remove",
+                    "key": "items",
+                    "which": "all"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "state": {
+          "items": [
+            "Keys",
+            "Wallet",
+            "Phone",
+            "Charger"
+          ],
+          "heard": ""
+        }
+      }
+    },
+    {
+      "n": 18,
+      "run": 2,
+      "request": "A checklist before I leave the house: keys, wallet, phone, charger.",
+      "kind": "spec",
+      "attempts": 1,
+      "validFirstTime": true,
+      "validAfterRepair": false,
+      "seconds": 6.035813375000027,
+      "missing": [],
+      "lintFirst": [],
+      "lintLeft": [],
+      "firstErrors": [],
+      "spec": {
+        "version": 2,
+        "name": "Leaving checklist",
+        "about": "Tick off keys, wallet, phone and charger before you go out",
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "LEAVING: {items.left} left   Menu: tap, then hold"
+              },
+              {
+                "id": "list",
+                "type": "list",
+                "itemsFrom": "items",
+                "ticks": true,
+                "empty": "Nothing yet. Pick \"Reset list\" in the menu",
+                "input": true,
+                "x": 0,
+                "y": 40,
+                "w": 576,
+                "h": 248,
+                "onSelect": [
+                  {
+                    "do": "tick",
+                    "key": "items"
+                  }
+                ]
+              }
+            ],
+            "menu": [
+              {
+                "label": "Reset list",
+                "do": [
+                  {
+                    "do": "untick_all",
+                    "key": "items"
+                  }
+                ]
+              },
+              {
                 "label": "Add by voice",
                 "do": [
                   {
@@ -3178,104 +3402,6 @@
       }
     },
     {
-      "n": 18,
-      "run": 2,
-      "request": "A checklist before I leave the house: keys, wallet, phone, charger.",
-      "kind": "spec",
-      "attempts": 1,
-      "validFirstTime": true,
-      "validAfterRepair": false,
-      "seconds": 5.395477291999996,
-      "missing": [],
-      "lintFirst": [],
-      "lintLeft": [],
-      "firstErrors": [],
-      "spec": {
-        "version": 2,
-        "name": "Leaving checklist",
-        "about": "Tick off keys, wallet, phone and charger before you leave",
-        "start": "main",
-        "pages": {
-          "main": {
-            "containers": [
-              {
-                "id": "title",
-                "type": "text",
-                "text": "LEAVING: {items.left} left   Menu: tap, then hold"
-              },
-              {
-                "id": "list",
-                "type": "list",
-                "itemsFrom": "items",
-                "ticks": true,
-                "empty": "Nothing yet. Pick \"Reset list\" in the menu",
-                "input": true,
-                "x": 0,
-                "y": 40,
-                "w": 576,
-                "h": 248,
-                "onSelect": [
-                  {
-                    "do": "tick",
-                    "key": "items"
-                  }
-                ]
-              }
-            ],
-            "menu": [
-              {
-                "label": "Reset list",
-                "do": [
-                  {
-                    "do": "remove",
-                    "key": "items",
-                    "which": "all"
-                  },
-                  {
-                    "do": "push",
-                    "key": "items",
-                    "value": "Keys"
-                  },
-                  {
-                    "do": "push",
-                    "key": "items",
-                    "value": "Wallet"
-                  },
-                  {
-                    "do": "push",
-                    "key": "items",
-                    "value": "Phone"
-                  },
-                  {
-                    "do": "push",
-                    "key": "items",
-                    "value": "Charger"
-                  }
-                ]
-              },
-              {
-                "label": "Untick all",
-                "do": [
-                  {
-                    "do": "untick_all",
-                    "key": "items"
-                  }
-                ]
-              }
-            ]
-          }
-        },
-        "state": {
-          "items": [
-            "Keys",
-            "Wallet",
-            "Phone",
-            "Charger"
-          ]
-        }
-      }
-    },
-    {
       "n": 19,
       "run": 1,
       "request": "Take a photo of this receipt and add it up.",
@@ -3283,63 +3409,15 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 8.604939167000005,
+      "seconds": 10.003125124999992,
       "missing": [
         "camera",
-        "math",
-        "voice_input"
+        "math"
       ],
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
-      "reason": "The glasses have no camera and cannot read a receipt, and spoken amounts cannot be added up.",
-      "closest": {
-        "version": 2,
-        "name": "Item tally",
-        "about": "Tap once for each receipt line you count",
-        "start": "main",
-        "pages": {
-          "main": {
-            "containers": [
-              {
-                "id": "title",
-                "type": "text",
-                "text": "ITEMS COUNTED"
-              },
-              {
-                "id": "count",
-                "type": "text",
-                "text": "{count}",
-                "input": true
-              },
-              {
-                "id": "hint",
-                "type": "text",
-                "text": "Tap +1   Swipe down: reset"
-              }
-            ],
-            "on": {
-              "tap": [
-                {
-                  "do": "add",
-                  "key": "count",
-                  "by": 1
-                }
-              ],
-              "swipe_down": [
-                {
-                  "do": "set",
-                  "key": "count",
-                  "to": 0
-                }
-              ]
-            }
-          }
-        },
-        "state": {
-          "count": 0
-        }
-      }
+      "reason": "The glasses have no camera, and voice input cannot turn spoken prices into numbers to add up."
     },
     {
       "n": 19,
@@ -3349,7 +3427,7 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 6.5000931670000135,
+      "seconds": 9.518501625000004,
       "missing": [
         "camera",
         "math"
@@ -3357,7 +3435,54 @@
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
-      "reason": "Glasses have no camera to read a receipt, and voice input cannot turn spoken prices into numbers to add up."
+      "reason": "The glasses have no camera and cannot read a receipt or turn spoken amounts into numbers to add.",
+      "closest": {
+        "version": 2,
+        "name": "Receipt counter",
+        "about": "Tap once for each receipt item to count them",
+        "start": "main",
+        "pages": {
+          "main": {
+            "containers": [
+              {
+                "id": "title",
+                "type": "text",
+                "text": "RECEIPT ITEMS"
+              },
+              {
+                "id": "count",
+                "type": "text",
+                "text": "{items}",
+                "input": true
+              },
+              {
+                "id": "hint",
+                "type": "text",
+                "text": "Tap: +1 item   Swipe down: reset"
+              }
+            ],
+            "on": {
+              "tap": [
+                {
+                  "do": "add",
+                  "key": "items",
+                  "by": 1
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "set",
+                  "key": "items",
+                  "to": 0
+                }
+              ]
+            }
+          }
+        },
+        "state": {
+          "items": 0
+        }
+      }
     },
     {
       "n": 20,
@@ -3367,14 +3492,14 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 10.391961875000009,
+      "seconds": 8.068374875000009,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
       "spec": {
         "version": 2,
-        "name": "Stretching routine",
+        "name": "Stretching",
         "about": "One stretch at a time, tap for the next",
         "start": "s1",
         "pages": {
@@ -3388,13 +3513,13 @@
               {
                 "id": "step",
                 "type": "text",
-                "text": "Neck: tilt your head to one side, hold 20 seconds. Then the other side.",
+                "text": "Neck: tilt your head to one side, hold 20 seconds. Switch sides.",
                 "input": true
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: next stretch"
+                "text": "Tap: next"
               }
             ],
             "on": {
@@ -3416,13 +3541,13 @@
               {
                 "id": "step",
                 "type": "text",
-                "text": "Shoulders: roll them back in slow circles, 10 times. Then reverse.",
+                "text": "Shoulders: pull one arm across your chest with the other arm. Hold 20 seconds per side.",
                 "input": true
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: next stretch"
+                "text": "Tap: next   Swipe down: back"
               }
             ],
             "on": {
@@ -3430,6 +3555,12 @@
                 {
                   "do": "go",
                   "page": "s3"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s1"
                 }
               ]
             }
@@ -3444,13 +3575,13 @@
               {
                 "id": "step",
                 "type": "text",
-                "text": "Chest: clasp your hands behind your back, lift gently, hold 20 seconds.",
+                "text": "Triceps: reach one hand behind your head and gently press the elbow down. Hold 20 seconds per side.",
                 "input": true
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: next stretch"
+                "text": "Tap: next   Swipe down: back"
               }
             ],
             "on": {
@@ -3458,6 +3589,12 @@
                 {
                   "do": "go",
                   "page": "s4"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s2"
                 }
               ]
             }
@@ -3472,13 +3609,13 @@
               {
                 "id": "step",
                 "type": "text",
-                "text": "Side: reach one arm overhead and lean to the other side, hold 20 seconds each side.",
+                "text": "Hamstrings: sit with one leg straight, reach toward your toes. Hold 30 seconds per side.",
                 "input": true
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: next stretch"
+                "text": "Tap: next   Swipe down: back"
               }
             ],
             "on": {
@@ -3486,6 +3623,12 @@
                 {
                   "do": "go",
                   "page": "s5"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s3"
                 }
               ]
             }
@@ -3500,13 +3643,13 @@
               {
                 "id": "step",
                 "type": "text",
-                "text": "Hamstrings: sit with one leg straight, reach toward your toes, hold 20 seconds. Switch legs.",
+                "text": "Hip flexors: step into a lunge, lower your back knee, push hips forward. Hold 30 seconds per side.",
                 "input": true
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: next stretch"
+                "text": "Tap: next   Swipe down: back"
               }
             ],
             "on": {
@@ -3514,6 +3657,12 @@
                 {
                   "do": "go",
                   "page": "s6"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s4"
                 }
               ]
             }
@@ -3528,20 +3677,20 @@
               {
                 "id": "step",
                 "type": "text",
-                "text": "Hip flexors: half kneel, push your hips gently forward, hold 20 seconds each side.",
+                "text": "Child's pose: kneel, sit back on your heels, reach your arms forward. Hold 60 seconds and breathe.",
                 "input": true
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: start over"
+                "text": "Swipe down: back"
               }
             ],
             "on": {
-              "tap": [
+              "swipe_down": [
                 {
                   "do": "go",
-                  "page": "s1"
+                  "page": "s5"
                 }
               ]
             }
@@ -3558,14 +3707,14 @@
       "attempts": 1,
       "validFirstTime": true,
       "validAfterRepair": false,
-      "seconds": 8.102977499999978,
+      "seconds": 9.209773250000028,
       "missing": [],
       "lintFirst": [],
       "lintLeft": [],
       "firstErrors": [],
       "spec": {
         "version": 2,
-        "name": "Stretching",
+        "name": "Stretching routine",
         "about": "One stretch at a time, tap for the next",
         "start": "s1",
         "pages": {
@@ -3579,7 +3728,7 @@
               {
                 "id": "step",
                 "type": "text",
-                "text": "Neck: tilt your head to the right shoulder, hold 20 s. Then the left.",
+                "text": "Neck: tilt your ear to one shoulder. Hold 20 seconds, then switch sides.",
                 "input": true
               },
               {
@@ -3613,7 +3762,7 @@
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: next"
+                "text": "Tap: next   Swipe down: back"
               }
             ],
             "on": {
@@ -3621,6 +3770,12 @@
                 {
                   "do": "go",
                   "page": "s3"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s1"
                 }
               ]
             }
@@ -3635,13 +3790,13 @@
               {
                 "id": "step",
                 "type": "text",
-                "text": "Chest: clasp your hands behind your back, lift gently, hold 20 s.",
+                "text": "Chest: clasp your hands behind your back, lift gently, hold 20 seconds.",
                 "input": true
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: next"
+                "text": "Tap: next   Swipe down: back"
               }
             ],
             "on": {
@@ -3649,6 +3804,12 @@
                 {
                   "do": "go",
                   "page": "s4"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s2"
                 }
               ]
             }
@@ -3663,13 +3824,13 @@
               {
                 "id": "step",
                 "type": "text",
-                "text": "Triceps: reach one arm overhead, bend the elbow, hold 20 s. Then the other arm.",
+                "text": "Triceps: reach one arm overhead, bend the elbow, and press it gently. Hold 20 seconds each side.",
                 "input": true
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: next"
+                "text": "Tap: next   Swipe down: back"
               }
             ],
             "on": {
@@ -3677,6 +3838,12 @@
                 {
                   "do": "go",
                   "page": "s5"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s3"
                 }
               ]
             }
@@ -3691,13 +3858,13 @@
               {
                 "id": "step",
                 "type": "text",
-                "text": "Side body: reach one arm over your head and lean to the other side, hold 20 s.",
+                "text": "Side body: stand tall, reach one arm over your head and lean to the other side. Hold 20 seconds each side.",
                 "input": true
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: next"
+                "text": "Tap: next   Swipe down: back"
               }
             ],
             "on": {
@@ -3705,6 +3872,12 @@
                 {
                   "do": "go",
                   "page": "s6"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s4"
                 }
               ]
             }
@@ -3719,13 +3892,13 @@
               {
                 "id": "step",
                 "type": "text",
-                "text": "Hamstrings: sit tall, reach toward your toes, hold 30 s.",
+                "text": "Hamstrings: sit with one leg out straight, lean forward gently from the hips. Hold 30 seconds each leg.",
                 "input": true
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: next"
+                "text": "Tap: next   Swipe down: back"
               }
             ],
             "on": {
@@ -3733,6 +3906,12 @@
                 {
                   "do": "go",
                   "page": "s7"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s5"
                 }
               ]
             }
@@ -3747,13 +3926,13 @@
               {
                 "id": "step",
                 "type": "text",
-                "text": "Hip flexors: step into a lunge, lower the back knee, hold 20 s per side.",
+                "text": "Hip flexors: kneel on one knee, shift your hips forward gently. Hold 30 seconds each side.",
                 "input": true
               },
               {
                 "id": "hint",
                 "type": "text",
-                "text": "Tap: next"
+                "text": "Tap: next   Swipe down: back"
               }
             ],
             "on": {
@@ -3761,6 +3940,12 @@
                 {
                   "do": "go",
                   "page": "s8"
+                }
+              ],
+              "swipe_down": [
+                {
+                  "do": "go",
+                  "page": "s6"
                 }
               ]
             }
@@ -3775,7 +3960,7 @@
               {
                 "id": "step",
                 "type": "text",
-                "text": "Child's pose: kneel, sit back on your heels, reach forward, breathe. Hold 30 s.",
+                "text": "Child's pose: kneel, sit back on your heels, reach your arms forward on the floor. Hold 30 seconds, breathe.",
                 "input": true
               },
               {
