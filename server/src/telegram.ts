@@ -2,9 +2,8 @@
 // Uses the Bot API through fetch, token from TELEGRAM_BOT_TOKEN in server/.env.
 // Text from telegram.read is returned to the glasses only. It must never reach an LLM.
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
 import { randomInt } from 'node:crypto'
+import { readJson, writeJsonAtomic } from './json-file.js'
 
 /** `code: 'not_paired'` lets the glasses offer pairing on the spot instead of failing (pairing at first use). */
 export type ConnectorResult = { ok: boolean; text: string; code?: 'not_paired' }
@@ -60,16 +59,11 @@ export function makeTelegram(over: Partial<TelegramDeps> = {}) {
 
   // --- storage: the one place that maps a device to a chat. Issue #15 swaps deviceId for the device secret here.
   function load(): Store {
-    try {
-      const s = JSON.parse(readFileSync(deps.file, 'utf8')) as Partial<Store>
-      return { pairings: s.pairings ?? {}, last: s.last ?? {}, offset: s.offset ?? 0 }
-    } catch {
-      return { pairings: {}, last: {}, offset: 0 }
-    }
+    const s = (readJson(deps.file, deps.now) ?? {}) as Partial<Store>
+    return { pairings: s.pairings ?? {}, last: s.last ?? {}, offset: s.offset ?? 0 }
   }
   function save(s: Store) {
-    mkdirSync(dirname(deps.file), { recursive: true })
-    writeFileSync(deps.file, JSON.stringify(s))
+    writeJsonAtomic(deps.file, s)
   }
   /** The chat paired with this device. Without a deviceId, the only pairing if there is exactly one. */
   function chatFor(deviceId?: string): number | undefined {

@@ -11,9 +11,8 @@
 // on new devices slows that down, it does not stop it. The demo server runs locally.
 
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { isIP } from 'node:net'
-import { dirname } from 'node:path'
+import { readJson, writeJsonAtomic } from './json-file.js'
 
 /** Routes anyone may call: the health check, and registering a new device. */
 export const PUBLIC_ROUTES = ['GET /health', 'POST /device'] as const
@@ -91,12 +90,10 @@ export class DeviceStore {
 
   constructor(private file?: string) {
     if (!file) return
-    try {
-      const saved = JSON.parse(readFileSync(file, 'utf8')) as Record<string, string>
-      for (const [id, h] of Object.entries(saved)) this.devices.set(id, Buffer.from(h, 'hex'))
-    } catch {
-      // No file yet, or unreadable: start empty. Devices then register again by themselves.
-    }
+    // A damaged file is kept aside by readJson; devices then register again by themselves.
+    const saved = readJson(file)
+    if (saved && typeof saved === 'object')
+      for (const [id, h] of Object.entries(saved)) if (typeof h === 'string') this.devices.set(id, Buffer.from(h, 'hex'))
   }
 
   create(): Creds {
@@ -114,10 +111,7 @@ export class DeviceStore {
 
   private save() {
     if (!this.file) return
-    mkdirSync(dirname(this.file), { recursive: true })
-    const tmp = `${this.file}.tmp`
-    writeFileSync(tmp, JSON.stringify(Object.fromEntries([...this.devices].map(([id, h]) => [id, h.toString('hex')]))))
-    renameSync(tmp, this.file) // a crash mid-write never leaves half a file
+    writeJsonAtomic(this.file, Object.fromEntries([...this.devices].map(([id, h]) => [id, h.toString('hex')])))
   }
 }
 

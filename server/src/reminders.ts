@@ -4,10 +4,9 @@
 // still delivers it (late, if the server was down at the time).
 
 import { randomBytes } from 'node:crypto'
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { LIMITS } from '@appmaker/shared'
+import { readJson, writeJsonAtomic } from './json-file.js'
 
 export type ConnectorResult = { ok: boolean; text: string; code?: 'not_paired' }
 
@@ -55,9 +54,7 @@ export function makeReminders(over: Partial<ReminderDeps> & Pick<ReminderDeps, '
 
   function save() {
     if (!deps.file) return
-    mkdirSync(dirname(deps.file), { recursive: true })
-    writeFileSync(`${deps.file}.tmp`, JSON.stringify([...pending.values()]))
-    renameSync(`${deps.file}.tmp`, deps.file)
+    writeJsonAtomic(deps.file, [...pending.values()])
   }
 
   function schedule(r: Reminder, tries = 0) {
@@ -74,19 +71,21 @@ export function makeReminders(over: Partial<ReminderDeps> & Pick<ReminderDeps, '
     if (!result.ok && tries === 0) return schedule({ ...r, due: deps.now() + deps.retryMs }, 1)
     pending.delete(r.id)
     timers.delete(r.id)
-    save()
+    // Runs inside a timer: a failing save (disk full) must not become an unhandled rejection that kills the server.
+    try {
+      save()
+    } catch (e) {
+      console.error(`reminders could not be saved: ${(e as Error).message}`)
+    }
   }
 
   return {
     /** Loads saved reminders and schedules them. Call once at server start. */
     start() {
       if (!deps.file) return
-      try {
-        const saved = JSON.parse(readFileSync(deps.file, 'utf8')) as Reminder[]
-        for (const r of saved) if (typeof r.id === 'string' && typeof r.text === 'string' && typeof r.due === 'number') pending.set(r.id, r)
-      } catch {
-        // No file yet.
-      }
+      const saved = readJson(deps.file)
+      for (const r of Array.isArray(saved) ? saved : [])
+        if (typeof r?.id === 'string' && typeof r.text === 'string' && typeof r.due === 'number') pending.set(r.id, r)
       for (const r of pending.values()) schedule(r)
     },
 
