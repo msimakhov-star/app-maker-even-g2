@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { makeReminders } from '../src/reminders.ts'
@@ -95,6 +95,20 @@ test('a restart reschedules saved reminders', async () => {
   assert.equal(after.r.pending().length, 1)
   await after.c.advance(3 * 60_000)
   assert.deepEqual(after.sent, [{ text: 'Reminder: Kettle', device: 'dev1' }])
+})
+
+test('a saved reminder without a device is dropped on load', async () => {
+  const file = join(mkdtempSync(join(tmpdir(), 'remind-')), 'reminders.json')
+  writeFileSync(
+    file,
+    JSON.stringify([
+      { id: 'old', text: 'No device', due: 2_000_000 },
+      { id: 'new', device: 'dev1', text: 'Has device', due: 2_000_000 },
+    ]),
+  )
+  const s = setup({ file })
+  s.r.start()
+  assert.deepEqual(s.r.pending().map(x => x.id), ['new'])
 })
 
 test('forDevice lists one device soonest first; cancel drops it and its timer', async () => {

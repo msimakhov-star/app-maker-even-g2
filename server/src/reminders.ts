@@ -12,7 +12,7 @@ export type ConnectorResult = { ok: boolean; text: string; code?: 'not_paired' }
 
 export interface Reminder {
   id: string
-  device?: string
+  device: string
   text: string
   /** Epoch ms. */
   due: number
@@ -20,9 +20,9 @@ export interface Reminder {
 
 export interface ReminderDeps {
   /** telegram.send: the only way a reminder leaves the server. */
-  send(args: Record<string, string>, device?: string): Promise<ConnectorResult>
+  send(args: Record<string, string>, device: string): Promise<ConnectorResult>
   /** Whether this device has a Telegram chat. Checked up front, so the wearer hears it now, not never. */
-  paired(device?: string): boolean
+  paired(device: string): boolean
   file?: string
   now: () => number
   /** Injected so tests control time. Returns a cancel function. */
@@ -85,11 +85,13 @@ export function makeReminders(over: Partial<ReminderDeps> & Pick<ReminderDeps, '
       if (!deps.file) return
       const saved = readJson(deps.file)
       for (const r of Array.isArray(saved) ? saved : [])
-        if (typeof r?.id === 'string' && typeof r.text === 'string' && typeof r.due === 'number') pending.set(r.id, r)
+        // A file written before device became required has none: such a reminder has no chat to go to, so it is dropped.
+        if (typeof r?.id === 'string' && typeof r.device === 'string' && typeof r.text === 'string' && typeof r.due === 'number')
+          pending.set(r.id, { id: r.id, device: r.device, text: r.text, due: r.due })
       for (const r of pending.values()) schedule(r)
     },
 
-    async remind(args: Record<string, string>, device?: string): Promise<ConnectorResult> {
+    async remind(args: Record<string, string>, device: string): Promise<ConnectorResult> {
       const minutes = Number((args.minutes ?? '').trim())
       if (!Number.isInteger(minutes) || minutes < 1 || minutes > LIMITS.remindMinutes)
         return { ok: false, text: `Pick 1 to ${LIMITS.remindMinutes} minutes` }
@@ -100,7 +102,7 @@ export function makeReminders(over: Partial<ReminderDeps> & Pick<ReminderDeps, '
       const mine = [...pending.values()].filter(r => r.device === device).length
       if (mine >= deps.maxPerDevice) return { ok: false, text: `You already have ${mine} reminders waiting` }
       if (pending.size >= deps.maxTotal) return { ok: false, text: 'Too many reminders waiting, try again later' }
-      const r: Reminder = { id: randomBytes(6).toString('hex'), ...(device ? { device } : {}), text, due: deps.now() + minutes * 60_000 }
+      const r: Reminder = { id: randomBytes(6).toString('hex'), device, text, due: deps.now() + minutes * 60_000 }
       pending.set(r.id, r)
       save()
       schedule(r)

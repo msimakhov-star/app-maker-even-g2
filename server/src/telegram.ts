@@ -57,7 +57,7 @@ export function makeTelegram(over: Partial<TelegramDeps> = {}) {
   let hooks: ReminderHooks | undefined
   let botUsername: string | undefined
 
-  // --- storage: the one place that maps a device to a chat. Issue #15 swaps deviceId for the device secret here.
+  // --- storage: the one place that maps a device to a chat.
   function load(): Store {
     const s = (readJson(deps.file, deps.now) ?? {}) as Partial<Store>
     return { pairings: s.pairings ?? {}, last: s.last ?? {}, offset: s.offset ?? 0 }
@@ -65,12 +65,9 @@ export function makeTelegram(over: Partial<TelegramDeps> = {}) {
   function save(s: Store) {
     writeJsonAtomic(deps.file, s)
   }
-  /** The chat paired with this device. Without a deviceId, the only pairing if there is exactly one. */
-  function chatFor(deviceId?: string): number | undefined {
-    const { pairings } = load()
-    if (deviceId) return pairings[deviceId]
-    const all = Object.values(pairings)
-    return all.length === 1 ? all[0] : undefined
+  /** The chat paired with this device. */
+  function chatFor(deviceId: string): number | undefined {
+    return load().pairings[deviceId]
   }
 
   // --- Bot API
@@ -214,7 +211,7 @@ export function makeTelegram(over: Partial<TelegramDeps> = {}) {
       return { paired: chatFor(deviceId) !== undefined }
     },
 
-    async send(args: Record<string, string>, deviceId?: string): Promise<ConnectorResult> {
+    async send(args: Record<string, string>, deviceId: string): Promise<ConnectorResult> {
       if (!deps.token) return { ok: false, text: NO_TOKEN }
       const chat = chatFor(deviceId)
       if (chat === undefined) return { ok: false, text: NOT_PAIRED, code: 'not_paired' }
@@ -228,7 +225,7 @@ export function makeTelegram(over: Partial<TelegramDeps> = {}) {
       }
     },
 
-    async read(_args: Record<string, string>, deviceId?: string): Promise<ConnectorResult> {
+    async read(_args: Record<string, string>, deviceId: string): Promise<ConnectorResult> {
       if (!deps.token) return { ok: false, text: NO_TOKEN }
       const chat = chatFor(deviceId)
       if (chat === undefined) return { ok: false, text: NOT_PAIRED, code: 'not_paired' }

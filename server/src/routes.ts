@@ -13,6 +13,10 @@ import { transcribePcm } from './stt.ts'
  * under 2,000, so 4,000 never refuses one but stops a 256 KB paste being billed to the model. */
 export const MAX_ASK_PROMPT_CHARS = 4000
 
+// Every route but /health runs behind the lock, which always names the device; these guards only
+// make that invariant visible to the type checker.
+const NOT_REGISTERED = 'This device is not registered with the server'
+
 /** url: the parsed request URL. device: the authenticated device id, from the lock. */
 export type Handler = (body: unknown, ctx: { url: URL; device?: string }) => Promise<{ status?: number; json: unknown }>
 
@@ -42,14 +46,18 @@ export const routes: Record<string, Handler> = {
     const { connector, args = {} } = (body ?? {}) as { connector?: unknown; args?: unknown }
     if (typeof connector !== 'string') return { status: 400, json: { ok: false, text: 'connector: required string' } }
     if (!isStringRecord(args)) return { status: 400, json: { ok: false, text: 'args: must be an object of strings' } }
+    if (!device) return { status: 401, json: { ok: false, text: NOT_REGISTERED } }
     return { json: await runConnector(connector, args, device) }
   },
   'POST /telegram/pair': async (_b, { device }) => {
-    if (!device) return { status: 401, json: { error: 'This device is not registered with the server' } }
+    if (!device) return { status: 401, json: { error: NOT_REGISTERED } }
     const r = await telegram.pair(device)
     return r.ok ? { json: { code: r.code, botUsername: r.botUsername } } : { status: 503, json: { error: r.error } }
   },
-  'GET /telegram/status': async (_b, { device }) => ({ json: telegram.status(device ?? '') }),
+  'GET /telegram/status': async (_b, { device }) => {
+    if (!device) return { status: 401, json: { error: NOT_REGISTERED } }
+    return { json: telegram.status(device) }
+  },
 }
 
 

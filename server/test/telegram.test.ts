@@ -112,12 +112,6 @@ test('read returns the last message, capped at 200 characters', async () => {
   assert.equal((await tg.read({}, 'dev')).text, 'latest')
 })
 
-test('read with no deviceId uses the only pairing', async () => {
-  const { tg, push } = await paired()
-  push(msg(2, 7, 'hi'))
-  assert.equal((await tg.read({})).text, 'hi')
-})
-
 test('errors: no token, not paired, API failure, timeout', async () => {
   const { f } = fake()
   const none = mk(f, { token: undefined })
