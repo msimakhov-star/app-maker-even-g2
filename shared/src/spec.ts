@@ -31,7 +31,8 @@ export const GESTURES: readonly Gesture[] = ['tap', 'swipe_up', 'swipe_down']
  * must set confirm: true so the user taps once more before it happens.
  * telegram.remind: args.minutes (whole minutes, 1 to LIMITS.remindMinutes) and args.text. The SERVER sends
  * the text to the wearer's paired Telegram chat that many minutes later, so it arrives even with the app
- * closed. It is the only way to do anything later.
+ * closed. It is the only way to do anything later. A templated minutes must be exactly "{key}" for a number state key.
+ * telegram.send and notion.append: args.text is required (templates allowed). telegram.read takes no args.
  * Only connectors that really work are listed: an app built on one that does not would only ever
  * say "not connected" (calendar.next and notion.read were removed for that reason, #58). */
 export type ConnectorName = 'notion.append' | 'telegram.send' | 'telegram.read' | 'telegram.remind'

@@ -153,6 +153,10 @@ export function validateSpec(input: unknown): ValidationResult {
         const c = a.connector as ConnectorName
         if (!CONNECTORS.includes(c)) err(`${path}.connector`, `must be one of ${CONNECTORS.join(', ')}`)
         if (WRITE_CONNECTORS.includes(c) && a.confirm !== true) err(`${path}.confirm`, `${c} writes data, so confirm must be true`)
+        const args = isObj(a.args) ? a.args : {}
+        // Without args.text the connector answers "Nothing to send" after the wearer has already confirmed.
+        if (WRITE_CONNECTORS.includes(c) && (typeof args.text !== 'string' || !args.text.trim()))
+          err(`${path}.args.text`, `${c} needs args.text`)
         if (a.args !== undefined) {
           if (!isObj(a.args)) err(`${path}.args`, 'must be an object of strings')
           else
@@ -161,7 +165,7 @@ export function validateSpec(input: unknown): ValidationResult {
               else checkText(`${path}.args.${k}`, v, ctx)
             }
         }
-        if (c === 'telegram.remind') checkRemind(path, a.args, err)
+        if (c === 'telegram.remind') checkRemind(path, args, kinds, err)
         if (a.into !== undefined) needStringKey('into')
         break
       }
@@ -381,14 +385,18 @@ function checkLayout(path: string, c: Record<string, unknown>, err: (p: string, 
     err(path, `must fit inside ${LIMITS.screenWidth}x${LIMITS.screenHeight}`)
 }
 
-/** telegram.remind needs text and minutes. A literal minutes value is checked here; one built from a
- * template ("{mins}") can only be checked by the server after it is filled in. */
-function checkRemind(path: string, args: unknown, err: (path: string, msg: string) => void) {
-  const a = (typeof args === 'object' && args !== null ? args : {}) as Record<string, unknown>
-  if (typeof a.text !== 'string' || !a.text.trim()) err(`${path}.args.text`, 'telegram.remind needs the reminder text')
-  else if (a.text.length > LIMITS.remindChars) err(`${path}.args.text`, `at most ${LIMITS.remindChars} characters`)
+/** telegram.remind needs text and minutes. A literal minutes value is checked here. A templated one must
+ * be exactly "{key}" for a number state key: the server rejects anything else, and a text key never
+ * holds whole minutes. */
+function checkRemind(path: string, a: Record<string, unknown>, kinds: Map<string, Kind | undefined>, err: (path: string, msg: string) => void) {
+  if (typeof a.text === 'string' && a.text.length > LIMITS.remindChars) err(`${path}.args.text`, `at most ${LIMITS.remindChars} characters`)
   if (typeof a.minutes !== 'string' || !a.minutes.trim()) err(`${path}.args.minutes`, 'telegram.remind needs minutes, as a string')
-  else if (!a.minutes.includes('{')) {
+  else if (a.minutes.includes('{')) {
+    const t = a.minutes.trim()
+    const ref = refsIn(t)[0]
+    if (!ref || t !== `{${ref.key}}` || kinds.get(ref.key) !== 'number')
+      err(`${path}.args.minutes`, 'a templated minutes must be exactly {key} for a number state key, for example "{mins}"')
+  } else {
     const n = Number(a.minutes)
     if (!Number.isInteger(n) || n < 1 || n > LIMITS.remindMinutes)
       err(`${path}.args.minutes`, `whole minutes from 1 to ${LIMITS.remindMinutes}`)
