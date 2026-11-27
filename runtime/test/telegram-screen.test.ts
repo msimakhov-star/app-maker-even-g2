@@ -3,18 +3,14 @@
 import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import type { AppScreen } from '../src/screens/app.ts'
-import { TELEGRAM_TIMING, telegramView } from '../src/screens/telegram.ts'
+import { POLL_MS, telegramView } from '../src/screens/telegram.ts'
 import { example, fakeHost, tap, type Fake } from './fake-host.ts'
-
-TELEGRAM_TIMING.pollMs = 5
 
 const make = (t: TestContext): Fake => {
   const f = fakeHost()
   t.after(() => f.done())
   return f
 }
-
-const wait = (ms: number) => new Promise(r => setTimeout(r, ms))
 
 /** Opens Running late (one tap sends to Telegram, after a confirm) and taps it, then yes. */
 async function sendFromRunningLate(f: Fake): Promise<AppScreen> {
@@ -47,10 +43,10 @@ test('a send from an unpaired device shows the pairing code, then sends once pai
   assert.ok(f.statuses.some(s => s.includes('ABC234') && s.includes('@TestBot')), 'the phone shows the code too')
   assert.equal(f.callCalls.length, 1)
 
-  await wait(20)
+  await f.clock.advance(POLL_MS)
   assert.equal(f.host.nav.top === app, false, 'still waiting while not paired')
   paired = true
-  await wait(30)
+  await f.clock.advance(POLL_MS)
   await f.settle()
 
   assert.equal(f.host.nav.top, app, 'back on the app')
@@ -105,7 +101,7 @@ test('going home while waiting stops the polling and leaves the send unsent', as
   await f.settle()
   f.host.nav.reset(f.host.home())
   const polls = f.telegramCalls.length
-  await wait(30)
+  await f.clock.advance(3 * POLL_MS)
   assert.equal(f.telegramCalls.length, polls, 'no polling after the screen left')
   assert.equal(f.callCalls.length, 1)
 })

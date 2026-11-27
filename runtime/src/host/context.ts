@@ -6,6 +6,7 @@ import type { ask, call, generate, GenerateOutcome, stt, telegramPair, telegramS
 import type { Page } from '@appmaker/shared'
 import type { CountdownEnd } from '../engine.ts'
 import type { AppsStore } from './apps.ts'
+import type { Clock } from './animate.ts'
 import type { Nav, Screen } from './screen.ts'
 
 export type { GenerateOutcome }
@@ -43,8 +44,8 @@ export interface Host {
   fakeHeard?: string
   /** Dev hook: skip the "no speech" check. */
   acceptSilence: boolean
-  /** How long the "HEARD" check stays up before the words are kept (ms). Tests make it short. */
-  heardMs?: number
+  /** Timers for screens that wait (the HEARD check, the pairing poll). Tests step a fake by hand. */
+  clock: Clock
   /** One awaited in-place text write for an animation frame (Display.update): false when the
    * glasses no longer show `page`, so the frame was dropped. Screens draw everything else via nav. */
   frame(page: Page, id: string, text: string): Promise<boolean>

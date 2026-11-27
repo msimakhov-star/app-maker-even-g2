@@ -12,8 +12,9 @@ import { card, cached, TONE, type CardSpec } from '../host/card.ts'
 export const TELEGRAM_CONNECTORS: readonly string[] = ['telegram.send', 'telegram.read', 'telegram.remind']
 
 /** How often the screen asks the server, and when it fetches a fresh code (the server forgets a
- * code after 10 minutes). An object so tests can make it fast. */
-export const TELEGRAM_TIMING = { pollMs: 2000, codeRefreshMs: 9 * 60 * 1000 }
+ * code after 10 minutes). */
+export const POLL_MS = 2000
+export const CODE_REFRESH_MS = 9 * 60 * 1000
 
 type State =
   | { kind: 'asking' }
@@ -41,9 +42,8 @@ export function telegramView(state: State): CardSpec {
  * `done` is called exactly once, after the screen has left the stack. */
 export function telegramScreen(host: Host, done: (paired: boolean) => void): Screen {
   let state: State = { kind: 'asking' }
-  let timer: ReturnType<typeof setInterval> | undefined
+  let pending: { cancel(): void } | undefined
   let finished = false
-  let checking = false
 
   const show = (next: State) => {
     state = next
@@ -53,8 +53,7 @@ export function telegramScreen(host: Host, done: (paired: boolean) => void): Scr
   function finish(paired: boolean) {
     if (finished) return
     finished = true
-    if (timer) clearInterval(timer)
-    timer = undefined
+    pending?.cancel()
     if (host.nav.isTop(self)) host.nav.pop()
     done(paired)
   }
@@ -64,7 +63,7 @@ export function telegramScreen(host: Host, done: (paired: boolean) => void): Scr
     try {
       const { code, botUsername } = await host.api.telegram.pair()
       if (finished) return
-      show({ kind: 'code', code, bot: botUsername, since: host.now() })
+      show({ kind: 'code', code, bot: botUsername, since: host.clock.now() })
       // Typing a code read off the glasses is the hard part, so the phone shows it too.
       host.status(`Telegram: send the code ${code} to @${botUsername} in Telegram`)
     } catch (e) {
@@ -75,10 +74,9 @@ export function telegramScreen(host: Host, done: (paired: boolean) => void): Scr
   }
 
   async function poll() {
-    if (finished || checking || state.kind !== 'code') return
-    checking = true
+    if (state.kind !== 'code') return
     try {
-      if (host.now() - state.since > TELEGRAM_TIMING.codeRefreshMs) return void (await newCode())
+      if (host.clock.now() - state.since > CODE_REFRESH_MS) return void (await newCode())
       const { paired } = await host.api.telegram.status()
       if (paired && !finished) {
         host.status('Telegram connected')
@@ -86,8 +84,16 @@ export function telegramScreen(host: Host, done: (paired: boolean) => void): Scr
       }
     } catch {
       // A missed poll is not an error the wearer needs to see: the next one tries again.
-    } finally {
-      checking = false
+    }
+  }
+
+  // One poll at a time: the next wait starts when the last poll is done, so a slow server is not piled up.
+  async function pollLoop() {
+    while (!finished) {
+      const wait = host.clock.wait(POLL_MS)
+      pending = wait
+      await wait.done
+      if (!finished) await poll()
     }
   }
 
@@ -99,8 +105,8 @@ export function telegramScreen(host: Host, done: (paired: boolean) => void): Scr
       if (input.kind === 'double') finish(false)
     },
     enter() {
-      if (finished || timer) return
-      timer = setInterval(() => void poll(), TELEGRAM_TIMING.pollMs)
+      if (finished || pending) return
+      void pollLoop()
       if (state.kind === 'asking') void newCode()
     },
     leave(removed) {

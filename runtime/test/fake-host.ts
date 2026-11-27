@@ -3,6 +3,7 @@
 // Not a test file itself (the test glob is test/*.test.ts).
 
 import { EXAMPLES, validateSpec, type AppSpec, type Page } from '@appmaker/shared'
+import type { Clock } from '../src/host/animate.ts'
 import type { GenerateOutcome, Host } from '../src/host/context.ts'
 import type { View } from '../src/host/display.ts'
 import { AppsStore } from '../src/host/apps.ts'
@@ -15,6 +16,39 @@ export const example = (key: string): AppSpec => {
   const r = validateSpec(EXAMPLES[key])
   if (!r.ok) throw new Error(`example ${key} is invalid`)
   return structuredClone(r.spec) // tests edit specs, and the examples are shared
+}
+
+/** A clock that only moves when a test calls advance(): waits end in time order, and the promise
+ * callbacks they start have run before advance() returns. */
+export class FakeClock implements Clock {
+  private time = 0
+  private timers: { at: number; end: () => void }[] = []
+  now = () => this.time
+  wait(ms: number) {
+    let end!: () => void
+    const done = new Promise<void>(r => (end = r))
+    const timer = { at: this.time + ms, end }
+    this.timers.push(timer)
+    return {
+      done,
+      cancel: () => {
+        this.timers = this.timers.filter(t => t !== timer)
+        end()
+      },
+    }
+  }
+  async advance(ms: number): Promise<void> {
+    const target = this.time + ms
+    for (;;) {
+      const next = this.timers.filter(t => t.at <= target).sort((a, b) => a.at - b.at)[0]
+      if (!next) break
+      this.timers = this.timers.filter(t => t !== next)
+      this.time = next.at
+      next.end()
+      await new Promise<void>(r => setImmediate(r))
+    }
+    this.time = target
+  }
 }
 
 /** A promise a test settles by hand. */
@@ -60,11 +94,13 @@ export interface Fake {
   send(input: Input): void
   /** Lets pending promise callbacks run. */
   settle(): Promise<void>
-  /** Stops every timer a screen started, so the test process can end. */
+  /** The clock the screens wait on: advance() it to let their timers fire. */
+  clock: FakeClock
+  /** Leaves every screen, which cancels the timers they started. */
   done(): void
 }
 
-export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[]; heardMs?: number } = {}): Fake {
+export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[] } = {}): Fake {
   const views: View[] = []
   const statuses: string[] = []
   const micLog: string[] = []
@@ -89,6 +125,7 @@ export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[]; heardMs?
   } as Pick<Fake, 'generate' | 'stt' | 'ask' | 'call' | 'telegram'>
   const telegramCalls: string[] = []
 
+  const fakeClock = new FakeClock()
   const frames: { page: Page; id: string; text: string }[] = []
   const frameResult = { ok: true }
   const nav = new Nav(v => void views.push(v))
@@ -130,7 +167,7 @@ export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[]; heardMs?
     server: 'fake-server',
     fakeHeard: opts.fakeHeard,
     acceptSilence: true,
-    heardMs: opts.heardMs ?? 40,
+    clock: fakeClock,
     frame: async (page, id, text) => {
       frames.push({ page, id, text })
       return frameResult.ok
@@ -155,6 +192,7 @@ export function fakeHost(opts: { fakeHeard?: string; saved?: AppSpec[]; heardMs?
     replies,
     telegramCalls,
     wall,
+    clock: fakeClock,
     topIds: () => topView().page.containers.map(c => c.id),
     // Every text container in order, one per line: a card splits a screen into title, body and gestures.
     topText: () =>

@@ -5,6 +5,7 @@
 
 import { waitForEvenAppBridge, type EvenHubEvent } from '@evenrealities/even_hub_sdk'
 import { ask, call, generate, stt, SERVER, telegramPair, telegramStatus } from './api.ts'
+import { realClock } from './host/animate.ts'
 import { AppsStore } from './host/apps.ts'
 import type { Host } from './host/context.ts'
 import { createDisplay } from './host/display.ts'
@@ -69,6 +70,7 @@ const host: Host = {
   clearReply,
   now: () => performance.now(),
   wall: () => Date.now(),
+  clock: realClock,
   away: new Map(),
   random: Math.random,
   server: SERVER,

@@ -1,12 +1,10 @@
 // The "HEARD" check after an app's listen action, driven through the fake host (the fake's
-// heard-delay is 40 ms, so the 2 second wait is not waited for).
+// fake clock is stepped by hand, so nothing waits in real time).
 import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
-import { isShortPhrase, wordCount } from '../src/screens/heard.ts'
+import { HEARD_MS, isShortPhrase, wordCount } from '../src/screens/heard.ts'
 import type { AppScreen } from '../src/screens/app.ts'
 import { example, fakeHost, tap, type Fake } from './fake-host.ts'
-
-const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
 /** Opens the shopping list and picks "Add by voice" with `phrase` as what the microphone hears. */
 async function addByVoice(t: TestContext, phrase: string): Promise<{ f: Fake; app: AppScreen }> {
@@ -38,7 +36,9 @@ test('a short phrase shows HEARD, and after the delay it is kept', async t => {
   assert.equal(f.host.nav.top.kind, 'heard')
   assert.match(f.topText(), /^Heard\nOat milk\ntap: keep  ·  double-tap: say again$/)
   assert.deepEqual(items(app), [])
-  await sleep(90)
+  await f.clock.advance(HEARD_MS - 1)
+  assert.equal(f.host.nav.top.kind, 'heard', 'still up just before the delay')
+  await f.clock.advance(1)
   assert.equal(f.host.nav.top, app)
   assert.deepEqual(items(app), ['Oat milk'])
 })
@@ -58,7 +58,7 @@ test('a double tap records again, and the second phrase is kept', async t => {
   await f.settle()
   assert.equal(f.host.nav.top.kind, 'heard')
   assert.match(f.topText(), /oat milk/)
-  await sleep(90)
+  await f.clock.advance(HEARD_MS)
   assert.deepEqual(items(app), ['oat milk'])
 })
 
@@ -84,6 +84,6 @@ test('leaving while HEARD is up adds nothing', async t => {
   const { f, app } = await addByVoice(t, 'bread')
   assert.equal(f.host.nav.top.kind, 'heard')
   f.host.nav.reset(f.host.home())
-  await sleep(90)
+  await f.clock.advance(HEARD_MS)
   assert.deepEqual(items(app), [])
 })

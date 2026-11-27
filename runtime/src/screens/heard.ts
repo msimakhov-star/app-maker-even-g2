@@ -28,13 +28,18 @@ export const isShortPhrase = (text: string): boolean => {
 }
 
 export function heardScreen(host: Host, words: string, decide: (choice: HeardChoice) => void): Screen {
-  let timer: ReturnType<typeof setTimeout> | undefined
+  let timer: { cancel(): void } | undefined
   let decided = false
+  // Forget the timer before cancelling: cancel() resolves the wait, and that must not count as a timeout.
+  const stopTimer = () => {
+    const t = timer
+    timer = undefined
+    t?.cancel()
+  }
   const finish = (choice: HeardChoice) => {
     if (decided) return
     decided = true
-    if (timer) clearTimeout(timer)
-    timer = undefined
+    stopTimer()
     decide(choice)
   }
   const drawn = card({ title: 'Heard', body: [{ text: clip(words, 40) }], footer: ['tap: keep', 'double-tap: say again'] })
@@ -43,17 +48,18 @@ export function heardScreen(host: Host, words: string, decide: (choice: HeardCho
     view: () => drawn,
     enter() {
       if (timer || decided) return
-      timer = setTimeout(() => {
+      const wait = host.clock.wait(HEARD_MS)
+      timer = wait
+      void wait.done.then(() => {
+        if (timer !== wait) return
         // No input: it is kept, so most people never do anything.
-        timer = undefined
         // Decide before popping, so the leave(true) that pop() causes finds it decided.
         finish('keep')
         if (host.nav.isTop(self)) host.nav.pop()
-      }, host.heardMs ?? HEARD_MS)
+      })
     },
     leave(removed) {
-      if (timer) clearTimeout(timer)
-      timer = undefined
+      stopTimer()
       // Removed without a choice (the wearer went home): nothing goes back to the app.
       if (removed) finish('gone')
     },
