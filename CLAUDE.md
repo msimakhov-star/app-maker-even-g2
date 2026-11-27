@@ -118,6 +118,7 @@ Gestures seen in the simulator:
 - Dev hooks for automated checks: `VITE_FAKE_HEARD="text"` makes every voice prompt return that text without touching the microphone; `VITE_VOICE_ACCEPT_SILENCE=1` skips the "no speech heard" check so room noise goes through the whole pipeline to `/stt`.
 - Menu picks arrive as `menuItemClickEvent.itemID`, wrapped in FOREGROUND_ENTER (4) and FOREGROUND_EXIT (5) events.
 - The page inside the simulator reports itself as hidden. When the simulator window is covered by other windows, page timers slow down and then stop until the next input, so a countdown appears frozen. Keep the window visible when you check a countdown. With the window visible the countdown kept real time over 30 seconds (checked 25 Nov).
+- A covered simulator window also holds back the server's replies and the microphone audio, not only timers (measured 27 Nov): a reply the server sent in 6 seconds reached the page 40 seconds later, at the next input, and audio chunks were lost, so "Count my push ups" became "Counting workshops". The page stays awake for about 2 seconds after each input. Keep the simulator window in front while you talk to it and while it makes the app.
 - A list rebuild puts the selection back on the first row: the SDK has no field to keep the selected row. Not checked on real glasses.
 
 ## Safety rules for generated apps (part of the score)
