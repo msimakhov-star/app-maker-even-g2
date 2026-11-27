@@ -150,6 +150,19 @@ export function hostName(header: string | undefined): string {
   return h.split(':')[0] ?? ''
 }
 
+/** True when `origin` is an http(s) page on the host this request was sent to. hostAllowed still
+ * refuses a Host that is a name we do not know, so this never trusts a stranger's domain. */
+export function sameHost(origin: string, host: string | undefined): boolean {
+  let url: URL
+  try {
+    url = new URL(origin)
+  } catch {
+    return false
+  }
+  const name = url.hostname.replace(/^\[|\]$/g, '').toLowerCase()
+  return (url.protocol === 'http:' || url.protocol === 'https:') && name !== '' && name === hostName(host)
+}
+
 /** Reads `Device <id>.<secret>`. Anything else is no credentials at all. */
 export function parseAuth(header: string | undefined): Creds | null {
   const m = /^Device ([A-Za-z0-9_-]{1,64})\.([A-Za-z0-9_-]{1,128})$/.exec(header?.trim() ?? '')
@@ -163,15 +176,18 @@ export class Lock {
     private counter = new DailyCounter(),
   ) {}
 
-  /** CORS headers for a request from `origin`. An origin not on the list gets none, so the browser blocks it. */
-  corsHeaders(origin: string | undefined): Record<string, string> {
+  /** CORS headers for a request from `origin` to `host`. An origin gets them when it is listed, or when
+   * it is a page on this same machine (same host name, another port): the app's default server is
+   * "the host that served me", so a laptop that changes network keeps working without a new list.
+   * Any other origin gets none, so the browser blocks it. */
+  corsHeaders(origin: string | undefined, host?: string): Record<string, string> {
     const base = {
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       'Access-Control-Max-Age': '86400',
       Vary: 'Origin',
     }
-    return origin && this.config.origins.includes(origin) ? { ...base, 'Access-Control-Allow-Origin': origin } : base
+    return origin && (this.config.origins.includes(origin) || sameHost(origin, host)) ? { ...base, 'Access-Control-Allow-Origin': origin } : base
   }
 
   /** DNS rebinding always arrives with the attacker's own domain in Host. So an IP address, localhost or a

@@ -27,7 +27,7 @@ export function createApp(deps: { lock: Lock; routes: Record<string, Handler> })
       res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(json))
     try {
       // The phone WebView enforces CORS on top of the app.json whitelist.
-      for (const [name, value] of Object.entries(lock.corsHeaders(req.headers.origin))) res.setHeader(name, value)
+      for (const [name, value] of Object.entries(lock.corsHeaders(req.headers.origin, req.headers.host))) res.setHeader(name, value)
       if (req.method === 'OPTIONS') return res.writeHead(204).end()
       const host = lock.hostAllowed(req.headers.host)
       if (!host.ok) return send(host.status, host.json)

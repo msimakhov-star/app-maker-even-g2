@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ApiError, request } from '../src/api.ts'
+import { ApiError, request, serverUrl } from '../src/api.ts'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
@@ -39,4 +39,17 @@ test('a call that hangs times out with a clear message', async () => {
 
 test('no network is a clear message, not a TypeError', async () => {
   await failsWith(request('Asking', async () => { throw new TypeError('fetch failed') }, 1000), 'Cannot reach the server', 0)
+})
+
+test('the server is VITE_SERVER_URL, else the host that served the page, else localhost', () => {
+  const page = (hostname: string, protocol = 'http:') => ({ protocol, hostname })
+  assert.equal(serverUrl({ VITE_SERVER_URL: 'https://api.example' }, page('192.168.1.20')), 'https://api.example')
+  // A laptop that moved network: the page's new address is the server's new address.
+  assert.equal(serverUrl({}, page('192.168.1.20')), 'http://192.168.1.20:8787')
+  assert.equal(serverUrl({}, page('172.20.10.2')), 'http://172.20.10.2:8787')
+  assert.equal(serverUrl({ VITE_SERVER_PORT: '8790' }, page('localhost')), 'http://localhost:8790')
+  assert.equal(serverUrl({}, page('[::1]')), 'http://[::1]:8787')
+  // No web page (node:test, a packaged file:// app): the old default.
+  assert.equal(serverUrl(undefined, undefined), 'http://localhost:8787')
+  assert.equal(serverUrl({}, page('', 'file:')), 'http://localhost:8787')
 })

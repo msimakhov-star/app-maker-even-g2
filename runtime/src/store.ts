@@ -94,13 +94,21 @@ export function uniqueName(name: string, taken: string[]): string {
   }
 }
 
+/** A random id. Not crypto.randomUUID: browsers offer it only on https or localhost, and the
+ * glasses load the page over plain http from the laptop's network address, where it is missing
+ * and every "make an app" failed. getRandomValues works on any page. */
+export function newId(): string {
+  const b = crypto.getRandomValues(new Uint8Array(16))
+  return Array.from(b, x => x.toString(16).padStart(2, '0')).join('')
+}
+
 export function addApp(
   apps: SavedApp[],
   spec: AppSpec,
   now: number,
 ): { apps: SavedApp[]; app: SavedApp; dropped?: SavedApp } {
   const app: SavedApp = {
-    id: crypto.randomUUID(),
+    id: newId(),
     spec: { ...spec, name: uniqueName(spec.name, apps.map(a => a.spec.name)) },
     state: structuredClone(spec.state),
     savedAt: now,

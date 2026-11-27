@@ -99,7 +99,7 @@ Copy `.env.example` to `server/.env`. Every key stays on the server.
 `npm run check` runs the type checks and all tests.
 `npm run sim:check -w runtime` runs every example on the simulator (opens a window, uses ports 5180 and 9899) and fails on a blank screen or a console error.
 
-On real glasses: **never tried.** Our reading of the code, not tested, is that it needs four things: the runtime started with `VITE_SERVER_URL=http://<your-lan-ip>:8787` (its default is `http://localhost:8787`, `runtime/src/api.ts`), that server origin in the network whitelist of `runtime/app.json` (it now lists only `http://localhost:8787`), the page origin `http://<your-lan-ip>:5173` in `ALLOWED_ORIGINS`, and then `npx evenhub qr --url http://<your-lan-ip>:5173` scanned in the Even Realities app (developer mode). Treat the demo as simulator only.
+On real glasses: **never tried.** Our reading of the code, not tested, is that it needs three things: the runtime started with `--host` (with no `VITE_SERVER_URL` it calls the server on the same machine that served the page, port 8787 or `VITE_SERVER_PORT`, so a laptop that changes network needs only a new QR code; `runtime/src/api.ts`), that server origin in the network whitelist of `runtime/app.json` (it now lists only `http://localhost:8787`), and then `npx evenhub qr --url http://<your-lan-ip>:5173` scanned in the Even Realities app (developer mode). The server accepts a page from its own host on any port without an `ALLOWED_ORIGINS` entry (`sameHost` in `server/src/lock.ts`). Treat the demo as simulator only.
 
 ## Repo layout
 

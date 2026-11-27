@@ -168,3 +168,17 @@ test('removeApp and byRecent', () => {
   assert.deepEqual(c.apps.map(x => x.spec.name), ['A', 'B', 'C'])
   assert.deepEqual(removeApp(c.apps, b.app.id).map(x => x.spec.name), ['A', 'C'])
 })
+
+test('saving works on a plain http page, where crypto.randomUUID is missing', () => {
+  // The glasses load the page from the laptop's network address over http: not a secure context.
+  const desc = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(crypto), 'randomUUID')!
+  Object.defineProperty(Object.getPrototypeOf(crypto), 'randomUUID', { value: undefined, configurable: true })
+  try {
+    const { app } = addApp([], spec(), 100)
+    const { app: other } = addApp([app], spec(), 101)
+    assert.match(app.id, /^[0-9a-f]{32}$/)
+    assert.notEqual(app.id, other.id)
+  } finally {
+    Object.defineProperty(Object.getPrototypeOf(crypto), 'randomUUID', desc)
+  }
+})

@@ -85,6 +85,19 @@ test('CORS allows only the listed origins', () => {
   assert.match(lock.corsHeaders('http://localhost:5173')['Access-Control-Allow-Headers']!, /Authorization/)
 })
 
+test('CORS also allows a page served by this same host on another port', () => {
+  const lock = new Lock(config({ origins: ['http://localhost:5173'] }))
+  const allow = (origin: string, host: string) => lock.corsHeaders(origin, host)['Access-Control-Allow-Origin']
+  assert.equal(allow('http://192.168.1.20:5173', '192.168.1.20:8787'), 'http://192.168.1.20:5173')
+  assert.equal(allow('http://localhost:5180', 'localhost:8790'), 'http://localhost:5180')
+  assert.equal(allow('http://[::1]:5173', '[::1]:8787'), 'http://[::1]:5173')
+  // Another machine, a scheme that is not a web page, an opaque origin: none get in.
+  assert.equal(allow('http://192.168.1.21:5173', '192.168.1.20:8787'), undefined)
+  assert.equal(allow('file://192.168.1.20', '192.168.1.20:8787'), undefined)
+  assert.equal(allow('null', '192.168.1.20:8787'), undefined)
+  assert.equal(lock.corsHeaders('http://192.168.1.20:5173')['Access-Control-Allow-Origin'], undefined)
+})
+
 test('parseAuth accepts only the Device scheme', () => {
   assert.deepEqual(parseAuth('Device abc.def'), { id: 'abc', secret: 'def' })
   assert.equal(parseAuth('Device abc'), null)

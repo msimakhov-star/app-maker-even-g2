@@ -5,8 +5,23 @@ import { validateSpec, type AppSpec } from '@appmaker/shared'
 import { createStorage, pageStorage } from './host/storage.ts'
 import { authHeader, DeviceIdentity, parseCreds, type Creds, type KeyValue } from './device.ts'
 
-// `env` is undefined when this file runs under node:test instead of Vite.
-export const SERVER = (import.meta.env?.VITE_SERVER_URL as string | undefined) ?? 'http://localhost:8787'
+export const DEFAULT_SERVER_PORT = '8787'
+
+/** Where our server is. VITE_SERVER_URL wins; otherwise the same machine that served this page, on the
+ * server's port. So the glasses reach the laptop by whatever address the page came from, and a laptop
+ * that changes network needs only a new QR code, not a rebuild. */
+export function serverUrl(env: { VITE_SERVER_URL?: string; VITE_SERVER_PORT?: string } | undefined, page: { protocol: string; hostname: string } | undefined): string {
+  if (env?.VITE_SERVER_URL) return env.VITE_SERVER_URL
+  const port = env?.VITE_SERVER_PORT || DEFAULT_SERVER_PORT
+  if (page && (page.protocol === 'http:' || page.protocol === 'https:') && page.hostname) {
+    const host = page.hostname.includes(':') && !page.hostname.startsWith('[') ? `[${page.hostname}]` : page.hostname
+    return `${page.protocol}//${host}:${port}`
+  }
+  return `http://localhost:${port}`
+}
+
+// `env` is undefined when this file runs under node:test instead of Vite, and so is `location`.
+export const SERVER = serverUrl(import.meta.env as { VITE_SERVER_URL?: string; VITE_SERVER_PORT?: string } | undefined, typeof location === 'undefined' ? undefined : location)
 
 // Imported lazily: the SDK needs the phone WebView, and this file also runs under node:test.
 async function bridgeStorage(): Promise<KeyValue | null> {
