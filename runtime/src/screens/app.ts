@@ -29,12 +29,11 @@ let screenCount = 0
 
 export function appScreen(host: Host, session: Session, savedId?: string): AppScreen {
   let retired = false
-  let timer: ReturnType<typeof setInterval> | undefined
-  /** Counts running action sequences and countdown ticks, so the countdown never ticks in the middle of one. */
+  let ticker: { cancel(): void } | undefined
+  /** Counts running action sequences (gesture, menu pick, a countdown's `then`, the reopen resume).
+   * While one is still waiting (on the server, a confirm, the microphone) no other starts, and the
+   * countdown does not tick, so the actions never run twice at once. */
   let busy = 0
-  /** Counts running action sequences only. A gesture or a menu pick while one is still waiting
-   * (on the server, a confirm, the microphone) is ignored, so the actions never run twice at once. */
-  let running = 0
   // It measures real elapsed time instead of trusting the interval, because the WebView can delay timers.
   const clock = new CountdownClock(() => host.now())
 
@@ -44,10 +43,16 @@ export function appScreen(host: Host, session: Session, savedId?: string): AppSc
 
   const hostMenu = () => (self.savedId ? HOST_SAVED : HOST_UNSAVED)
 
-  /** Keeps a state change of a saved app. Called after an action sequence, after a countdown's
-   * `then` and when the app is removed from the stack, never on every tick. */
-  function saveState() {
+  /** Writes the state of a saved app. */
+  function persist() {
     if (self.savedId && host.apps.find(self.savedId)) host.apps.saveState(self.savedId, self.session.state)
+  }
+
+  /** Keeps a state change of a saved app after an action sequence or a countdown's `then`, never on
+   * every tick. Does nothing once the screen is retired or off the stack: leaving already saved, and
+   * a late action must not overwrite that. */
+  function saveState() {
+    if (!retired && host.nav.has(self)) persist()
   }
 
   const io: Io = {
@@ -91,58 +96,84 @@ export function appScreen(host: Host, session: Session, savedId?: string): AppSc
       }),
   }
 
-  async function runInApp(actions: Action[] | undefined, extra?: Record<string, StateValue>) {
+  /** Runs one action sequence while holding the guard that keeps any other from starting. */
+  async function exclusive<T>(work: () => Promise<T>): Promise<T> {
     busy++
-    running++
     try {
-      await runActions(self.session, actions, io, extra)
-    } catch (e) {
-      host.status(`Action failed: ${(e as Error).message}`, true)
+      return await work()
     } finally {
       busy--
-      running--
+    }
+  }
+
+  async function runInApp(actions: Action[] | undefined, extra?: Record<string, StateValue>) {
+    try {
+      await exclusive(() => runActions(self.session, actions, io, extra))
+    } catch (e) {
+      host.status(`Action failed: ${(e as Error).message}`, true)
     }
     host.nav.redraw()
     if (actions?.length) saveState()
   }
 
+  /** Runs `fn` every `ms` on the host clock (not setInterval), so tests step it with the fake clock. */
+  function every(ms: number, fn: () => void): { cancel(): void } {
+    let stopped = false
+    let wait = host.clock.wait(ms)
+    const loop = (): void => {
+      void wait.done.then(() => {
+        if (stopped) return
+        fn()
+        wait = host.clock.wait(ms)
+        loop()
+      })
+    }
+    loop()
+    return {
+      cancel() {
+        stopped = true
+        wait.cancel()
+      },
+    }
+  }
+
   function tick() {
+    // While an action sequence runs the clock is not asked, so its baseline stays where it was.
+    if (busy > 0) return
+    // A resume that enter() postponed (a confirm covered the app mid-sequence) runs now; tick only
+    // runs while this screen is on top, so the covered time still comes off the countdown.
+    if (host.away.get(awayKey())) return resumeAway()
     const page = currentPage(self.session)
     const key = page.countdown?.key
     if (key === undefined || !(Number(self.session.state[key]) > 0)) {
       clock.elapsed(null, false)
       return
     }
-    // While an action sequence runs the clock is not asked, so its baseline stays where it was.
-    if (busy > 0) return
     const seconds = clock.elapsed(page, true)
     if (seconds < 1) return
     const reachedZero = seconds >= Number(self.session.state[key])
-    busy++
-    tickCountdown(self.session, seconds, io)
+    exclusive(() => tickCountdown(self.session, seconds, io))
       .then(changed => {
         if (changed) host.nav.redraw()
         // Only when the countdown ended (its `then` ran), not on every tick.
         if (changed && reachedZero) saveState()
       })
       .catch(e => host.status(`Countdown failed: ${(e as Error).message}`, true))
-      .finally(() => busy--)
   }
 
   /** On return: the seconds that passed while away come off the countdown, and its `then` runs once if it ran out. */
   function resumeAway() {
     const end = host.away.get(awayKey())
-    if (!end) return
+    // Left in place while a sequence waits (a confirm covered the app and was closed): the next tick resumes it.
+    if (!end || busy > 0) return
     host.away.delete(awayKey())
-    busy++
-    resumeCountdown(self.session, end, host.wall(), io)
+    exclusive(() => resumeCountdown(self.session, end, host.wall(), io))
       .then(changed => {
         if (!changed) return
         host.nav.redraw()
         saveState()
       })
       .catch(e => host.status(`Countdown failed: ${(e as Error).message}`, true))
-      .finally(() => busy--)
   }
 
   function askDelete() {
@@ -191,25 +222,29 @@ export function appScreen(host: Host, session: Session, savedId?: string): AppSc
     retire: () => void (retired = true),
     view: () => ({ page: currentPage(self.session), state: self.session.state, hostMenu: hostMenu() }),
     enter() {
-      if (timer) return
+      if (ticker) return
       clock.elapsed(null, false) // a baseline from before it was covered would count that time
       resumeAway()
-      timer = setInterval(tick, 250)
+      ticker = every(250, tick)
     },
     leave(removed) {
-      if (timer) clearInterval(timer)
-      timer = undefined
+      ticker?.cancel()
+      ticker = undefined
       // Remembered before the clock forgets its baseline, so the part of a second already gone counts.
       const end = retired ? null : countdownEnd(self.session, host.wall(), clock.pendingMs())
-      if (end) host.away.set(awayKey(), end)
+      // A still-valid end from an earlier cover of the same sequence stays: it was never resumed, so
+      // `left` still counts from before that cover and its end time is the right one.
+      const pending = host.away.get(awayKey())
+      const stillValid = pending && end && pending.page === end.page && pending.key === end.key && pending.left === end.left
+      if (end && !stillValid) host.away.set(awayKey(), end)
       clock.elapsed(null, false)
       // Saved when removed from the stack (home, exit), not when only covered by a confirm or a notice.
-      if (removed && !retired) saveState()
+      if (removed && !retired) persist()
     },
     on(input) {
       switch (input.kind) {
         case 'menu': {
-          if (running > 0) return
+          if (busy > 0) return
           const page = currentPage(self.session)
           const own = page.menu?.length ?? 0
           if (input.id <= own) return void runInApp(page.menu?.[input.id - 1]?.do)
@@ -220,7 +255,7 @@ export function appScreen(host: Host, session: Session, savedId?: string): AppSc
         case 'tap':
         case 'swipe_up':
         case 'swipe_down': {
-          if (running > 0) return
+          if (busy > 0) return
           const page = currentPage(self.session)
           const list = input.kind === 'tap' ? input.list : undefined
           if (list) {
