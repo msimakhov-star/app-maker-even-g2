@@ -2,40 +2,17 @@
 // uses, so app.json whitelists just this one.
 
 import { validateSpec, type AppSpec } from '@appmaker/shared'
+import { createStorage, pageStorage } from './host/storage.ts'
 import { authHeader, DeviceIdentity, parseCreds, type Creds, type KeyValue } from './device.ts'
 
 // `env` is undefined when this file runs under node:test instead of Vite.
 export const SERVER = (import.meta.env?.VITE_SERVER_URL as string | undefined) ?? 'http://localhost:8787'
 
 // Imported lazily: the SDK needs the phone WebView, and this file also runs under node:test.
-// Writes to the bridge AND the page's own localStorage, like the saved apps: the simulator does
-// not keep bridge storage across restarts (checked 25 Nov), and each new launch would otherwise
-// register a new device. Each side fails alone.
 async function bridgeStorage(): Promise<KeyValue | null> {
   if (typeof window === 'undefined') return null // node:test: no WebView, no bridge
   const { waitForEvenAppBridge } = await import('@evenrealities/even_hub_sdk')
-  const bridge = await waitForEvenAppBridge()
-  const page = () => window.localStorage
-  return {
-    async get(key) {
-      const v = await bridge.getLocalStorage(key).catch(() => '')
-      if (v) return v
-      try {
-        return page()?.getItem(key) ?? ''
-      } catch {
-        return ''
-      }
-    },
-    async set(key, value) {
-      const ok = await bridge.setLocalStorage(key, value).catch(() => false)
-      try {
-        page()?.setItem(key, value)
-        return true
-      } catch {
-        return ok
-      }
-    },
-  }
+  return createStorage(await waitForEvenAppBridge(), pageStorage())
 }
 
 /** Every failed call to our server, with a message that is fit for the glasses (plan 002). */

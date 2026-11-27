@@ -12,41 +12,13 @@ import { createDisplay } from './host/display.ts'
 import { InputReader } from './host/input.ts'
 import { phoneLink } from './host/phone-link.ts'
 import { Nav } from './host/screen.ts'
+import { createStorage, pageStorage } from './host/storage.ts'
 import { attachPhone, clearReply, publish, setDetail, setReply, setStatus } from './phone.ts'
 import { homeScreen } from './screens/home.ts'
-import type { KeyValue } from './store.ts'
 
 const bridge = await waitForEvenAppBridge()
 
-/** Writes to the bridge AND to the page's own localStorage: a host that does not persist its
- * bridge storage (the simulator, say) must not lose the wearer's apps. Each side fails alone. */
-const kv: KeyValue = {
-  async set(key, value) {
-    try {
-      await bridge.setLocalStorage(key, value)
-    } catch (e) {
-      setStatus(`Bridge storage failed: ${(e as Error).message}`, true)
-    }
-    try {
-      window.localStorage.setItem(key, value)
-    } catch {
-      // Private mode or a blocked store: the bridge copy is still there.
-    }
-  },
-  async get(key) {
-    try {
-      const v = await bridge.getLocalStorage(key)
-      if (v) return v
-    } catch {
-      // Fall through to the page's own storage.
-    }
-    try {
-      return window.localStorage.getItem(key) ?? ''
-    } catch {
-      return ''
-    }
-  },
-}
+const kv = createStorage(bridge, pageStorage(), text => setStatus(text, true))
 
 // Loaded once, before the first draw of home.
 const apps = await AppsStore.load(kv, setStatus)

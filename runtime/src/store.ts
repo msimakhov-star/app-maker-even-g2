@@ -13,7 +13,7 @@ export interface SavedApp {
 
 export interface KeyValue {
   get(key: string): Promise<string>
-  set(key: string, value: string): Promise<void>
+  set(key: string, value: string): Promise<unknown>
 }
 
 /** The v2 in the key is the spec version: a later spec version must not read these as its own. */
