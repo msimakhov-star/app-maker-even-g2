@@ -9,7 +9,7 @@ import { TONE } from './card.ts'
 import { questionScreen } from '../screens/question.ts'
 import { migrateState } from '../store.ts'
 import type { GenerateOutcome, Host } from './context.ts'
-import { hear, MISS_TEXT, sttNotice } from './hear.ts'
+import { hear, sttNotice } from './hear.ts'
 import type { Screen } from './screen.ts'
 
 /** An example is only tried out: it is not kept unless the wearer picks "Keep this app". */
@@ -170,7 +170,7 @@ export async function createByVoice(host: Host): Promise<void> {
     host.status(sttNotice(heard.error), true)
     return host.nav.reset(noticeScreen(host, { title: 'Voice', body: [{ text: sttNotice(heard.error) }], footer: ['tap: back'] }))
   }
-  host.nav.reset(noticeScreen(host, { title: 'Voice', body: [{ text: MISS_TEXT[heard.miss] }], footer: ['tap: back'] }))
+  host.nav.reset(noticeScreen(host, { title: 'Voice', body: [{ text: heard.notice }], footer: ['tap: back'] }))
 }
 
 export async function changeByVoice(host: Host, app: AppScreen): Promise<void> {
@@ -183,7 +183,8 @@ export async function changeByVoice(host: Host, app: AppScreen): Promise<void> {
     return place(host, app, noticeScreen(host, { title: 'Voice', body: [{ text: sttNotice(heard.error) }], footer: ['tap: back to your app'] }, back, back))
   }
   // Nothing heard: the same notice as when making an app, then back to the app (hear() already wrote the numbers).
-  host.status(MISS_TEXT[heard.miss])
+  const notice = heard.notice
+  host.status(notice)
   const back = () => host.nav.popTo(app)
-  place(host, app, noticeScreen(host, `${MISS_TEXT[heard.miss]}\n\nTap: back to your app`, back, back))
+  place(host, app, noticeScreen(host, `${notice}\n\nTap: back to your app`, back, back))
 }

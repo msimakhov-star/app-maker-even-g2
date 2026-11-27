@@ -1,6 +1,7 @@
 // Which recordings are worth sending to speech to text.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { missText } from '../src/host/hear.ts'
 import { Recording, SAMPLE_RATE, verdict } from '../src/voice.ts'
 
 function chunk(amplitude: number, ms: number): Uint8Array {
@@ -39,4 +40,12 @@ test('speech of enough length is usable', () => {
 test('with silence accepted, no audio is still silent and a short clip is still short', () => {
   assert.equal(verdict(new Recording(() => 0), 'tap', true), 'silent')
   assert.equal(verdict(recorded(50, 200), 'tap', true), 'short')
+})
+
+test('miss text names the gesture of the flow that recorded (#126)', () => {
+  assert.equal(missText('silent', true), "Didn't hear anything. Hold, speak, then release.")
+  assert.equal(missText('silent', false), "Didn't hear anything. Tap, speak, then tap.")
+  assert.equal(missText('short', true), 'Too short. Hold while you speak.')
+  assert.equal(missText('short', false), 'Too short. Speak, then tap.')
+  assert.equal(missText('cancelled', false), 'Cancelled.')
 })

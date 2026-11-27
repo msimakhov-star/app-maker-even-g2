@@ -555,7 +555,7 @@ test('app: "Change by voice" with nothing heard shows the notice, then a tap ret
   f.send(tap()) // ends the recording with no audio
   await f.settle()
   assert.deepEqual(f.micLog, ['start', 'stop'])
-  assert.match(f.topText(), /Didn't hear anything/)
+  assert.match(f.topText(), /Didn't hear anything\. Tap, speak, then tap\./)
   assert.equal(f.generateCalls.length, generated)
   f.send(tap())
   assert.equal(f.host.nav.top, app)

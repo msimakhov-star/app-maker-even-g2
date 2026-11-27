@@ -101,7 +101,8 @@ test('Recording: a new loud chunk restarts the silence timer', () => {
   assert.equal(rec.shouldStop(true), null)
 })
 
-test('Recording: no_speech after 6000 ms of quiet chunks', () => {
+test('Recording: no_speech after 10000 ms of quiet chunks', () => {
+  assert.equal(NO_SPEECH_MS, 10000)
   const { rec, at } = clocked()
   rec.add(chunk(QUIET, 100))
   at(NO_SPEECH_MS - 1)

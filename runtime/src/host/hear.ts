@@ -8,12 +8,16 @@ import { verdict, type Miss } from '../voice.ts'
 import type { Host } from './context.ts'
 import type { Screen } from './screen.ts'
 
-export type { Miss }
-
-export const MISS_TEXT: Record<Miss, string> = {
-  silent: "Didn't hear anything. Hold, speak, then release.",
-  short: 'Too short. Hold while you speak.',
-  cancelled: 'Cancelled.',
+// The wording follows the gesture of the flow that recorded: hold and release at home, tap and tap elsewhere.
+export const missText = (miss: Miss, holdToTalk: boolean): string => {
+  switch (miss) {
+    case 'silent':
+      return `Didn't hear anything. ${holdToTalk ? 'Hold, speak, then release.' : 'Tap, speak, then tap.'}`
+    case 'short':
+      return holdToTalk ? 'Too short. Hold while you speak.' : 'Too short. Speak, then tap.'
+    case 'cancelled':
+      return 'Cancelled.'
+  }
 }
 
 export const sttNotice = (e: unknown) =>
@@ -24,7 +28,8 @@ export const sttNotice = (e: unknown) =>
 /** `screen` is what hear() left on top. With the dev hook (no microphone) nothing was pushed, and it is the screen that was on top. */
 export type Heard =
   | { ok: true; text: string; screen: Screen }
-  | { ok: false; miss: Miss; screen: Screen }
+  /** `notice` is the finished sentence for this flow's gesture; callers show it and never rebuild it. */
+  | { ok: false; notice: string; screen: Screen }
   | { ok: false; error: unknown; screen: Screen }
   /** The wearer left while the words were being worked out. Nothing is on the stack for the caller to handle. */
   | { ok: false; stale: true }
@@ -48,10 +53,9 @@ export async function hear(host: Host, prompt: string, opts: { holdToTalk: boole
   const bytes = rec.rec.bytes()
   const miss = verdict(rec.rec, why, host.acceptSilence)
   // The loudness figure is there so the speech threshold can be tuned with a real voice.
-  host.status(
-    `Recorded ${rec.rec.seconds().toFixed(1)}s, ${bytes.length} bytes, peak ${rec.rec.peak} (ended: ${why})${miss ? `. ${MISS_TEXT[miss]}` : ''}`,
-  )
-  if (miss) return { ok: false, miss, screen: rec }
+  const notice = miss ? missText(miss, opts.holdToTalk) : ''
+  host.status(`Recorded ${rec.rec.seconds().toFixed(1)}s, ${bytes.length} bytes, peak ${rec.rec.peak} (ended: ${why})${notice ? `. ${notice}` : ''}`)
+  if (miss) return { ok: false, notice, screen: rec }
 
   const working = busyScreen(host, { title: 'Working out what you said', body: [] })
   host.nav.replace(working)
@@ -65,6 +69,6 @@ export async function hear(host: Host, prompt: string, opts: { holdToTalk: boole
   // The wearer double-tapped home while the words were being worked out: the reply is too late.
   if (!host.nav.isTop(working)) return { ok: false, stale: true }
   if (failure) return { ok: false, error: failure.error, screen: working }
-  if (!text) return { ok: false, miss: 'silent', screen: working }
+  if (!text) return { ok: false, notice: missText('silent', opts.holdToTalk), screen: working }
   return { ok: true, text, screen: working }
 }

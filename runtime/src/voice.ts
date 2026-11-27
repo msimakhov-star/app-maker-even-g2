@@ -5,7 +5,9 @@ export const SAMPLE_RATE = 16000
 export const MAX_SECONDS = 15 // hard cap for one recording
 export const MIN_SECONDS = 0.5 // shorter than this is an accidental press
 export const SILENCE_STOP_MS = 1500 // stop this long after the speaker goes quiet
-export const NO_SPEECH_MS = 6000 // give up when nobody speaks
+// Give up when nobody speaks. Only the tap-to-stop flow runs this clock (the hold flow ends on release),
+// and its wearer may hesitate before speaking, so it is longer than the silence after speech.
+export const NO_SPEECH_MS = 10000
 export const SPEECH_RMS = 300 // a chunk louder than this counts as speech
 
 const BYTES_PER_SECOND = SAMPLE_RATE * 2 // 16-bit mono
