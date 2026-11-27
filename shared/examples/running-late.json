@@ -2,12 +2,14 @@
   "version": 2,
   "name": "Running late",
   "about": "One tap tells the group chat you are 5 minutes late",
-  "state": { "status": "Tap: tell the group I'm late" },
+  "state": { "status": "5 minutes late?" },
   "start": "main",
   "pages": {
     "main": {
       "containers": [
-        { "id": "msg", "type": "text", "text": "{status}", "input": true }
+        { "id": "title", "type": "text", "text": "RUNNING LATE" },
+        { "id": "msg", "type": "text", "text": "{status}", "input": true },
+        { "id": "hint", "type": "text", "text": "Tap: send to the group" }
       ],
       "on": {
         "tap": [

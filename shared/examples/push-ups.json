@@ -9,7 +9,7 @@
       "containers": [
         { "id": "title", "type": "text", "text": "PUSH-UPS" },
         { "id": "count", "type": "text", "text": "{count}", "input": true },
-        { "id": "hint", "type": "text", "text": "Tap +1   Swipe down: reset\n{status}" }
+        { "id": "hint", "type": "text", "text": "Tap +1   Swipe down: reset\nMenu: tap, then hold\n{status}" }
       ],
       "on": {
         "tap": [{ "do": "add", "key": "count", "by": 1 }],

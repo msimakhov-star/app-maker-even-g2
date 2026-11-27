@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { fill, validateSpec, type AppSpec } from '../src/index.ts'
+import { fill, validateSpec, type Action, type AppSpec, type Page } from '../src/index.ts'
 
 const examplesDir = join(import.meta.dirname, '..', 'examples')
 const load = (file: string) => JSON.parse(readFileSync(join(examplesDir, file), 'utf8')) as AppSpec
@@ -18,10 +18,29 @@ const assertError = (spec: unknown, fragment: string) => {
   assert.ok(errors.some(e => e.includes(fragment)), `expected an error containing "${fragment}", got:\n${errors.join('\n')}`)
 }
 
-for (const file of readdirSync(examplesDir).filter(f => f.endsWith('.json'))) {
+const exampleFiles = readdirSync(examplesDir).filter(f => f.endsWith('.json'))
+
+for (const file of exampleFiles) {
   test(`example ${file} is valid`, () => {
     const r = validateSpec(load(file))
     assert.deepEqual(r.ok ? [] : r.errors, [])
+  })
+}
+
+// A bare result line (for example after a failed send) must not be all the wearer sees.
+// The same shape the generation prompt names: a call with confirm. Top-level gesture and menu actions only;
+// no example nests calls deeper.
+const sendsWithConfirm = (p: Page) =>
+  ([...Object.values(p.on ?? {}).flat(), ...(p.menu ?? []).flatMap(m => m.do)] as Action[]).some(a => a.do === 'call' && a.confirm)
+
+for (const file of exampleFiles) {
+  const spec = load(file)
+  const sendPages = Object.entries(spec.pages).filter(([, p]) => sendsWithConfirm(p))
+  if (!sendPages.length) continue
+  test(`example ${file} keeps a gesture hint line next to its send status`, () => {
+    for (const [name, p] of sendPages) {
+      assert.ok(p.containers.some(c => c.type === 'text' && /Tap|Swipe|Menu/.test(c.text ?? '')), `page ${name} has a send but no hint text`)
+    }
   })
 }
 

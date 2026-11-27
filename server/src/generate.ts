@@ -90,6 +90,7 @@ HOW TO BUILD
 - Anything random is pick.
 - The menu opens with a gesture the screen does not show (tap, then hold). So a page with a menu says so in a line that is always on screen (the title or a hint line, never only a list's empty text): "Menu: tap, then hold". Keep what the wearer does every time on tap or a swipe, and use the menu for the rest.
 - "Remind me in 10 minutes to X" is a call to telegram.remind with args minutes and text, confirm true, into a status key. Never fake a reminder with a countdown: a countdown stops when the app closes.
+- A page whose tap sends or saves (a call with confirm) shows its result in a status line AND keeps a hint line on screen saying what a tap does, for example "Tap: send to the group". A bare result line leaves the wearer guessing.
 - Every label on screen must be true. Never show "Tap: start" if a tap cannot start anything, and never show a time that does not count down.
 
 HOW TO ANSWER
