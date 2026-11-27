@@ -43,6 +43,13 @@ test('a short phrase shows HEARD, and after the delay it is kept', async t => {
   assert.deepEqual(items(app), ['Oat milk'])
 })
 
+test('inside an app "Thank you" is kept: it can be the message the wearer wants sent', async t => {
+  const { f, app } = await addByVoice(t, 'Thank you.')
+  f.send({ kind: 'tap' })
+  await f.settle()
+  assert.deepEqual(items(app), ['Thank you'])
+})
+
 test('a tap keeps it at once', async t => {
   const { f, app } = await addByVoice(t, 'bread')
   f.send({ kind: 'tap' })

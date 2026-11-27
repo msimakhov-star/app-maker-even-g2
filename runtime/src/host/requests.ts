@@ -9,7 +9,8 @@ import { TONE } from './card.ts'
 import { questionScreen } from '../screens/question.ts'
 import { migrateState } from '../store.ts'
 import type { GenerateOutcome, Host } from './context.ts'
-import { hear, sttNotice } from './hear.ts'
+import { hear, missText, sttNotice, type Heard } from './hear.ts'
+import { isSilencePhrase } from '../voice.ts'
 import type { Screen } from './screen.ts'
 
 /** An example is only tried out: it is not kept unless the wearer picks "Keep this app". */
@@ -162,8 +163,12 @@ export async function openRequest(host: Host, request: string, { answer, change,
   }
 }
 
+/** Whisper's words for silence are not a request: the wearer gets the nothing-heard notice instead. */
+const asRequest = (heard: Heard, holdToTalk: boolean): Heard =>
+  heard.ok && isSilencePhrase(heard.text) ? { ok: false, notice: missText('silent', holdToTalk), screen: heard.screen } : heard
+
 export async function createByVoice(host: Host): Promise<void> {
-  const heard = await hear(host, 'Say the app you want.', { holdToTalk: true })
+  const heard = asRequest(await hear(host, 'Say the app you want.', { holdToTalk: true }), true)
   if (heard.ok) return void openRequest(host, heard.text)
   if ('stale' in heard) return
   if ('error' in heard) {
@@ -174,7 +179,7 @@ export async function createByVoice(host: Host): Promise<void> {
 }
 
 export async function changeByVoice(host: Host, app: AppScreen): Promise<void> {
-  const heard = await hear(host, 'Say the change.', { holdToTalk: false })
+  const heard = asRequest(await hear(host, 'Say the change.', { holdToTalk: false }), false)
   if (heard.ok) return openRequest(host, heard.text, { change: app })
   if ('stale' in heard) return
   if ('error' in heard) {

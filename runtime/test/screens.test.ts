@@ -86,6 +86,15 @@ test('home long press with the dev hook creates an app by voice and keeps it', a
   assert.ok(f.statuses.some(s => s.startsWith('Running "')))
 })
 
+test("home long press: Whisper's \"Thank you.\" for silence is not a request", async t => {
+  const f = make(t, { fakeHeard: ' Thank you. ' })
+  f.send({ kind: 'long_press' })
+  await f.settle()
+  assert.equal(f.generateCalls.length, 0)
+  assert.equal(f.host.apps.list().length, 0)
+  assert.equal(f.host.nav.top.kind, 'notice')
+})
+
 // ---- My apps ----------------------------------------------------------------------
 
 test('My apps: a row opens that saved app with its saved state', t => {

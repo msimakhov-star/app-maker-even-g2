@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cleanTranscript, MAX_PCM_BYTES, NO_PROVIDER_ERROR, pcmToWav, pickStt, transcribePcm, type Stt } from '../src/stt.ts'
+import { cleanTranscript, DEFAULT_PROMPT, MAX_PCM_BYTES, NO_PROVIDER_ERROR, pcmToWav, pickStt, transcribePcm, type Stt } from '../src/stt.ts'
 
 const pcm = (n: number) => Buffer.alloc(n)
 
@@ -66,6 +66,12 @@ test('HTTP provider: request shape, success, failures', async () => {
   assert.equal(auth, 'Bearer k')
   assert.equal(form?.get('model'), 'whisper-large-v3-turbo')
   assert.ok(form?.get('file') instanceof Blob)
+  // The prompt of app words goes with every request; STT_PROMPT replaces it, and empty sends none.
+  assert.equal(form?.get('prompt'), DEFAULT_PROMPT)
+  await pickStt({ STT_API_KEY: 'k', STT_PROMPT: 'Gym words: sets, reps.' }, ok)!.transcribe(pcmToWav(pcm(4)))
+  assert.equal(form?.get('prompt'), 'Gym words: sets, reps.')
+  await pickStt({ STT_API_KEY: 'k', STT_PROMPT: '' }, ok)!.transcribe(pcmToWav(pcm(4)))
+  assert.equal(form?.get('prompt'), null)
 
   const custom = pickStt({ STT_API_KEY: 'k', STT_BASE_URL: 'https://x.test/v1/', STT_MODEL: 'm' }, ok)!
   await custom.transcribe(pcmToWav(pcm(4)))

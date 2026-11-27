@@ -98,3 +98,13 @@ export function verdict(rec: Pick<Recording, 'bytes' | 'seconds' | 'heardSpeech'
   if (!rec.heardSpeech && !acceptSilence) return 'silent'
   return null
 }
+
+/** Whole replies Whisper gives for silence or room noise: on 25 and 27 Nov silence came back from the
+ * large model as "Thank you.". As an app request, or a change to one, such a reply means nothing was
+ * said. Inside a made app it is kept: "Thank you" can be the very message the wearer wants sent. */
+export const SILENCE_PHRASES = ['thank you', 'thank you very much', 'thanks for watching', 'thank you for watching', 'bye', 'you']
+
+export function isSilencePhrase(text: string): boolean {
+  const bare = text.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, '').replace(/\s+/g, ' ').trim()
+  return SILENCE_PHRASES.includes(bare)
+}

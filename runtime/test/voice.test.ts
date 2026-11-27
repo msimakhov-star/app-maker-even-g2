@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { MAX_SECONDS, NO_SPEECH_MS, Recording, SAMPLE_RATE, SILENCE_STOP_MS, rms } from '../src/voice.ts'
+import { MAX_SECONDS, NO_SPEECH_MS, Recording, SAMPLE_RATE, SILENCE_STOP_MS, isSilencePhrase, rms } from '../src/voice.ts'
 import { stt } from '../src/api.ts'
 
 /** `ms` of constant-amplitude 16-bit little-endian samples. */
@@ -188,4 +188,9 @@ test('stt: a non-JSON error body falls back to a generic message', async () => {
       return true
     })
   })
+})
+
+test("isSilencePhrase: Whisper's words for silence, alone, and nothing else", () => {
+  for (const silence of [' Thank you.\n', 'Thanks for watching!', 'thank you very much', ' you', 'Bye.']) assert.equal(isSilencePhrase(silence), true, silence)
+  for (const real of ['Tell Anna thank you', 'A thank you card list', 'A 30 second rest timer', '']) assert.equal(isSilencePhrase(real), false, real)
 })

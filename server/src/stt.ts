@@ -17,6 +17,12 @@ export const TIMEOUT_MS = 20_000
 export const DEFAULT_BASE_URL = 'https://api.groq.com/openai/v1'
 export const DEFAULT_MODEL = 'whisper-large-v3-turbo'
 export const NO_PROVIDER_ERROR = 'Speech-to-text is not set up: add STT_API_KEY to server/.env'
+/** Whisper reads a prompt as the text spoken just before, so it leans towards these words. Measured on
+ * 27 Nov against local whisper.cpp (large-v3-turbo), 20 phrases in 5 voices, 100 clips per condition
+ * (server/eval/stt-bench.py): word errors fell from 16% to 13% on a quiet headset microphone and from
+ * 56% to 45% with people talking nearby; on clean speech the change was within run-to-run noise.
+ * Groq was not measured. STT_PROMPT replaces it; STT_PROMPT= (empty) sends none. */
+export const DEFAULT_PROMPT = 'A small app for my glasses: a timer, a list, a counter, a reminder or a message.'
 
 /** Wrap raw PCM s16le 16 kHz mono in a 44-byte WAV header, in memory. */
 export function pcmToWav(pcm: Buffer): Buffer {
@@ -47,14 +53,22 @@ export function checkPcm(pcm: unknown): string | null {
 
 export function pickStt(env: NodeJS.ProcessEnv = process.env, fetchImpl: typeof fetch = fetch): Stt | null {
   if (!env.STT_API_KEY) return env.STT_FAKE_TEXT ? fakeStt(env.STT_FAKE_TEXT) : null
-  return openAiCompatibleStt(env.STT_API_KEY, env.STT_BASE_URL || DEFAULT_BASE_URL, env.STT_MODEL || DEFAULT_MODEL, fetchImpl)
+  return openAiCompatibleStt({
+    apiKey: env.STT_API_KEY,
+    baseUrl: env.STT_BASE_URL || DEFAULT_BASE_URL,
+    model: env.STT_MODEL || DEFAULT_MODEL,
+    prompt: (env.STT_PROMPT ?? DEFAULT_PROMPT).trim(),
+    fetchImpl,
+  })
 }
 
 function fakeStt(text: string): Stt {
   return { name: 'stt:fake', transcribe: async () => text }
 }
 
-function openAiCompatibleStt(apiKey: string, baseUrl: string, model: string, fetchImpl: typeof fetch): Stt {
+type HttpStt = { apiKey: string; baseUrl: string; model: string; prompt: string; fetchImpl: typeof fetch }
+
+function openAiCompatibleStt({ apiKey, baseUrl, model, prompt, fetchImpl }: HttpStt): Stt {
   return {
     name: `stt:${model}`,
     async transcribe(wav) {
@@ -62,6 +76,7 @@ function openAiCompatibleStt(apiKey: string, baseUrl: string, model: string, fet
       form.append('file', new Blob([new Uint8Array(wav)], { type: 'audio/wav' }), 'speech.wav')
       form.append('model', model)
       form.append('response_format', 'json')
+      if (prompt) form.append('prompt', prompt)
       let res: Response
       try {
         res = await fetchImpl(`${baseUrl.replace(/\/+$/, '')}/audio/transcriptions`, {
