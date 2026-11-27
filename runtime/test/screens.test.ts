@@ -8,7 +8,7 @@ import { DEMO_REQUESTS } from '../src/screens/examples.ts'
 import type { AppScreen } from '../src/screens/app.ts'
 import { noticeScreen } from '../src/screens/message.ts'
 import { busyScreen } from '../src/screens/message.ts'
-import { confirmScreen } from '../src/screens/confirm.ts'
+import { CONFIRM_GRACE_MS, confirmScreen } from '../src/screens/confirm.ts'
 import { deferred, example, fakeHost, tap, type Fake } from './fake-host.ts'
 
 const make = (t: TestContext, opts: Parameters<typeof fakeHost>[0] = {}): Fake => {
@@ -367,6 +367,7 @@ test('app: "Keep this app", then a confirm, returns to the same app object and i
   await f.settle()
   assert.match(f.topText(), /Save to Notion/)
   assert.notEqual(f.host.nav.top, app)
+  await f.clock.advance(CONFIRM_GRACE_MS)
   f.send(tap()) // yes
   await f.settle()
   assert.equal(f.host.nav.top, app)
@@ -466,6 +467,7 @@ const confirmOver = async (f: Fake) => {
   const app = await openExample(f, pushUps())
   const answers: boolean[] = []
   f.host.nav.push(confirmScreen(f.host, 'Sure?', yes => void answers.push(yes)))
+  await f.clock.advance(CONFIRM_GRACE_MS) // a tap before this is ignored
   return { app, answers }
 }
 

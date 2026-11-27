@@ -3,6 +3,7 @@
 import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import type { AppScreen } from '../src/screens/app.ts'
+import { CONFIRM_GRACE_MS } from '../src/screens/confirm.ts'
 import { POLL_MS, telegramView } from '../src/screens/telegram.ts'
 import { example, fakeHost, tap, type Fake } from './fake-host.ts'
 
@@ -22,6 +23,7 @@ async function sendFromRunningLate(f: Fake): Promise<AppScreen> {
   f.send(tap()) // the app's tap: asks to confirm
   await f.settle()
   assert.match(f.topText(), /Send to Telegram\?/)
+  await f.clock.advance(CONFIRM_GRACE_MS)
   f.send(tap()) // yes
   await f.settle()
   return app
