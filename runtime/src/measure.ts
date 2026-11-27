@@ -31,7 +31,8 @@ const page: Page = {
 const clockText = (i: number) => `${String(Math.floor((600 - i) / 60)).padStart(2, '0')}:${String((600 - i) % 60).padStart(2, '0')}`
 
 function payloadFor(clock: string) {
-  const r = renderPage(page, { clock })
+  // Big numbers off: this page times text updates, and "10:00" would otherwise become a tile.
+  const r = renderPage(page, { clock }, [], { big: { numbers: false, countdown: false } })
   return { containerTotalNum: r.containerTotalNum, textObject: r.textObject, listObject: r.listObject }
 }
 

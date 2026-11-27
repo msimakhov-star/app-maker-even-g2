@@ -1,6 +1,7 @@
 // Turns one page of a spec (plus current state) into SDK page containers.
 
 import {
+  ImageContainerProperty,
   ListContainerProperty,
   ListItemContainerProperty,
   MenuContainerProperty,
@@ -8,12 +9,17 @@ import {
   TextContainerProperty,
 } from '@evenrealities/even_hub_sdk'
 import { fill, isTicked, LIMITS, UNTICKED, type ListContainer, type Page, type StateValue } from '@appmaker/shared'
+import { bigNumbers, SWITCHES, type BigNumber, type BigSwitches } from './host/pixel/numbers.ts'
 
 export interface RenderedPage {
   containerTotalNum: number
   textObject: TextContainerProperty[]
   listObject: ListContainerProperty[]
   menuObject?: MenuContainerProperty
+  /** Only when a big number is drawn (host/pixel/numbers.ts); absent otherwise, so a page without
+   * one renders exactly as before. */
+  imageObject?: ImageContainerProperty[]
+  bigNumbers?: BigNumber[]
 }
 
 const DEFAULT_EMPTY = '(empty)'
@@ -60,13 +66,15 @@ export interface DrawOptions {
   tones?: Record<string, number>
   /** Padding inside every container (default 4). */
   padding?: number
+  /** Big-number switches; tests set them, the app uses the ones in host/pixel/numbers.ts. */
+  big?: BigSwitches
 }
 
 export function renderPage(
   page: Page,
   state: Record<string, StateValue>,
   hostMenu: string[] = [],
-  { tones, padding = 4 }: DrawOptions = {},
+  { tones, padding = 4, big: bigSwitches = SWITCHES }: DrawOptions = {},
 ): RenderedPage {
   const n = page.containers.length
   const inputIndex = Math.max(0, page.containers.findIndex(c => c.input))
@@ -134,7 +142,10 @@ export function renderPage(
       })
     : undefined
 
-  return { containerTotalNum: n, textObject, listObject, menuObject }
+  const base: RenderedPage = { containerTotalNum: n, textObject, listObject, menuObject }
+  // Made apps only: host screens (they pass tones) keep their own layout and text frames.
+  const big = tones === undefined ? bigNumbers(page, state, base, bigSwitches) : null
+  return big ? { ...base, ...big } : base
 }
 
 /** The text containers whose content or brightness changed, when that is ALL that changed between
@@ -149,6 +160,8 @@ export function textOnlyChanges(prev: RenderedPage, next: RenderedPage): TextCon
       lists: r.listObject,
       menu: r.menuObject,
       texts: r.textObject.map(t => ({ ...t, content: undefined, textColor: undefined })),
+      // Where the big-number tiles are is the shape; the digits in them are not (display.ts writes them).
+      images: r.imageObject,
     })
   if (shape(prev) !== shape(next)) return null
   if (next.textObject.some((t, i) => t.textColor === undefined && prev.textObject[i]!.textColor !== undefined)) return null

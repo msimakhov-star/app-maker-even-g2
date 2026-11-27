@@ -5,6 +5,7 @@
 
 import {
   CreateStartUpPageContainer,
+  ImageRawDataUpdate,
   OsEventTypeList,
   RebuildPageContainer,
   waitForEvenAppBridge,
@@ -14,6 +15,7 @@ import { EXAMPLES, tickText, validateSpec, type AppSpec, type Gesture, type Page
 import tally from '../../server/eval/results/latest.json'
 import { newSession, runActions, type Io, type Session } from './engine.ts'
 import { formatHarnessLine, HARNESS_DONE } from './harness-log.ts'
+import { numberBytes } from './host/pixel/numbers.ts'
 import { isPlaceholder, renderPage } from './render.ts'
 
 const bridge = await waitForEvenAppBridge()
@@ -66,6 +68,7 @@ function draw(page: Page, state: Record<string, StateValue>, then?: () => void) 
     textObject: r.textObject.length ? r.textObject : undefined,
     listObject: r.listObject.length ? r.listObject : undefined,
     menuObject: r.menuObject,
+    ...(r.imageObject ? { imageObject: r.imageObject } : {}),
   }
   drawing = drawing
     .then(async () => {
@@ -76,6 +79,9 @@ function draw(page: Page, state: Record<string, StateValue>, then?: () => void) 
       } else {
         await bridge.rebuildPageContainer(new RebuildPageContainer(payload))
       }
+      // Big numbers (host/pixel/numbers.ts): every tile is written after the page draws.
+      for (const b of r.bigNumbers ?? [])
+        await bridge.updateImageRawData(new ImageRawDataUpdate({ containerID: b.containerID, containerName: b.containerName, imageData: numberBytes(b) }))
       then?.()
     })
     .catch(e => console.error(`HARNESS draw failed: ${(e as Error).message}`))

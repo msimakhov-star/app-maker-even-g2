@@ -3,6 +3,8 @@
 
 import {
   CreateStartUpPageContainer,
+  ImageRawDataUpdate,
+  ImageRawDataUpdateResult,
   RebuildPageContainer,
   TextContainerProperty,
   TextContainerUpgrade,
@@ -10,6 +12,7 @@ import {
 } from '@evenrealities/even_hub_sdk'
 import type { Page, StateValue } from '@appmaker/shared'
 import { renderPage, textOnlyChanges, type RenderedPage } from '../render.ts'
+import { numberBytes } from './pixel/numbers.ts'
 
 export interface View {
   page: Page
@@ -21,11 +24,12 @@ export interface View {
   padding?: number
 }
 
-/** The three bridge calls drawing needs, so a test can fake them. */
+/** The bridge calls drawing needs, so a test can fake them. */
 export interface DrawBridge {
   createStartUpPageContainer(container: CreateStartUpPageContainer): Promise<StartUpPageCreateResult>
   rebuildPageContainer(container: RebuildPageContainer): Promise<boolean>
   textContainerUpgrade(container: TextContainerUpgrade): Promise<boolean>
+  updateImageRawData(data: ImageRawDataUpdate): Promise<ImageRawDataUpdateResult>
 }
 
 /** `report` is told about draw problems (it is an error line, shown on the phone). */
@@ -43,6 +47,31 @@ export function createDisplay(bridge: DrawBridge, report: (text: string) => void
   let drawing: Promise<unknown> = Promise.resolve()
   /** The last thing sent to the glasses, to tell a text-only change from a real one. */
   let last: { page: Page; rendered: RenderedPage } | null = null
+  /** What each big-number tile on the glasses shows now (container ID to text). Emptied by every
+   * create or rebuild, so the tiles of a new page are all written after it draws. */
+  let tiles = new Map<number, string>()
+  /** Counts show() calls, so a draw can tell a newer one is queued behind it. */
+  let queued = 0
+
+  /** Writes the big-number tiles that differ from what the glasses show, one at a time. Stops as
+   * soon as a newer show() is queued: that one writes the newest number (or draws another page,
+   * whose container IDs repeat), so fast taps cost one write, not one per tap. */
+  async function writeTiles(r: RenderedPage, mine: number): Promise<void> {
+    for (const b of r.bigNumbers ?? []) {
+      if (mine !== queued) return
+      if (tiles.get(b.containerID) === b.text) continue
+      const result = await bridge.updateImageRawData(
+        new ImageRawDataUpdate({ containerID: b.containerID, containerName: b.containerName, imageData: numberBytes(b) }),
+      )
+      if (!ImageRawDataUpdateResult.isSuccess(ImageRawDataUpdateResult.normalize(result))) {
+        // The next draw rebuilds the page and sends every tile again.
+        last = null
+        tiles = new Map()
+        return report(`updateImageRawData failed: ${String(result)}`)
+      }
+      tiles.set(b.containerID, b.text)
+    }
+  }
 
   /** Serialises writes to the glasses: the BLE queue cannot take overlapping rebuilds. */
   function show({ page, state = {}, hostMenu = [], tones, padding }: View) {
@@ -52,7 +81,9 @@ export function createDisplay(bridge: DrawBridge, report: (text: string) => void
       textObject: r.textObject.length ? r.textObject : undefined,
       listObject: r.listObject.length ? r.listObject : undefined,
       menuObject: r.menuObject,
+      ...(r.imageObject ? { imageObject: r.imageObject } : {}),
     }
+    const mine = ++queued
     const work = async () => {
       // Same page and only text changed (a countdown tick): update the text in place.
       // A rebuild would redraw everything and reset a list's selection. Decided here, when
@@ -74,10 +105,11 @@ export function createDisplay(bridge: DrawBridge, report: (text: string) => void
           )
         if (ok) {
           last = { page, rendered: r }
-          return
+          return writeTiles(r, mine)
         }
         // The glasses refused the update: fall back to a full rebuild.
       }
+      tiles = new Map()
       if (!created) {
         const result = await bridge.createStartUpPageContainer(new CreateStartUpPageContainer(payload))
         created = result === 0
@@ -94,6 +126,7 @@ export function createDisplay(bridge: DrawBridge, report: (text: string) => void
         return report('rebuildPageContainer failed: the glasses refused the page')
       }
       last = { page, rendered: r }
+      await writeTiles(r, mine)
     }
     // A failed draw must not break the chain, or every later draw would be skipped. `last` is
     // cleared so the next draw is a full rebuild instead of a text update on a page that is not there.

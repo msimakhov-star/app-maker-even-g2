@@ -1,11 +1,13 @@
 // Drawing: one failed draw must not freeze the display.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { ImageRawDataUpdateResult } from '@evenrealities/even_hub_sdk'
 import type { Page } from '@appmaker/shared'
 import { createDisplay, type DrawBridge } from '../src/host/display.ts'
 
 const page = (id: string): Page => ({ containers: [{ id, type: 'text', text: id, input: true }] })
-const counter: Page = { containers: [{ id: 'n', type: 'text', text: '{count}', input: true }] }
+// Not the whole text, so it stays text: a lone '{count}' is drawn as big digits (big-numbers.test.ts).
+const counter: Page = { containers: [{ id: 'n', type: 'text', text: 'Count: {count}', input: true }] }
 
 function fakeBridge() {
   const calls: string[] = []
@@ -25,6 +27,7 @@ function fakeBridge() {
       calls.push('upgrade')
       return plan.upgrade.shift() ?? true
     },
+    updateImageRawData: async () => (calls.push('image'), ImageRawDataUpdateResult.success),
   }
   const reports: string[] = []
   const display = createDisplay(bridge, text => void reports.push(text))
@@ -100,6 +103,7 @@ test('a brightness-only change of the same page reaches the glasses as a text up
       sent.push(JSON.parse(JSON.stringify(u)))
       return true
     },
+    updateImageRawData: async () => ImageRawDataUpdateResult.success,
   }
   const display = createDisplay(bridge, () => {})
   const p = page('a')
@@ -118,6 +122,7 @@ test('a text update on a page without tones sends no textColor', async () => {
       sent.push(JSON.stringify(u))
       return true
     },
+    updateImageRawData: async () => ImageRawDataUpdateResult.success,
   }
   const display = createDisplay(bridge, () => {})
   await display.show({ page: counter, state: { count: 1 } })
@@ -132,6 +137,7 @@ test('update: a frame is one in-place text write that keeps the tone, and a stal
     createStartUpPageContainer: async () => 0 as never,
     rebuildPageContainer: async () => (sent.push('rebuild'), true),
     textContainerUpgrade: async u => (sent.push(JSON.stringify(u)), true),
+    updateImageRawData: async () => ImageRawDataUpdateResult.success,
   }
   const display = createDisplay(bridge, () => {})
   const a = page('a')
