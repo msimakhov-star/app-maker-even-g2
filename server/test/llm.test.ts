@@ -157,3 +157,23 @@ test('a refusal stays a plain error, so it becomes the generic 500 (#55)', async
   assert.ok(!(caught instanceof PublicError))
   assert.deepEqual(errorReply(caught), { status: 500, json: { error: GENERIC_500 } })
 })
+
+test('budgetMs becomes one abort signal for the whole call, retries included', async () => {
+  const signals: (AbortSignal | undefined)[] = []
+  const client: MessagesClient = {
+    messages: {
+      async create(_b, options) {
+        signals.push(options?.signal)
+        return { stop_reason: 'end_turn', content: [{ type: 'text', text: 'ok' }], usage } as Anthropic.Message
+      },
+    },
+  }
+  await anthropicLlm('k', 'm', client, {}).text({ system: 's', user: 'u' })
+  await anthropicLlm('k', 'm', client, {}).text({ system: 's', user: 'u', budgetMs: 5000 })
+  assert.equal(signals[0], undefined)
+  assert.ok(signals[1] instanceof AbortSignal && !signals[1].aborted)
+})
+
+test('an abort from the deadline reads as too slow, not as an Anthropic fault', () => {
+  assert.equal(describeApiError(new Anthropic.APIUserAbortError()), 'The model took too long to answer')
+})

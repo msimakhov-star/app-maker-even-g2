@@ -3,7 +3,7 @@
 // 576x288 monochrome glasses with one fixed font, so the server enforces the
 // format itself instead of trusting the model.
 
-import { pickLlm, type Llm } from './llm.ts'
+import { DEADLINE_MS, pickLlm, type Llm } from './llm.ts'
 
 export const MAX_ANSWER_CHARS = 200
 // Thinking tokens count against the cap, so leave room beyond the ~60 tokens of the answer.
@@ -30,10 +30,10 @@ export function cleanAnswer(raw: string): string {
   return text.slice(0, MAX_ANSWER_CHARS).trimEnd()
 }
 
-export async function askAi(prompt: string, llm: Llm | null = pickLlm()): Promise<string> {
+export async function askAi(prompt: string, llm: Llm | null = pickLlm(), budgetMs = DEADLINE_MS.ask): Promise<string> {
   if (!llm) return NO_PROVIDER_ANSWER
   // Model errors are left to throw: the endpoint turns them into a 500 with the message.
-  const raw = await llm.text({ system: ASK_SYSTEM, user: prompt, maxTokens: MAX_OUTPUT_TOKENS })
+  const raw = await llm.text({ system: ASK_SYSTEM, user: prompt, maxTokens: MAX_OUTPUT_TOKENS, budgetMs })
   const answer = cleanAnswer(raw)
   if (!answer) throw new Error('The model returned an empty answer')
   return answer

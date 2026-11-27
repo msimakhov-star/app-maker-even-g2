@@ -4,7 +4,7 @@
 
 import { readFileSync } from 'node:fs'
 import { EXAMPLES, GESTURES, LIMITS, validateSpec, type AppSpec, type Countdown, type Page } from '@appmaker/shared'
-import { pickLlm, type Llm } from './llm.ts'
+import { DEADLINE_MS, pickLlm, type Llm } from './llm.ts'
 import { lintSpec } from './lint.ts'
 
 export type GenerateReply =
@@ -18,7 +18,10 @@ export type GenerateInput = { request: string; current?: unknown; answer?: strin
  * firstErrors: why the first answer was rejected (parse or validation errors), present only when it was.
  * The eval records it: without it a first-time miss in the tally has no known cause (#83). */
 export type GenerateResult = GenerateReply & { attempts: number; lint?: { first: string[]; left: string[] }; firstErrors?: string[] }
-export type GenerateOptions = { examples?: boolean }
+/** budgetMs: total time for the model calls. minRepairMs: a repair round needs at least this much left. */
+export type GenerateOptions = { examples?: boolean; budgetMs?: number; minRepairMs?: number }
+/** A repair call takes as long as the first (typically 5 to 10 s, the slowest seen about 30 s), so less than this is a gamble. */
+export const MIN_REPAIR_MS = 15_000
 
 const REQUEST_CHARS = 500
 const ANSWER_CHARS = 64
@@ -381,7 +384,9 @@ export async function generateApp(input: GenerateInput, llm: Llm | null = pickLl
   const user = buildUserPrompt({ request, current, answer: input.answer })
   const hasAnswer = Boolean(input.answer)
 
-  const first = await llm.text({ system, user })
+  const started = Date.now()
+  const budgetMs = opts.budgetMs ?? DEADLINE_MS.generate
+  const first = await llm.text({ system, user, budgetMs })
   const a = check(first, hasAnswer)
   if (a.ok && !a.lint.length) return { ...a.reply, attempts: 1 }
 
@@ -392,18 +397,25 @@ export async function generateApp(input: GenerateInput, llm: Llm | null = pickLl
   const firstLint = a.ok ? a.lint : []
   const firstErrors = a.ok ? {} : { firstErrors: a.errors }
 
+  // The first answer was fine apart from lint: a missing or failed extra call must not cost the person their app.
+  const keepFirst = (ok: Extract<Checked, { ok: true }>) => ({ ...dropLyingClosest(ok), attempts: 2, ...withLint(firstLint, firstLint) })
+  const left = budgetMs - (Date.now() - started)
+  if (left < (opts.minRepairMs ?? MIN_REPAIR_MS)) {
+    if (a.ok) return { ...keepFirst(a), attempts: 1 }
+    return { kind: 'error', errors: ['The model ran out of time to fix the app, try again'], attempts: 1, ...firstErrors }
+  }
+
   let second: string
   try {
-    second = await llm.text({ system, user: repairUser })
+    second = await llm.text({ system, user: repairUser, budgetMs: left })
   } catch (e) {
-    // The first answer was fine apart from lint: a failed extra call must not cost the person their app.
-    if (a.ok) return { ...dropLyingClosest(a), attempts: 2, ...withLint(firstLint, firstLint) }
+    if (a.ok) return keepFirst(a)
     throw e
   }
   const b = check(second, hasAnswer)
   if (b.ok) return { ...dropLyingClosest(b), attempts: 2, ...withLint(firstLint, b.lint), ...firstErrors }
   // Lint can only ever cost one more round, never the app itself.
-  if (a.ok) return { ...dropLyingClosest(a), attempts: 2, ...withLint(firstLint, firstLint) }
+  if (a.ok) return keepFirst(a)
   return { kind: 'error', errors: b.errors, attempts: 2, ...firstErrors }
 }
 

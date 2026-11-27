@@ -60,3 +60,10 @@ test('model errors propagate, and an empty answer is an error', async () => {
   await assert.rejects(askAi('x', boom), /rate limited/)
   await assert.rejects(askAi('x', fake('  **  ')), /empty/)
 })
+
+test('ask passes its deadline to the model, shorter than the glasses wait of 30 s', async () => {
+  const llm = fake('ok')
+  await askAi('hi', llm)
+  const budget = (llm.calls[0] as { budgetMs?: number }).budgetMs!
+  assert.ok(budget > 0 && budget < 30_000)
+})

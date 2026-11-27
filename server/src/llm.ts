@@ -12,8 +12,9 @@ import { PublicError } from './body.ts'
 
 export interface Llm {
   name: string
-  /** maxTokens: optional output cap, used only by ask. Without it generate's behaviour is unchanged. */
-  text(input: { system: string; user: string; maxTokens?: number }): Promise<string>
+  /** maxTokens: optional output cap, used only by ask. Without it generate's behaviour is unchanged.
+   * budgetMs: the most this call may take in total, retries included; it ends sooner than the per-call timeout when smaller. */
+  text(input: { system: string; user: string; maxTokens?: number; budgetMs?: number }): Promise<string>
 }
 
 /** Cheapest model first (owner's explicit choice); override with GENERATE_MODEL. */
@@ -24,6 +25,11 @@ export const modelOf = (env: NodeJS.ProcessEnv = process.env) => env.GENERATE_MO
 export const DEFAULT_TIMEOUT_MS = 30_000
 /** The CLI has a slow start, so it never gets less than this. */
 export const CLI_MIN_TIMEOUT_MS = 60_000
+
+/** Total time an endpoint may spend on the model. The glasses give up after 60 s (generate) and 30 s (ask)
+ * in runtime/src/api.ts; this leaves 10 s and 5 s for the network, so the server never works (and bills)
+ * for an answer nobody is waiting for. A budget beats the per-call timeouts above, the CLI floor included. */
+export const DEADLINE_MS = { generate: 50_000, ask: 25_000 } as const
 
 export function timeoutOf(env: NodeJS.ProcessEnv = process.env): number {
   const n = Number(env.LLM_TIMEOUT_MS)
@@ -50,7 +56,7 @@ export const thinkingOff = (env: NodeJS.ProcessEnv = process.env) => env.LLM_THI
 
 /** The only part of the SDK client this file uses, so a test can pass a fake. */
 export interface MessagesClient {
-  messages: { create(body: Anthropic.MessageCreateParamsNonStreaming): Promise<Anthropic.Message> }
+  messages: { create(body: Anthropic.MessageCreateParamsNonStreaming, options?: { signal?: AbortSignal }): Promise<Anthropic.Message> }
 }
 
 export function anthropicLlm(
@@ -61,7 +67,7 @@ export function anthropicLlm(
 ): Llm {
   return {
     name: `anthropic:${model}`,
-    async text({ system, user, maxTokens }) {
+    async text({ system, user, maxTokens, budgetMs }) {
       let msg: Anthropic.Message
       const started = Date.now()
       try {
@@ -73,7 +79,8 @@ export function anthropicLlm(
           // The ~16 KB prompt is identical on every call, so cache it. Nothing per-request may go in this block.
           system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
           messages: [{ role: 'user', content: user }],
-        })
+        // One signal for the whole call: aborting it also stops the SDK's retry, which the per-attempt timeout cannot.
+        }, budgetMs === undefined ? undefined : { signal: AbortSignal.timeout(budgetMs) })
       } catch (e) {
         // The full API message stays in the server log: it can carry request detail the wearer should not see.
         console.error(`[llm] Anthropic call failed: ${(e as Error).message}`)
@@ -102,8 +109,8 @@ export function describeApiError(e: unknown): string {
   if (e instanceof Anthropic.NotFoundError) return 'Anthropic does not know this model, check GENERATE_MODEL'
   if (e instanceof Anthropic.BadRequestError) return 'Anthropic rejected the request'
   if (e instanceof Anthropic.RateLimitError) return 'Anthropic rate limit reached, try again shortly'
-  // The timeout error extends APIConnectionError, so it must come first.
-  if (e instanceof Anthropic.APIConnectionTimeoutError || e instanceof Anthropic.RequestTimeoutError) return 'The model took too long to answer'
+  // The timeout error extends APIConnectionError, so it must come first. An abort here is our own deadline signal.
+  if (e instanceof Anthropic.APIUserAbortError || e instanceof Anthropic.APIConnectionTimeoutError || e instanceof Anthropic.RequestTimeoutError) return 'The model took too long to answer'
   if (e instanceof Anthropic.APIConnectionError) return 'Could not reach Anthropic'
   if (e instanceof Anthropic.APIError) return 'Anthropic had an error, try again'
   return (e as Error).message
@@ -116,7 +123,7 @@ export function describeApiError(e: unknown): string {
 function claudeCliLlm(model: string, timeoutMs: number): Llm {
   return {
     name: `claude-cli:${model}`,
-    text: ({ system, user }) =>
+    text: ({ system, user, budgetMs }) =>
       new Promise((resolve, reject) => {
         const args = [
           '-p',
@@ -142,7 +149,7 @@ function claudeCliLlm(model: string, timeoutMs: number): Llm {
         const timer = setTimeout(() => {
           timedOut = true
           child.kill('SIGKILL')
-        }, timeoutMs)
+        }, budgetMs === undefined ? timeoutMs : Math.min(timeoutMs, budgetMs))
         child.stdout.on('data', d => (out += d))
         child.stderr.on('data', d => (err += d))
         child.on('error', e => {

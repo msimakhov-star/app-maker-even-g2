@@ -375,6 +375,58 @@ test('a valid answer is never touched by the repair', async () => {
   assert.deepEqual(extractJson('{"pages":{"a":{"containers":[]}}},"state":{"n":1}}'), { pages: { a: { containers: [] } }, state: { n: 1 } })
 })
 
+// ---- time budget (#101) ------------------------------------------------------------
+
+import { anthropicLlm, type MessagesClient } from '../src/llm.ts'
+
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
+const rejected = { kind: 'spec', spec: bad, missing: [] }
+
+/** A model that takes `ms` per call and records the budget each call was given. */
+function slow(ms: number, ...answers: unknown[]): Llm & { budgets: (number | undefined)[] } {
+  const budgets: (number | undefined)[] = []
+  return {
+    name: 'slow',
+    budgets,
+    async text({ budgetMs }) {
+      budgets.push(budgetMs)
+      await sleep(ms)
+      return JSON.stringify(answers[budgets.length - 1])
+    },
+  }
+}
+
+test('budget: a fast model still gets its repair round, with the time that is left', async () => {
+  const llm = slow(5, rejected, { kind: 'spec', spec: good, missing: [] })
+  const r = await generateApp({ request: 'x' }, llm, { budgetMs: 1000, minRepairMs: 100 })
+  assert.equal(r.kind, 'spec')
+  assert.equal(r.attempts, 2)
+  assert.equal(llm.budgets[0], 1000)
+  assert.ok(llm.budgets[1]! < 1000 && llm.budgets[1]! >= 100)
+})
+
+test('budget: too little time left skips the repair and says so', async () => {
+  const llm = slow(60, rejected, { kind: 'spec', spec: good, missing: [] })
+  const r = await generateApp({ request: 'x' }, llm, { budgetMs: 100, minRepairMs: 80 })
+  assert.equal(llm.budgets.length, 1)
+  assert.equal(r.kind, 'error')
+  assert.equal(r.attempts, 1)
+  assert.match(r.kind === 'error' ? r.errors.join(' ') : '', /ran out of time/)
+})
+
+test('budget: the endpoint answers before the deadline even when the model never does', async () => {
+  // A client that only ends when its abort signal fires, like the SDK does.
+  const client: MessagesClient = {
+    messages: {
+      create: (_body, options) =>
+        new Promise((_res, rej) => options?.signal?.addEventListener('abort', () => rej(new Error('aborted')))),
+    },
+  }
+  const t = Date.now()
+  await assert.rejects(generateApp({ request: 'x' }, anthropicLlm('k', 'm', client, {}), { budgetMs: 150 }), /took too long|Anthropic|aborted/)
+  assert.ok(Date.now() - t < 1000, `took ${Date.now() - t} ms`)
+})
+
 test('the early-close repair never changes a member of a valid answer', async () => {
   const { extractJson } = await import('../src/generate.ts')
   // A valid spec that already has state, followed by a second state: the plain parse stands.
