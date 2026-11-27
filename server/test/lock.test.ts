@@ -114,6 +114,16 @@ test('lockConfig reads env and falls back to defaults on bad values', () => {
   assert.deepEqual(lockConfig({}).origins, DEFAULTS.origins)
 })
 
+test("Host check: a .local name passes, so the glasses keep working when the Mac changes network", () => {
+  const lock = new Lock(config())
+  for (const ok of ['MacBook-Air-4.local:8787', 'macbook-air-4.local'])
+    assert.ok(lock.hostAllowed(ok).ok, ok)
+  // A public domain that merely contains the name is still refused.
+  for (const bad of ['macbook-air-4.local.evil.example', 'evil-local.example', 'local'])
+    assert.equal(lock.hostAllowed(bad).ok, false, bad)
+  assert.equal(lock.corsHeaders('http://macbook-air-4.local:5173', 'MacBook-Air-4.local:8787')['Access-Control-Allow-Origin'], 'http://macbook-air-4.local:5173')
+})
+
 test('Host check: localhost and IP addresses pass, other names are refused (DNS rebinding)', () => {
   const lock = new Lock(config({ hosts: ['abc.ngrok.app'] }))
   for (const ok of ['localhost:8787', '127.0.0.1:8787', '192.168.1.20:8787', '[::1]:8787', 'LOCALHOST', 'abc.ngrok.app'])

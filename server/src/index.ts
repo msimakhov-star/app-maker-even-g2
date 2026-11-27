@@ -3,8 +3,9 @@
 //
 // Locked (issue #15, see lock.ts): every route except /health and /device needs
 // `Authorization: Device <id>.<secret>`, or it answers 401 { error, code: 'device' }.
-// Over a daily cap: 429 { error, code: 'cap' }. CORS allows only ALLOWED_ORIGINS. A Host that is
-// not localhost, an IP address or in ALLOWED_HOSTS gets 403 { code: 'host' } (DNS rebinding).
+// Over a daily cap: 429 { error, code: 'cap' }. CORS allows ALLOWED_ORIGINS and a page from the same
+// host. A Host that is not localhost, an IP address, a .local name or in ALLOWED_HOSTS gets
+// 403 { code: 'host' } (DNS rebinding).
 //
 // Endpoints (the runtime depends on these shapes, see runtime/src/api.ts):
 //   GET  /health                                   -> { ok: true }

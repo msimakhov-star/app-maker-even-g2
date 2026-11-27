@@ -37,7 +37,7 @@ export interface LockConfig {
   newDevicesPerIp: number
   /** Where registered devices are kept, so a restart does not log every device out. No file: memory only. */
   file?: string
-  /** Host names allowed besides localhost and IP addresses, e.g. a tunnel domain. */
+  /** Host names allowed besides localhost, IP addresses and .local names, e.g. a tunnel domain. */
   hosts: string[]
 }
 
@@ -190,11 +190,14 @@ export class Lock {
     return origin && (this.config.origins.includes(origin) || sameHost(origin, host)) ? { ...base, 'Access-Control-Allow-Origin': origin } : base
   }
 
-  /** DNS rebinding always arrives with the attacker's own domain in Host. So an IP address, localhost or a
-   * listed name is fine (the phone on the LAN uses the IP), and any other name is refused. */
+  /** DNS rebinding always arrives with the attacker's own domain in Host. So an IP address, localhost,
+   * a .local name or a listed name is fine, and any other name is refused. A .local name (the Mac's
+   * Bonjour name, MacBook-Air-4.local) is resolved on the local network only, never through an
+   * attacker's DNS, and it stays the same when the Mac changes network, where the IP does not.
+   * Vite accepts the same names (runtime/vite.config.ts). */
   hostAllowed(header: string | undefined): Gate {
     const name = hostName(header)
-    if (name === 'localhost' || isIP(name) !== 0 || this.config.hosts.includes(name)) return { ok: true }
+    if (name === 'localhost' || isIP(name) !== 0 || name.endsWith('.local') || this.config.hosts.includes(name)) return { ok: true }
     return { ok: false, status: 403, json: { error: `Unknown host ${name || '(none)'}: add it to ALLOWED_HOSTS`, code: 'host' } }
   }
 
