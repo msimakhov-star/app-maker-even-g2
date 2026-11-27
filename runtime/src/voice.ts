@@ -32,6 +32,8 @@ export class Recording {
   private lastLoudAt = 0
   private peakRms = 0
   heardSpeech = false
+  /** The RMS of the last chunk added (the listening card's level meter reads it). */
+  lastLevel = 0
 
   constructor(private now: () => number = () => performance.now()) {
     this.startedAt = now()
@@ -46,6 +48,7 @@ export class Recording {
     this.chunks.push(pcm)
     this.total += pcm.length
     const level = rms(pcm)
+    this.lastLevel = level
     if (level > this.peakRms) this.peakRms = level
     if (level > SPEECH_RMS) {
       this.heardSpeech = true

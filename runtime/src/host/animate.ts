@@ -75,3 +75,68 @@ export function animate(frame: (elapsedMs: number) => string, periodMs: number, 
     ended,
   }
 }
+
+/** Off switch for the level meter on the listening card. With it off the card has no meter line. */
+export const LEVEL_METER = true
+/** At most this many meter writes per second: the microphone audio shares the Bluetooth link. */
+export const METER_PER_SECOND = 5
+export const METER_COLUMNS = 24
+/** Block glyphs, all one width, so the line never shifts (the font is proportional otherwise). */
+export const METER_GLYPHS = '▁▂▃▄▅▆▇█'
+/** Loudness (RMS of 16-bit samples) at the bottom and at the top of the meter. Log scale: a room is
+ * about 30, speech crosses SPEECH_RMS (300); in the simulator a voice from the laptop speaker peaked near 1100. */
+const METER_FLOOR = 40
+const METER_TOP = 3000
+
+/** The glyph for one RMS level. */
+export function meterGlyph(level: number): string {
+  const x = (Math.log10(Math.max(level, 1)) - Math.log10(METER_FLOOR)) / (Math.log10(METER_TOP) - Math.log10(METER_FLOOR))
+  const i = Math.round(Math.min(1, Math.max(0, x)) * (METER_GLYPHS.length - 1))
+  return METER_GLYPHS[i]!
+}
+
+export const QUIET_METER = METER_GLYPHS[0]!.repeat(METER_COLUMNS)
+
+/** The meter's text: one column per frame, scrolling left, newest at the right end. Fed per audio
+ * chunk with a level already worked out (O(chunk), in Recording.add); it only remembers the loudest
+ * level since the last frame. A write is never awaited by the audio path: when the last one has not
+ * resolved yet, the frame is skipped. */
+export class LevelMeter {
+  private columns = QUIET_METER
+  private loudest = 0
+  private lastWrite = -Infinity
+  private writing = false
+  private stopped = false
+
+  constructor(
+    private readonly write: (text: string) => Promise<boolean>,
+    private readonly now: () => number,
+    private readonly minGapMs = 1000 / METER_PER_SECOND,
+  ) {}
+
+  get text(): string {
+    return this.columns
+  }
+
+  /** One audio chunk's level. Cheap and synchronous: the audio handling never waits on it. */
+  add(level: number): void {
+    if (this.stopped) return
+    if (level > this.loudest) this.loudest = level
+    const t = this.now()
+    if (this.writing || t - this.lastWrite < this.minGapMs) return
+    this.columns = this.columns.slice(1) + meterGlyph(this.loudest)
+    this.loudest = 0
+    this.lastWrite = t
+    this.writing = true
+    this.write(this.columns)
+      .then(ok => {
+        if (!ok) this.stopped = true // the card is gone
+      })
+      .catch(() => (this.stopped = true))
+      .finally(() => (this.writing = false))
+  }
+
+  stop(): void {
+    this.stopped = true
+  }
+}
