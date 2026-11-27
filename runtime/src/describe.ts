@@ -1,7 +1,7 @@
 // A plain-language summary of an app spec for the phone page. Pure: no DOM, no SDK, so it is
 // tested with node:test. The words are for someone who has never seen JSON.
 
-import { GESTURES, type Action, type AppSpec, type Gesture, type Page } from '@appmaker/shared'
+import { GESTURES, type Action, type AppSpec, type ConnectorName, type Gesture, type Page } from '@appmaker/shared'
 
 export interface PageSummary {
   id: string
@@ -21,10 +21,12 @@ export interface SpecSummary {
   others: PageSummary[]
 }
 
-const CONNECTORS: Record<string, string> = {
+// Typed over every connector name so adding a connector without a label does not compile.
+export const CONNECTOR_LABELS: Record<ConnectorName, string> = {
   'notion.append': 'Adds a note to Notion',
   'telegram.send': 'Sends a Telegram message',
   'telegram.read': 'Reads Telegram messages',
+  'telegram.remind': 'Sets a Telegram reminder',
 }
 
 const lowerFirst = (s: string) => s.replace(/^./, c => c.toLowerCase())
@@ -42,7 +44,7 @@ export function describeAction(a: Action): string {
     case 'go':
       return `Goes to the ${quote(a.page)} page`
     case 'call': {
-      const base = CONNECTORS[a.connector] ?? `Uses ${a.connector}`
+      const base = CONNECTOR_LABELS[a.connector]
       return a.confirm ? `${base} (asks you to confirm first)` : base
     }
     case 'ask_ai':

@@ -1,8 +1,8 @@
 // describeSpec: plain-language summary of the shipped example apps and edge cases.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { EXAMPLES, validateSpec, type AppSpec } from '@appmaker/shared'
-import { describeAction, describeSpec } from '../src/describe.ts'
+import { CONNECTORS, EXAMPLES, validateSpec, type AppSpec } from '@appmaker/shared'
+import { CONNECTOR_LABELS, describeAction, describeSpec } from '../src/describe.ts'
 
 const all = (): AppSpec[] =>
   Object.values(EXAMPLES).map(e => {
@@ -62,4 +62,12 @@ test('negative add, list actions and a missing start page', () => {
   assert.equal(describeAction({ do: 'pick', from: ['a', 'b'], into: 'x' }), 'Picks one of 2 options at random and keeps it in x')
   const spec = { ...byName('Push-ups'), start: 'gone' }
   assert.equal(describeSpec(spec).start.id, 'main')
+})
+
+test('every connector has a plain label, so none falls back to its raw name', () => {
+  for (const c of CONNECTORS) {
+    assert.ok(CONNECTOR_LABELS[c], `no label for ${c}`)
+    assert.ok(!CONNECTOR_LABELS[c].includes(c), `label for ${c} shows the raw name`)
+  }
+  assert.equal(describeAction({ do: 'call', connector: 'telegram.remind' }), 'Sets a Telegram reminder')
 })
