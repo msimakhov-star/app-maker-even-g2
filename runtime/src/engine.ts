@@ -1,7 +1,7 @@
 // Runs a generated app: holds its state and current page, and executes actions.
 // Pure apart from the injected Io, so it is tested without glasses or server.
 
-import { fill, isTicked, LIMITS, TICKED, tickText, type Action, type AppSpec, type Page, type StateValue } from '@appmaker/shared'
+import { fill, isTicked, LIMITS, READ_CONNECTORS, TICKED, tickText, type Action, type AppSpec, type Page, type StateValue } from '@appmaker/shared'
 import { isPlaceholder } from './render.ts'
 
 export interface Session {
@@ -146,10 +146,7 @@ export async function runActions(
         s.page = a.page
         break
       case 'ask_ai': {
-        s.state[a.into] = '...'
-        io.changed()
-        s.state[a.into] = clip(await io.ask(fill(a.prompt, vars)))
-        io.changed()
+        await remoteStep(s, a.into, '...', 'Could not get an answer', io, () => io.ask(fill(a.prompt, vars)))
         break
       }
       case 'call': {
@@ -158,9 +155,9 @@ export async function runActions(
           if (a.into) s.state[a.into] = 'Cancelled'
           break
         }
-        const result = await io.call(a.connector, args)
-        if (a.into) s.state[a.into] = clip(result.text)
-        io.changed()
+        // A read connector fetches, it sends nothing, so its texts must not say "send".
+        const reads = READ_CONNECTORS.includes(a.connector)
+        await remoteStep(s, a.into, reads ? 'Loading...' : 'Sending...', reads ? 'Could not load' : 'Could not send', io, async () => (await io.call(a.connector, args)).text)
         break
       }
       case 'push': {
@@ -219,6 +216,33 @@ function listOf(s: Session, key: string): string[] {
   return Array.isArray(v) ? v : []
 }
 
+/** One remote step (ask or connector call) from waiting text to result or failure text. With no
+ * `key` nothing is written and only the final redraw happens. A failure is rethrown so the caller
+ * still reports it and the rest of the sequence stops. */
+async function remoteStep(
+  s: Session,
+  key: string | undefined,
+  waiting: string,
+  failed: string,
+  io: Io,
+  step: () => Promise<string>,
+): Promise<void> {
+  if (key) {
+    s.state[key] = waiting
+    io.changed()
+  }
+  let text: string
+  try {
+    text = await step()
+  } catch (e) {
+    if (key) s.state[key] = failed
+    io.changed()
+    throw e
+  }
+  if (key) s.state[key] = clip(text)
+  io.changed()
+}
+
 function clip(text: string): string {
   return text.length > MAX_REMOTE_TEXT ? text.slice(0, MAX_REMOTE_TEXT - 3) + '...' : text
 }
@@ -229,6 +253,6 @@ function describe(connector: string, args: Record<string, string>): string {
     'notion.append': 'Save to Notion',
     'telegram.remind': `Remind me on Telegram in ${args.minutes ?? '?'} min`,
   }
-  const body = args.text ? `\n"${args.text}"` : ''
+  const body = args.text ? `\n"${clip(args.text)}"` : ''
   return `${what[connector] ?? connector}?${body}`
 }
