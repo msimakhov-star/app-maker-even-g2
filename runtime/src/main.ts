@@ -13,7 +13,7 @@ import { InputReader } from './host/input.ts'
 import { phoneLink } from './host/phone-link.ts'
 import { Nav } from './host/screen.ts'
 import { createStorage, pageStorage } from './host/storage.ts'
-import { attachPhone, clearReply, publish, setDetail, setReply, setStatus } from './phone.ts'
+import { attachPhone, clearReply, publish, setDetail, setReply, setStatus, showGlasses } from './phone.ts'
 import { homeScreen } from './screens/home.ts'
 
 const bridge = await waitForEvenAppBridge()
@@ -24,9 +24,15 @@ const kv = createStorage(bridge, pageStorage(), text => setStatus(text, true))
 const apps = await AppsStore.load(kv, setStatus)
 const display = createDisplay(bridge, text => setStatus(text, true))
 let drawn: Promise<unknown> = Promise.resolve()
-// The phone page is told what the glasses show after every draw.
+// The phone page is told what the glasses show after every draw (the lens mirrors the view).
 const nav = new Nav(view => {
   drawn = display.show(view)
+  // A phone-page error must never stop the glasses from drawing.
+  try {
+    showGlasses(view)
+  } catch (e) {
+    console.warn('phone lens', e)
+  }
   link.sync()
 })
 

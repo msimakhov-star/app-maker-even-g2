@@ -16,3 +16,4 @@ runtime/sim-check-out/
 runtime/host-check-out/
 # registered devices (hashed secrets), created by the server
 server/data/
+runtime/.playwright-cli/

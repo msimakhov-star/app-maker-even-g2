@@ -13,6 +13,7 @@
     "sim:check": "tsx scripts/sim-check.ts",
     "host:check": "tsx scripts/host-check.ts",
     "measure:redraw": "tsx scripts/measure-redraw.ts",
+    "measure:orb": "tsx scripts/measure-orb.ts",
     "pack": "npm run build && evenhub pack app.json dist"
   },
   "dependencies": {

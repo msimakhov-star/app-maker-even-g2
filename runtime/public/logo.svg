@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="App Maker">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d2d21"/>
+      <stop offset="1" stop-color="#0b0f0c"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".28"/>
+      <stop offset=".5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- tile -->
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <rect x=".75" y=".75" width="62.5" height="62.5" rx="14.25" fill="none" stroke="url(#rim)" stroke-width="1.5"/>
+  <!-- one glasses lens: where the app appears -->
+  <rect x="9" y="22" width="38" height="28" rx="14" fill="none" stroke="#7ee08f" stroke-width="4"/>
+  <!-- voice inside the lens: you make it by talking -->
+  <g stroke="#7ee08f" stroke-width="3.5" stroke-linecap="round">
+    <path d="M20 33v6"/><path d="M28 30v12"/><path d="M36 33v6"/>
+  </g>
+  <!-- spark: something new is made -->
+  <path d="M50 8l2.6 7.4L60 18l-7.4 2.6L50 28l-2.6-7.4L40 18l7.4-2.6z" fill="#e3f7e7"/>
+</svg>
