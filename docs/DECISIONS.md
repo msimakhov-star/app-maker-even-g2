@@ -70,6 +70,8 @@ Every product and technical decision behind the code, with its date, who made it
 
 **D30. Accepted variance (25 Nov).** "Remind me in 10 minutes" is refused 2 times in 3 on #46 alone; once it built a timer that says to keep the app open. Accepted until #49 (merged 26 Nov) turned it into a `telegram.remind` app.
 
+**D31. On a filtered network, Telegram goes through a relay (27 Nov, #138).** The school network replaces `telegram.org`'s certificate (issuer "Securly"), so every Bot API call fails there, while `*.modal.run` keeps its real certificate. With `TELEGRAM_RELAY_URL` and `TELEGRAM_RELAY_KEY` set, the server sends each call to a small relay on Modal (`server/tools/telegram-relay.py`), which calls Telegram and returns the reply unchanged. This keeps D29's rule: the intercepting certificate is still never trusted. The hotspot stays the fallback if the relay is down.
+
 ## Open decisions (nobody has decided these yet)
 
 - **The Anthropic API key.** Real latency and prompt caching are unmeasured until one is used. Every "seconds" figure so far includes the CLI's start-up.

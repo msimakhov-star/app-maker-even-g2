@@ -37,6 +37,22 @@ export type TelegramDeps = {
   file: string
   now: () => number
   pollSeconds: number
+  /** For a network that intercepts telegram.org (a school filter replaces its certificate): every Bot API call
+   * goes to this relay as { method, params } with an X-Relay-Key header, and the relay, outside that network,
+   * calls Telegram and answers with Telegram's reply unchanged. Certificate checks are never turned off. */
+  relay?: { url: string; key: string }
+}
+
+/** The relay is used only when both values are set, and only over https: the key travels in a header. */
+export function relayFromEnv(env: Record<string, string | undefined>): TelegramDeps['relay'] {
+  const url = env.TELEGRAM_RELAY_URL?.trim()
+  const key = env.TELEGRAM_RELAY_KEY?.trim()
+  if (!url || !key) return undefined
+  if (!url.startsWith('https://')) {
+    console.warn('[telegram] TELEGRAM_RELAY_URL must start with https://, so the relay is not used')
+    return undefined
+  }
+  return { url, key }
 }
 
 const defaultFile = new URL('../data/telegram.json', import.meta.url).pathname
@@ -72,10 +88,11 @@ export function makeTelegram(over: Partial<TelegramDeps> = {}) {
 
   // --- Bot API
   async function api(method: string, body: Record<string, unknown>): Promise<unknown> {
-    const res = await deps.fetch(`https://api.telegram.org/bot${deps.token}/${method}`, {
+    const r = deps.relay
+    const res = await deps.fetch(r ? r.url : `https://api.telegram.org/bot${deps.token}/${method}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      headers: r ? { 'Content-Type': 'application/json', 'X-Relay-Key': r.key } : { 'Content-Type': 'application/json' },
+      body: JSON.stringify(r ? { method, params: body } : body),
       signal: AbortSignal.timeout(API_TIMEOUT_MS),
     })
     const j = (await res.json()) as { ok?: boolean; result?: unknown }
@@ -257,4 +274,4 @@ export function makeTelegram(over: Partial<TelegramDeps> = {}) {
   }
 }
 
-export const telegram = makeTelegram()
+export const telegram = makeTelegram({ relay: relayFromEnv(process.env) })

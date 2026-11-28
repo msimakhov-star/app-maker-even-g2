@@ -92,7 +92,7 @@ In the simulator:
 Copy `.env.example` to `server/.env`. Every key stays on the server.
 - **`ANTHROPIC_API_KEY`**: Claude writes the apps. Without a key, `LLM_PROVIDER=claude-cli` uses a logged-in Claude Code CLI (for development only). With neither, the server answers from a keyword stub: a typed request then gets a canned example app, not a made-up one, so set a provider to see real generation.
 - **`STT_API_KEY`**: speech to text through Groq, or locally through whisper.cpp (below). `STT_PROMPT` replaces the short list of app words sent with every recording (`DEFAULT_PROMPT` in `server/src/stt.ts`); empty sends none.
-- **`TELEGRAM_BOT_TOKEN`**: your own bot from BotFather. Pairing happens on the glasses the first time an app sends. Use a network that reaches telegram.org: a content filter that intercepts it makes every Telegram call fail.
+- **`TELEGRAM_BOT_TOKEN`**: your own bot from BotFather. Pairing happens on the glasses the first time an app sends. Use a network that reaches telegram.org: a content filter that intercepts it makes every Telegram call fail. On such a network, set `TELEGRAM_RELAY_URL` and `TELEGRAM_RELAY_KEY` to a relay outside it (`server/tools/telegram-relay.py` deploys one on Modal); certificate checks stay on.
 - **`NOTION_TOKEN` and `NOTION_PAGE_ID`**: optional, for "Save to Notion". The steps are in `.env.example`.
 - **`ALLOWED_ORIGINS`**: the browser origins that may call the server. The default covers `localhost:5173` and `127.0.0.1:5173`. A phone on your network needs `http://<your-lan-ip>:5173` added. `ALLOWED_HOSTS` (a tunnel domain, say; the Host check also lets localhost, IP addresses and `.local` names through) and `DAILY_CAP_*` are optional, with defaults in `server/src/lock.ts`.
 

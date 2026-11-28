@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { API_TIMEOUT_MS, CODE_ALPHABET, CODE_LENGTH, CODE_TTL_MS, READ_CAP, makeTelegram } from '../src/telegram.ts'
+import { API_TIMEOUT_MS, CODE_ALPHABET, CODE_LENGTH, CODE_TTL_MS, READ_CAP, makeTelegram, relayFromEnv } from '../src/telegram.ts'
 
 type Call = { method: string; body: Record<string, any> }
 
@@ -159,4 +159,59 @@ test('API failure and timeout on send and read return clean errors', async () =>
   const res = await hung.send({ text: 'a' }, 'dev')
   assert.equal(res.ok, false)
   assert.ok(Date.now() - t0 >= API_TIMEOUT_MS - 200)
+})
+
+test('relay: every Bot API call goes to the relay as { method, params } with its key, and the token never leaves', async () => {
+  const seen: { url: string; headers: Record<string, string>; body: any }[] = []
+  let code = ''
+  let delivered = false
+  let failWith = 0
+  const f = (async (url: string, init: any) => {
+    const body = JSON.parse(init.body)
+    seen.push({ url: String(url), headers: init.headers, body })
+    if (failWith) return { ok: false, status: failWith, json: async () => ({ ok: false, description: 'Conflict' }) }
+    const result =
+      body.method === 'getMe' ? { username: 'g2bot' }
+      : body.method === 'getUpdates' ? (code && !delivered ? ((delivered = true), [msg(5, 42, code)]) : [])
+      : {}
+    return { ok: true, status: 200, json: async () => ({ ok: true, result }) }
+  }) as unknown as typeof fetch
+  const tg = makeTelegram({
+    fetch: f, token: 'SECRET-TOKEN', pollSeconds: 0,
+    file: join(mkdtempSync(join(tmpdir(), 'tg-')), 'tg.json'),
+    relay: { url: 'https://relay.test/', key: 'k1' },
+  })
+  const r = await tg.pair('dev')
+  assert.ok(r.ok)
+  code = r.code
+  await tg.idle() // the code arrives through the relay and pairs the chat
+  assert.equal(tg.status('dev').paired, true)
+  assert.deepEqual(await tg.send({ text: 'hi' }, 'dev'), { ok: true, text: 'Sent' })
+  const sent = seen.find(s => s.body.method === 'sendMessage' && s.body.params.text === 'hi')
+  assert.deepEqual(sent?.body.params, { chat_id: 42, text: 'hi' })
+  for (const s of seen) {
+    assert.equal(s.url, 'https://relay.test/')
+    assert.equal(s.headers['X-Relay-Key'], 'k1')
+    assert.doesNotMatch(JSON.stringify(s), /SECRET-TOKEN/)
+  }
+  assert.deepEqual(new Set(seen.map(s => s.body.method)), new Set(['getMe', 'getUpdates', 'sendMessage']))
+  // An error the relay passes on from Telegram is a failed send, as it is without the relay.
+  failWith = 409
+  assert.equal((await tg.send({ text: 'again' }, 'dev')).ok, false)
+})
+
+test('relayFromEnv: only when both the URL and the key are set', () => {
+  assert.deepEqual(relayFromEnv({ TELEGRAM_RELAY_URL: 'https://r.test', TELEGRAM_RELAY_KEY: 'k' }), { url: 'https://r.test', key: 'k' })
+  assert.equal(relayFromEnv({ TELEGRAM_RELAY_URL: 'https://r.test' }), undefined)
+  assert.equal(relayFromEnv({ TELEGRAM_RELAY_KEY: 'k' }), undefined)
+  assert.equal(relayFromEnv({ TELEGRAM_RELAY_URL: ' ', TELEGRAM_RELAY_KEY: 'k' }), undefined)
+  assert.equal(relayFromEnv({}), undefined)
+  // The key travels in a header, so plain http would send it in clear text.
+  const warn = console.warn
+  console.warn = () => {}
+  try {
+    assert.equal(relayFromEnv({ TELEGRAM_RELAY_URL: 'http://r.test', TELEGRAM_RELAY_KEY: 'k' }), undefined)
+  } finally {
+    console.warn = warn
+  }
 })

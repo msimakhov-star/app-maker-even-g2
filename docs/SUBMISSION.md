@@ -81,7 +81,7 @@ Re-run it on the final `main` before recording. Simulator only, with captions, i
 **Before recording**
 - Delete the saved apps.
 - Keep the simulator window uncovered: covered windows slow its timers.
-- Record the Telegram shot on a network that reaches telegram.org, such as a phone hotspot. On a network with a content filter that intercepts telegram.org, every Telegram call fails.
+- Record the Telegram shot on a network that reaches telegram.org, or set `TELEGRAM_RELAY_URL` and `TELEGRAM_RELAY_KEY` first (decision D31). On a network with a content filter that intercepts telegram.org and no relay, every Telegram call fails.
 
 | # | Time | Shot | What to do and say | Status on the combined build |
 |---|---|---|---|---|

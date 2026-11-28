@@ -97,7 +97,7 @@ Done since 25 Nov: the four contract reviews and merges (#31, #29, #49, #50), th
 5. **Click through the phone page** once on the merged code: Open, Rename, Delete, Change, and answering a question.
 6. **Real glasses**, if anyone can borrow a pair: the menu gesture, the long-press guard, and `npm run measure:redraw -w runtime` over Bluetooth.
 7. **A README pass** (issue #63, Mike's): the status line must match `main` after the five merges.
-8. **Sunday:** freeze features at noon. Record the 3-minute video from the shot list in `docs/SUBMISSION.md` by 16:00, on a phone hotspot (section 7). Check the repository for secrets, make it public, submit before 19:59 UK.
+8. **Sunday:** freeze features at noon. Record the 3-minute video from the shot list in `docs/SUBMISSION.md` by 16:00, on a network that reaches Telegram or with the relay set (section 7). Check the repository for secrets, make it public, submit before 19:59 UK.
 
 ## 6. Setting up on a new machine
 
@@ -118,7 +118,7 @@ What exists only on Mike's machine, and is not needed: whisper.cpp servers on po
 
 - **`host:check` and the server lock.** Fixed in #74: it allows its page origin, accepts one re-registration 401, and deletes the app it makes. It passes all 13 checks.
 - **The menu gesture on real glasses is unknown.** Apps say "Menu: tap, then hold". In the simulator the automation's tap ticked a list item and its long press did not open the menu; the simulator's own `context_menu` action does open it. Check on real glasses before the demo depends on it.
-- **Telegram on a filtered network.** One network the team used intercepts `telegram.org` with its own TLS certificate, so the Bot API fails there. Test and record on a phone hotspot. Do not work around it by trusting that certificate.
+- **Telegram on a filtered network.** One network the team used intercepts `telegram.org` with its own TLS certificate, so the Bot API fails there. Set `TELEGRAM_RELAY_URL` and `TELEGRAM_RELAY_KEY` (a relay outside that network, `server/tools/telegram-relay.py`, decision D31), or use a phone hotspot. Do not work around it by trusting that certificate.
 - **The simulator pauses timers** when its window is covered, so a countdown looks frozen. Keep it visible.
 - **The simulator exited once** right after a Telegram pairing, with an empty log. Not seen again; cause unknown.
 - **A list rebuild resets the selected row** (no SDK field keeps it). The text-only update path exists for that reason.
