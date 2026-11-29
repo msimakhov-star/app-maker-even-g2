@@ -13,7 +13,7 @@ import {
 import { EXAMPLES, validateSpec, type AppSpec, type Page } from '@appmaker/shared'
 import { renderPage, textOnlyChanges } from '../src/render.ts'
 import { createDisplay, type DrawBridge } from '../src/host/display.ts'
-import { MIN_SCALE, numberBytes, SWITCHES } from '../src/host/pixel/numbers.ts'
+import { MAX_SIZE, MIN_SIZE, numberBytes, SWITCHES } from '../src/host/pixel/numbers.ts'
 import { renderCases } from './render-cases.ts'
 
 const ON = { numbers: true, countdown: false }
@@ -48,7 +48,7 @@ test('{count} = 24 becomes an image tile over an empty text container that keeps
   assert.ok(img.yPosition! >= 96 && img.yPosition! + img.height! <= 192)
   const big = r.bigNumbers![0]!
   assert.equal(big.text, '24')
-  assert.ok(big.scale >= MIN_SCALE)
+  assert.ok(big.size >= MIN_SIZE && big.size <= MAX_SIZE)
   // The other containers are untouched.
   assert.equal(r.textObject.find(t => t.containerName === 'title')!.content, 'PUSH-UPS')
 })
@@ -66,6 +66,15 @@ test('the tile bytes are one grey byte per pixel, bright digits on black', () =>
   assert.equal(bytes.length, big.w * big.h)
   assert.ok(bytes.some(b => b === 255))
   assert.ok(bytes.every(b => b === 0 || b === 255))
+  // Square pixel blocks, no wider than MAX_SCALE: the font at the box's own scale gave 19 px strokes.
+  assert.equal(big.size % 7, 0)
+  let widest = 0
+  for (let y = 0; y < big.h; y++) {
+    let run = 0
+    for (let x = 0; x < big.w; x++) (run = bytes[y * big.w + x]! ? run + 1 : 0), (widest = Math.max(widest, run))
+  }
+  // A run can join blocks inside one glyph (a top bar is 5 blocks), never more than one glyph wide.
+  assert.ok(widest <= 5 * (big.size / 7), `run ${widest} px at ${big.size} px`)
 })
 
 test('{left:mmss} is drawn big only when big countdowns are on', () => {
@@ -87,7 +96,7 @@ test('only a whole-text number qualifies', () => {
   none(one('{x}'), { x: 2.5 })
   none(one('24'), {}) // no reference
   none(one('{count}'), {}) // unknown key stays "{count}"
-  // Too small a box for scale 3: 7 x 3 = 21 px high plus padding.
+  // Too small a box for MIN_SIZE digits.
   none({ containers: [{ id: 'n', type: 'text', text: '{count}', input: true, x: 0, y: 0, w: 200, h: 24 }] }, { count: 5 })
   assert.equal(renderPage(one('  {count} '), { count: -3 }, [], { big: ON }).bigNumbers?.[0]?.text, '-3')
 })
@@ -202,4 +211,12 @@ test('display: a refused tile write is reported and the next draw rebuilds and r
   assert.match(reports[0] ?? '', /updateImageRawData/)
   await display.show({ page: pushUps, state: { count: 1, status: '' } })
   assert.deepEqual(calls, ['create', 'image', 'rebuild', 'image'])
+})
+
+test('a big zero is a plain box: no slash through its middle', () => {
+  const b = { containerID: 9, containerName: 'big9', x: 0, y: 0, w: 60, h: 60, text: '0', size: 42 }
+  const bytes = numberBytes(b)
+  // The tile centre is inside the zero; the slashed 0 lights it, the plain box does not.
+  assert.equal(bytes[30 * 60 + 30], 0)
+  assert.ok(bytes.some(v => v > 0))
 })

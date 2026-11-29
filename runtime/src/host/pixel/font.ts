@@ -76,13 +76,16 @@ export function textHeight(scale = 1): number {
   return GLYPH_H * scale
 }
 
-/** Draws `text` with its top-left corner at (x, y); each font pixel becomes a scale x scale block. */
-export function drawText(g: Grey, x: number, y: number, text: string, v: number, scale = 1): void {
+/**
+ * Draws `text` with its top-left corner at (x, y); each font pixel becomes a scale x scale block.
+ * `rows` below GLYPH_H draws only each glyph's top rows: the frames of the big numbers' draw-in.
+ */
+export function drawText(g: Grey, x: number, y: number, text: string, v: number, scale = 1, rows = GLYPH_H): void {
   let cx = Math.round(x)
   const y0 = Math.round(y)
   for (const ch of text) {
-    const rows = glyph(ch)
-    rows.forEach((row, j) => {
+    glyph(ch).forEach((row, j) => {
+      if (j >= rows) return
       for (let i = 0; i < GLYPH_W; i++) {
         if (row[i] !== '#') continue
         for (let yy = 0; yy < scale; yy++) for (let xx = 0; xx < scale; xx++) px(g, cx + i * scale + xx, y0 + j * scale + yy, v)
@@ -93,6 +96,6 @@ export function drawText(g: Grey, x: number, y: number, text: string, v: number,
 }
 
 /** Draws `text` centred in the box (x, y, w, h). */
-export function drawTextCentred(g: Grey, x: number, y: number, w: number, h: number, text: string, v: number, scale = 1): void {
-  drawText(g, x + Math.floor((w - textWidth(text, scale)) / 2), y + Math.floor((h - textHeight(scale)) / 2), text, v, scale)
+export function drawTextCentred(g: Grey, x: number, y: number, w: number, h: number, text: string, v: number, scale = 1, rows = GLYPH_H): void {
+  drawText(g, x + Math.floor((w - textWidth(text, scale)) / 2), y + Math.floor((h - textHeight(scale)) / 2), text, v, scale, rows)
 }

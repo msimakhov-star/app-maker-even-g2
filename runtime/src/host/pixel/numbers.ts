@@ -6,7 +6,7 @@
 import { ImageContainerProperty, TextContainerProperty } from '@evenrealities/even_hub_sdk'
 import { LIMITS, type Page, type StateValue } from '@appmaker/shared'
 import { TILE_H, TILE_W, TONE, blank, toBytes } from './canvas.ts'
-import { drawTextCentred, textHeight, textWidth } from './font.ts'
+import { GLYPH_H, drawTextCentred, textWidth } from './font.ts'
 
 /** The two switches. BIG_NUMBERS off draws every page exactly as before. */
 export const BIG_NUMBERS = true
@@ -20,8 +20,15 @@ export interface BigSwitches {
 }
 export const SWITCHES: BigSwitches = { numbers: BIG_NUMBERS, countdown: BIG_COUNTDOWN }
 
-/** Below this the digits are no bigger than the system font's, so a tile is not worth its cost. */
+/** The digits are the 5 x 7 pixel font (font.ts), each font pixel a square block this many pixels
+ * wide. Scale 3 is hardly bigger than the system font's, so a tile is not worth its cost below it. */
 export const MIN_SCALE = 3
+/** The largest block, whatever the box: a number is read at a glance, it does not fill the lens.
+ * The 5 x 7 font at the box's own scale (19) gave 133 px digits with 19 px strokes: too heavy. */
+export const MAX_SCALE = 5
+/** Digit heights in pixels at those scales. */
+export const MIN_SIZE = MIN_SCALE * GLYPH_H
+export const MAX_SIZE = MAX_SCALE * GLYPH_H
 /** The docs: at most 4 image containers per page. */
 export const MAX_IMAGES = 4
 /** SDK range for an image container side: 20 to 288 wide, 20 to 144 high. */
@@ -37,7 +44,8 @@ export interface BigNumber {
   w: number
   h: number
   text: string
-  scale: number
+  /** Digit height in pixels: always a whole number of font rows (GLYPH_H x scale). */
+  size: number
 }
 
 const WHOLE_REF = /^\s*\{([a-zA-Z_][a-zA-Z0-9_]*)(:mmss)?\}\s*$/
@@ -48,11 +56,11 @@ export function wholeRefKey(text: string): string | undefined {
   return WHOLE_REF.exec(text)?.[1]
 }
 
-/** Largest integer scale at which `text` fits in w x h, or 0 when none does. */
-export function fitScale(text: string, w: number, h: number): number {
-  let s = Math.floor(h / textHeight(1))
+/** Largest digit height (up to MAX_SIZE, a whole scale) at which `text` fits in w x h, or 0 when none does. */
+export function fitSize(text: string, w: number, h: number): number {
+  let s = Math.min(MAX_SCALE, Math.floor(h / GLYPH_H))
   while (s > 0 && textWidth(text, s) > w) s--
-  return s
+  return s * GLYPH_H
 }
 
 /** The tile for one text container's box: as big as the box inside its padding (capped at one
@@ -74,7 +82,7 @@ interface Rendered {
  * Turns qualifying text containers of an already rendered page into big-number tiles. Returns
  * null when none qualifies, so the caller keeps its render exactly as it was. A container
  * qualifies when its whole text is one {key} or {key:mmss}, the value looks like a number or
- * m:ss, and the digits fit its box at MIN_SCALE or more; at most MAX_IMAGES per page.
+ * m:ss, and the digits fit its box at MIN_SIZE or more; at most MAX_IMAGES per page.
  */
 export function bigNumbers(
   page: Page,
@@ -97,14 +105,14 @@ export function bigNumbers(
     if (!NUMBER.test(text)) return t
     const tile = tileFor(t)
     if (tile.w < MIN_SIDE || tile.h < MIN_SIDE) return t
-    const scale = fitScale(text, tile.w, tile.h)
-    if (scale < MIN_SCALE) return t
+    const size = fitSize(text, tile.w, tile.h)
+    if (size < MIN_SIZE) return t
     const containerID = nextId + 1
     const containerName = `big${containerID}`
     // A spec id could be "big9"; names must be unique on a page, so that container stays text.
     if (ids.has(containerName) || containerName.length > LIMITS.containerIdChars) return t
     nextId = containerID
-    found.push({ containerID, containerName, ...tile, text, scale })
+    found.push({ containerID, containerName, ...tile, text, size })
     // An empty string can render as nothing at all, so keep a space (as render.ts does).
     return new TextContainerProperty({ ...t, content: ' ' })
   })
@@ -115,9 +123,13 @@ export function bigNumbers(
   return { textObject, imageObject, bigNumbers: found, containerTotalNum: nextId }
 }
 
-/** The raw grey bytes for one tile: bright digits centred, 0 (see-through) elsewhere. */
+/** A big number is only digits, ':' and '-', so its zero can be the font's plain box (the O):
+ * the font's slashed 0 keeps 0 and O apart in labels, and at this size the slash is only noise. */
+export const plainZero = (text: string) => text.replaceAll('0', 'O')
+
+/** The raw grey bytes for one tile: bright pixel digits centred, 0 (see-through) elsewhere. */
 export function numberBytes(b: BigNumber): number[] {
   const g = blank(b.w, b.h)
-  drawTextCentred(g, 0, 0, b.w, b.h, b.text, TONE.bright, b.scale)
+  drawTextCentred(g, 0, 0, b.w, b.h, plainZero(b.text), TONE.bright, b.size / GLYPH_H)
   return toBytes(g)
 }
