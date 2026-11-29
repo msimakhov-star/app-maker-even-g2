@@ -9,12 +9,16 @@ import { realClock } from './host/animate.ts'
 import { AppsStore } from './host/apps.ts'
 import type { Host } from './host/context.ts'
 import { createDisplay } from './host/display.ts'
+import { applyGraphs, graphsFlag } from './host/look.ts'
 import { InputReader } from './host/input.ts'
 import { phoneLink } from './host/phone-link.ts'
 import { Nav } from './host/screen.ts'
 import { createStorage, pageStorage } from './host/storage.ts'
 import { attachPhone, clearReply, publish, setDetail, setReply, setStatus, showGlasses } from './phone.ts'
 import { homeScreen } from './screens/home.ts'
+
+// ?graphs=static or ?graphs=off in the page URL (the QR code's) turns the graphs down without a build.
+applyGraphs(graphsFlag(location.search))
 
 const bridge = await waitForEvenAppBridge()
 

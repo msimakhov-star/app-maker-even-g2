@@ -8,10 +8,8 @@
 
 import { LIMITS, refsIn, type Container, type Page, type StateValue } from '@appmaker/shared'
 import { GRID, LIST_W, LIST_X, TONE, lineY, textHeight, type Tone } from './card.ts'
+import { LOOK } from './look.ts'
 import { SWITCHES, wholeRefKey } from './pixel/numbers.ts'
-
-/** Off draws every made app exactly as before (stacked in equal slots, no tones, padding 4). */
-export const AUTO_STYLE = true
 
 export interface StyledPage {
   page: Page
@@ -62,7 +60,8 @@ export function templateLines(text: string): number {
 const cache = new WeakMap<Page, StyledPage>()
 
 /** The card-style version of a made app's page. Same input object, same output object. */
-export function styleAppPage(page: Page, kinds: Kinds = {}, on = AUTO_STYLE): StyledPage {
+/** `on` false (LOOK.style, ?graphs=off) draws every made app exactly as before (stacked in equal slots, no tones, padding 4). */
+export function styleAppPage(page: Page, kinds: Kinds = {}, on = LOOK.style): StyledPage {
   if (!on) return { page }
   let styled = cache.get(page)
   if (!styled) cache.set(page, (styled = build(page, kinds)))
@@ -131,13 +130,14 @@ function build(page: Page, kinds: Kinds): StyledPage {
   if (needed > room) return unchanged
   const gap = needed + body.length - 1 <= room ? 1 : 0
   // What is left goes to the list, else to a lone {number} (so its big digits get room), else to the
-  // first block with a long value, else to the last block. A countdown's number stays text (BIG_COUNTDOWN), so room under it is only a hole.
+  // first block with a long value, else to the last block. A countdown's number grows only when it is
+  // drawn (BIG_COUNTDOWN or TIMER_RING); as text, room under it is only a hole.
   const spare = room - needed - gap * (body.length - 1)
   let grow = body.findIndex(i => cs[i]!.type === 'list')
   if (grow < 0) grow = body.findIndex(i => {
     const c = cs[i]!
     const key = c.type === 'text' ? wholeRefKey(c.text) : undefined
-    return key !== undefined && (SWITCHES.countdown || page.countdown?.key !== key)
+    return key !== undefined && (SWITCHES.countdown || SWITCHES.timerRing || page.countdown?.key !== key)
   })
   if (grow < 0) grow = body.findIndex(i => long(cs[i]!))
   if (grow < 0) grow = body.length - 1

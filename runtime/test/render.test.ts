@@ -96,11 +96,13 @@ test('textOnlyChanges: only text changed gives the changed containers', () => {
   const r = validateSpec(EXAMPLES['rest-timer'])
   if (!r.ok) throw new Error('bad example')
   const page = r.spec.pages.main!
-  const a = renderPage(page, { left: 30, sets: 0 })
-  const b = renderPage(page, { left: 29, sets: 0 })
+  // The timer as text (no ring), to see the text change itself.
+  const big = { numbers: true, countdown: false, timerRing: false }
+  const a = renderPage(page, { left: 30, sets: 0 }, [], { big })
+  const b = renderPage(page, { left: 29, sets: 0 }, [], { big })
   const changes = textOnlyChanges(a, b)!
   assert.deepEqual(changes.map(t => t.content), ['0:29'])
-  assert.deepEqual(textOnlyChanges(a, renderPage(page, { left: 30, sets: 0 })), [])
+  assert.deepEqual(textOnlyChanges(a, renderPage(page, { left: 30, sets: 0 }, [], { big })), [])
 })
 
 test('textOnlyChanges: a changed list means a rebuild', () => {

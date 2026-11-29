@@ -131,7 +131,7 @@ test('the off switch gives the page as it is, so the draw equals today', () => {
 })
 
 test('roles: title dim on line 0, body strong, gesture hints faint and bottom aligned to line 9', () => {
-  const push = styleAppPage(example('push-ups').pages.main!)
+  const push = styleAppPage(example('push-ups').pages.main!, example('push-ups').state)
   const [title, count, hints] = push.page.containers
   assert.deepEqual([title!.x, title!.y, push.tones!.title], [GRID.left, lineY(0), TONE.dim])
   // Three hint lines end on line 9; the big number gets the rest of the body, full width.
@@ -142,10 +142,12 @@ test('roles: title dim on line 0, body strong, gesture hints faint and bottom al
   assert.equal(push.tones![count!.id], TONE.strong)
   assert.equal(push.padding, 0)
 
-  // A countdown stays text, so it keeps one line and the room goes to the block under it.
-  const rest = styleAppPage(example('rest-timer').pages.main!)
+  // A countdown is drawn as a ring (TIMER_RING), so it gets the spare room, enough for the ring.
+  const rest = styleAppPage(example('rest-timer').pages.main!, example('rest-timer').state)
   const [, time, sets] = rest.page.containers
-  assert.deepEqual([time!.y, time!.h, sets!.y], [lineY(2), GRID.pitch + 2, lineY(4)])
+  assert.equal(time!.y, lineY(2))
+  assert.ok(time!.h! >= GRID.pitch * 4, `${time!.h}`)
+  assert.ok(sets!.y! >= time!.y! + time!.h!)
 
   // A title with only a gesture line under it: that line is the content, not a faint footer.
   const intervals = styleAppPage(example('intervals').pages.ready!)
@@ -209,16 +211,17 @@ test('push-ups: +1 keeps the styled page and its big digits, and is an image wri
   const first = app.view()
   assert.ok(first.tones && (first as View).app)
   await display.show(first)
-  assert.deepEqual(calls, ['create', 'image'])
+  // The new tile draws in over three frames; a +1 is then one write.
+  assert.deepEqual(calls, ['create', 'image', 'image', 'image'])
   f.send(tap())
   await f.settle()
   const next = app.view()
   assert.equal(next.page, first.page)
   await display.show(next)
-  assert.deepEqual(calls, ['create', 'image', 'image'])
+  assert.deepEqual(calls, ['create', 'image', 'image', 'image', 'image'])
 })
 
-test('rest timer: a countdown tick is an in-place text update on the styled page', async t => {
+test('rest timer: a countdown tick is one ring write on the styled page, never a rebuild', async t => {
   const { f, app } = openSaved(t, 'rest-timer')
   const { calls, display } = fakeBridge()
   f.send(tap()) // starts the 30 s countdown
@@ -231,7 +234,15 @@ test('rest timer: a countdown tick is an in-place text update on the styled page
   const after = app.view()
   assert.equal(after.page, before.page)
   await display.show(after)
-  assert.deepEqual(calls, ['create', 'upgrade'])
+  assert.deepEqual(calls, ['create', 'image', 'image', 'image', 'image'])
+  // Review #150 point 5: 20 more ticks (20 seconds) are 20 image writes, one each, never a draw-in
+  // again and never a rebuild or a text write.
+  for (let left = 28; left >= 9; left--) {
+    app.session.state.left = left
+    await display.show(app.view())
+  }
+  assert.equal(calls.length, 5 + 20)
+  assert.ok(calls.slice(5).every(c => c === 'image'), calls.slice(5).join(' '))
 })
 
 test('the phone lens draws the styled boxes the glasses get', t => {

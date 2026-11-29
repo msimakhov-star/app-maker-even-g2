@@ -9,7 +9,7 @@ import {
   TextContainerProperty,
 } from '@evenrealities/even_hub_sdk'
 import { fill, isTicked, LIMITS, UNTICKED, type ListContainer, type Page, type StateValue } from '@appmaker/shared'
-import { bigNumbers, SWITCHES, type BigNumber, type BigSwitches } from './host/pixel/numbers.ts'
+import { bigNumbers, SWITCHES, type BigNumber, type BigSwitches, type SpecFacts } from './host/pixel/numbers.ts'
 
 export interface RenderedPage {
   containerTotalNum: number
@@ -68,13 +68,16 @@ export interface DrawOptions {
   padding?: number
   /** Big-number switches; tests set them, the app uses the ones in host/pixel/numbers.ts. */
   big?: BigSwitches
+  /** What the made app's spec says about its keys (numbers.ts specFacts): the timer ring's length and
+   * whether a "{a} - {b}" line is a score. Without it a timer guesses its length and nothing is a score. */
+  facts?: SpecFacts
 }
 
 export function renderPage(
   page: Page,
   state: Record<string, StateValue>,
   hostMenu: string[] = [],
-  { tones, padding = 4, big: bigSwitches = SWITCHES }: DrawOptions = {},
+  { tones, padding = 4, big: bigSwitches = SWITCHES, facts }: DrawOptions = {},
 ): RenderedPage {
   const n = page.containers.length
   const inputIndex = Math.max(0, page.containers.findIndex(c => c.input))
@@ -144,7 +147,7 @@ export function renderPage(
 
   const base: RenderedPage = { containerTotalNum: n, textObject, listObject, menuObject }
   // Made apps only: host screens (they pass tones) keep their own layout and text frames.
-  const big = tones === undefined ? bigNumbers(page, state, base, bigSwitches) : null
+  const big = tones === undefined ? bigNumbers(page, state, base, bigSwitches, facts) : null
   return big ? { ...base, ...big } : base
 }
 

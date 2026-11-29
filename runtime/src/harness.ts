@@ -15,7 +15,9 @@ import { EXAMPLES, tickText, validateSpec, type AppSpec, type Gesture, type Page
 import tally from '../../server/eval/results/latest.json'
 import { newSession, runActions, type Io, type Session } from './engine.ts'
 import { formatHarnessLine, HARNESS_DONE } from './harness-log.ts'
-import { numberBytes } from './host/pixel/numbers.ts'
+import { bigNumbers, DRAW_IN, numberBytes, specFacts, SWITCHES } from './host/pixel/numbers.ts'
+import { applyGraphs, graphsFlag, LOOK } from './host/look.ts'
+import { styleAppPage } from './host/app-style.ts'
 import { isPlaceholder, renderPage } from './render.ts'
 
 const bridge = await waitForEvenAppBridge()
@@ -43,6 +45,8 @@ function loadSpecs(): Entry[] {
   return out
 }
 
+// ?graphs=static or ?graphs=off, as main.ts reads it.
+applyGraphs(graphsFlag(location.search))
 const entries = loadSpecs()
 
 // ---- fake Io: deterministic, no network -------------------------------------------
@@ -62,7 +66,14 @@ let created = false
 let drawing: Promise<unknown> = Promise.resolve()
 
 function draw(page: Page, state: Record<string, StateValue>, then?: () => void) {
-  const r = renderPage(page, state)
+  // Drawn as the app draws a made app: the card style (host/app-style.ts), then the tiles over it.
+  const styled = styleAppPage(page, session?.spec.state ?? {})
+  const facts = session ? specFacts(session.spec) : undefined
+  let r = renderPage(styled.page, state, [], { tones: styled.tones, padding: styled.padding, facts })
+  if (styled.tones) {
+    const big = bigNumbers(styled.page, state, r, SWITCHES, facts)
+    if (big) r = { ...r, ...big }
+  }
   const payload = {
     containerTotalNum: r.containerTotalNum,
     textObject: r.textObject.length ? r.textObject : undefined,
@@ -81,7 +92,8 @@ function draw(page: Page, state: Record<string, StateValue>, then?: () => void) 
       }
       // Big numbers (host/pixel/numbers.ts): every tile is written after the page draws.
       for (const b of r.bigNumbers ?? [])
-        await bridge.updateImageRawData(new ImageRawDataUpdate({ containerID: b.containerID, containerName: b.containerName, imageData: numberBytes(b) }))
+        for (const f of LOOK.animate ? DRAW_IN : [1])
+          await bridge.updateImageRawData(new ImageRawDataUpdate({ containerID: b.containerID, containerName: b.containerName, imageData: numberBytes(b, f) }))
       then?.()
     })
     .catch(e => console.error(`HARNESS draw failed: ${(e as Error).message}`))
@@ -167,5 +179,7 @@ bridge.onEvenHubEvent(onEvent)
 window.addEventListener('error', e => console.error(`HARNESS uncaught: ${e.message}`))
 window.addEventListener('unhandledrejection', e => console.error(`HARNESS unhandled: ${String(e.reason)}`))
 
+// ?start=example-rest-timer opens that spec first (for screenshots of one app).
+const start = Math.max(0, entries.findIndex(e => e.id === new URLSearchParams(location.search).get('start')))
 if (entries.length === 0) console.error('HARNESS no valid specs')
-else load(0)
+else load(start)

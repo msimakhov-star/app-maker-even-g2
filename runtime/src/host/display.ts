@@ -12,7 +12,13 @@ import {
 } from '@evenrealities/even_hub_sdk'
 import type { Page, StateValue } from '@appmaker/shared'
 import { renderPage, textOnlyChanges, type RenderedPage } from '../render.ts'
-import { bigNumbers, numberBytes } from './pixel/numbers.ts'
+import { LOOK } from './look.ts'
+import { bigNumbers, DRAW_IN, numberBytes, SWITCHES, type SpecFacts } from './pixel/numbers.ts'
+
+/** Refused tile writes in a row before the tiles give up for good and the numbers are drawn as text
+ * (one rebuild). Before, a refused write cleared everything, so every later tick was a rebuild plus a
+ * draw-in: on a bad link, a flicker loop. */
+export const TILE_TRIES = 2
 
 export interface View {
   page: Page
@@ -25,6 +31,8 @@ export interface View {
   /** A made app drawn in the card style (host/app-style.ts): it gives tones, which renderPage takes
    * for a host screen and so draws no big numbers; this puts them back. */
   app?: boolean
+  /** A made app's spec facts (numbers.ts specFacts), for the timer ring and the scoreboard. */
+  facts?: SpecFacts
 }
 
 /** The bridge calls drawing needs, so a test can fake them. */
@@ -50,11 +58,16 @@ export function createDisplay(bridge: DrawBridge, report: (text: string) => void
   let drawing: Promise<unknown> = Promise.resolve()
   /** The last thing sent to the glasses, to tell a text-only change from a real one. */
   let last: { page: Page; rendered: RenderedPage } | null = null
-  /** What each big-number tile on the glasses shows now (container ID to text). Emptied by every
+  /** What each big-number tile on the glasses shows now (container ID to its key; '' while it draws in). Emptied by every
    * create or rebuild, so the tiles of a new page are all written after it draws. */
   let tiles = new Map<number, string>()
   /** Counts show() calls, so a draw can tell a newer one is queued behind it. */
   let queued = 0
+  /** Refused tile writes in a row; at TILE_TRIES the tiles stop (textOnly) until this display is made again. */
+  let refused = 0
+  let textOnly = false
+  /** The view of the newest show(), redrawn as text when the tiles give up. */
+  let lastView: View | null = null
 
   /** Writes the big-number tiles that differ from what the glasses show, one at a time. Stops as
    * soon as a newer show() is queued: that one writes the newest number (or draws another page,
@@ -62,25 +75,45 @@ export function createDisplay(bridge: DrawBridge, report: (text: string) => void
   async function writeTiles(r: RenderedPage, mine: number): Promise<void> {
     for (const b of r.bigNumbers ?? []) {
       if (mine !== queued) return
-      if (tiles.get(b.containerID) === b.text) continue
-      const result = await bridge.updateImageRawData(
-        new ImageRawDataUpdate({ containerID: b.containerID, containerName: b.containerName, imageData: numberBytes(b) }),
-      )
-      if (!ImageRawDataUpdateResult.isSuccess(ImageRawDataUpdateResult.normalize(result))) {
-        // The next draw rebuilds the page and sends every tile again.
-        last = null
-        tiles = new Map()
-        return report(`updateImageRawData failed: ${String(result)}`)
+      if (tiles.get(b.containerID) === b.key) continue
+      // A tile new on the glasses draws in over a few frames; a change to one already there is one write.
+      // After the first frame the tile counts as there, so a draw cut short by a tap is not redrawn from the start.
+      const frames: number[] = LOOK.animate && !tiles.has(b.containerID) ? [...DRAW_IN] : [1]
+      while (frames.length) {
+        const f = frames[0]!
+        if (mine !== queued) return
+        const result = await bridge.updateImageRawData(
+          new ImageRawDataUpdate({ containerID: b.containerID, containerName: b.containerName, imageData: numberBytes(b, f) }),
+        )
+        if (!ImageRawDataUpdateResult.isSuccess(ImageRawDataUpdateResult.normalize(result))) {
+          report(`updateImageRawData failed: ${String(result)}`)
+          if (++refused >= TILE_TRIES) {
+            // Give up on tiles: one rebuild draws the numbers as text, and they stay text.
+            textOnly = true
+            last = null
+            if (lastView && mine === queued) void show(lastView)
+            return
+          }
+          // Once more, complete in one write (no draw-in): no rebuild, so no flicker.
+          tiles.set(b.containerID, '')
+          frames.splice(0, frames.length, 1)
+          continue
+        }
+        refused = 0
+        frames.shift()
+        tiles.set(b.containerID, f === 1 ? b.key : '')
       }
-      tiles.set(b.containerID, b.text)
     }
   }
 
   /** Serialises writes to the glasses: the BLE queue cannot take overlapping rebuilds. */
-  function show({ page, state = {}, hostMenu = [], tones, padding, app }: View) {
-    let r: RenderedPage = renderPage(page, state, hostMenu, { tones, padding })
-    if (app && tones) {
-      const big = bigNumbers(page, state, r)
+  function show(view: View) {
+    const { page, state = {}, hostMenu = [], tones, padding, app, facts } = view
+    lastView = view
+    const switches = textOnly ? { ...SWITCHES, numbers: false } : SWITCHES
+    let r: RenderedPage = renderPage(page, state, hostMenu, { tones, padding, facts, big: switches })
+    if (app && tones && !textOnly) {
+      const big = bigNumbers(page, state, r, SWITCHES, facts)
       if (big) r = { ...r, ...big }
     }
     const payload = {
