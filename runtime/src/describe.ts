@@ -73,6 +73,10 @@ export const describeActions = (actions: Action[] | undefined): string | null =>
 
 function describePage(id: string, page: Page): PageSummary {
   const gestures = Object.fromEntries(GESTURES.map(g => [g, describeActions(page.on?.[g])])) as Record<Gesture, string | null>
+  // A tap on a row of the list that takes the input runs the list's own onSelect, not on.tap
+  // (screens/app.ts). Without this a shopping list read "Tap: Nothing" although a tap ticks an item.
+  const input = page.containers[Math.max(0, page.containers.findIndex(c => c.input))]
+  if (input?.type === 'list' && input.onSelect?.length) gestures.tap = describeActions(input.onSelect)
   const c = page.countdown
   return {
     id,

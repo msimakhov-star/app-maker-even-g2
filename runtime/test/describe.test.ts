@@ -27,6 +27,21 @@ test('push-ups: tap, swipe down and the menu item in plain words', () => {
   assert.deepEqual(d.others, [])
 })
 
+test('shopping list: a tap is what the list does with the tapped row, not "nothing"', () => {
+  const d = describeSpec(byName('Shopping list'))
+  // The page has no on.tap: the list takes the input and its onSelect ticks the row.
+  assert.equal(d.start.gestures.tap, 'Ticks or unticks the selected item in items')
+  // A page whose input is a text container still reads on.tap.
+  assert.equal(describeSpec(byName('Push-ups')).start.gestures.tap, 'Adds 1 to count')
+  // A list that takes the input but has no onSelect keeps on.tap.
+  const spec = structuredClone(byName('Shopping list'))
+  const page = spec.pages[spec.start]!
+  const list = page.containers.find(c => c.type === 'list')!
+  if (list.type === 'list') delete list.onSelect
+  page.on = { tap: [{ do: 'untick_all', key: 'items' }] }
+  assert.equal(describeSpec(spec).start.gestures.tap, 'Unticks everything in items')
+})
+
 test('every example describes without raw action JSON', () => {
   for (const spec of all()) {
     const d = describeSpec(spec)
