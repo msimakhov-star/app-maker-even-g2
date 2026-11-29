@@ -12,16 +12,19 @@ import {
 } from '@evenrealities/even_hub_sdk'
 import type { Page, StateValue } from '@appmaker/shared'
 import { renderPage, textOnlyChanges, type RenderedPage } from '../render.ts'
-import { numberBytes } from './pixel/numbers.ts'
+import { bigNumbers, numberBytes } from './pixel/numbers.ts'
 
 export interface View {
   page: Page
   state?: Record<string, StateValue>
   hostMenu?: string[]
-  /** Host screens only (host/card.ts): text brightness 0 to 4 by container id. Made apps give none. */
+  /** Text brightness 0 to 4 by container id: host screens (host/card.ts) and styled made apps (host/app-style.ts). */
   tones?: Record<string, number>
-  /** Host screens only: padding inside every container (default 4, what made apps always get). */
+  /** Padding inside every container (default 4, what an unstyled made app gets). */
   padding?: number
+  /** A made app drawn in the card style (host/app-style.ts): it gives tones, which renderPage takes
+   * for a host screen and so draws no big numbers; this puts them back. */
+  app?: boolean
 }
 
 /** The bridge calls drawing needs, so a test can fake them. */
@@ -74,8 +77,12 @@ export function createDisplay(bridge: DrawBridge, report: (text: string) => void
   }
 
   /** Serialises writes to the glasses: the BLE queue cannot take overlapping rebuilds. */
-  function show({ page, state = {}, hostMenu = [], tones, padding }: View) {
-    const r: RenderedPage = renderPage(page, state, hostMenu, { tones, padding })
+  function show({ page, state = {}, hostMenu = [], tones, padding, app }: View) {
+    let r: RenderedPage = renderPage(page, state, hostMenu, { tones, padding })
+    if (app && tones) {
+      const big = bigNumbers(page, state, r)
+      if (big) r = { ...r, ...big }
+    }
     const payload = {
       containerTotalNum: r.containerTotalNum,
       textObject: r.textObject.length ? r.textObject : undefined,

@@ -1,5 +1,6 @@
 // The one layout every built-in (host) screen uses: a "card". A dim title on line 0, the body on
-// lines 2 to 8, one dim gesture line on line 9. Made apps never use this: they keep their own layout.
+// lines 2 to 8, one dim gesture line on line 9. Made apps get the same grid through host/app-style.ts, which places
+// their own containers on it.
 // Screens describe what to say; only this file knows where things go, so no screen holds a y position.
 
 import { LIMITS, type Container, type Page } from '@appmaker/shared'
@@ -20,7 +21,7 @@ export type Tone = (typeof TONE)[keyof typeof TONE]
 export const GRID = { top: 6, pitch: 27, left: 16, right: 560, lines: 10, bodyFirst: 2, bodyLast: 8, footer: 9 } as const
 export const lineY = (n: number) => GRID.top + GRID.pitch * n
 /** A text box `lines` lines tall (the 2 extra pixels keep descenders, as in the probe). */
-const textHeight = (lines: number) => GRID.pitch * lines + 2
+export const textHeight = (lines: number) => GRID.pitch * lines + 2
 
 /** Host lists keep a margin to the screen edges so the card looks like the rest of the host screens.
  * (The right-border loss of #88 was the row width, now set in render.ts; the margin is not needed for it.) */

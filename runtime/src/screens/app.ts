@@ -9,6 +9,7 @@ import { goHome, type Host } from '../host/context.ts'
 import type { Screen } from '../host/screen.ts'
 import { changeByVoice } from '../host/requests.ts'
 import { effectiveHostMenu } from '../render.ts'
+import { styleAppPage } from '../host/app-style.ts'
 import { confirmScreen } from './confirm.ts'
 import { heardScreen, isShortPhrase, MAX_RETRIES, tidyHeard, type HeardChoice } from './heard.ts'
 import { connectTelegram, TELEGRAM_CONNECTORS } from './telegram.ts'
@@ -220,7 +221,12 @@ export function appScreen(host: Host, session: Session, savedId?: string): AppSc
     session,
     savedId,
     retire: () => void (retired = true),
-    view: () => ({ page: currentPage(self.session), state: self.session.state, hostMenu: hostMenu() }),
+    view: () => {
+      // The card style (host/app-style.ts): same styled object for the same page, so a state
+      // change is still an in-place text update. Unstyled pages keep today's view exactly.
+      const styled = styleAppPage(currentPage(self.session), self.session.spec.state)
+      return { ...styled, ...(styled.tones ? { app: true } : {}), state: self.session.state, hostMenu: hostMenu() }
+    },
     enter() {
       if (ticker) return
       clock.elapsed(null, false) // a baseline from before it was covered would count that time
