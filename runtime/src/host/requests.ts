@@ -13,6 +13,21 @@ import { hear, missText, sttNotice, type Heard } from './hear.ts'
 import { isSilencePhrase } from '../voice.ts'
 import type { Screen } from './screen.ts'
 
+/** What the wearer reads when making or changing an app fails. The wearer is not a developer, so the
+ * server's own words (for example "generate failed: answer: not valid JSON") never reach the lens.
+ * Status 0 (no answer) and 200 (a reply the glasses refused) carry messages api.ts wrote for the glasses. */
+export function plainFailure(e: unknown): string {
+  const status = (e as { status?: unknown } | null)?.status
+  if (typeof status !== 'number') return 'Something went wrong. Try again.'
+  if (status === 0 || status === 200) return clip((e as Error).message, 100)
+  if (status === 401) return 'The glasses are not set up with the server. Restart App Maker.'
+  if (status === 413) return 'That was too long. Say it shorter.'
+  if (status === 422) return 'The app came out wrong. Try again, or say it another way.'
+  if (status === 429) return 'The daily limit is reached. Try again tomorrow.'
+  if (status >= 500) return 'The server had a problem. Try again in a moment.'
+  return 'Something went wrong. Try again.'
+}
+
 /** An example is only tried out: it is not kept unless the wearer picks "Keep this app". */
 function openUnsaved(host: Host, spec: AppSpec): AppScreen {
   host.status(`Running "${spec.name}"`)
@@ -149,10 +164,10 @@ export async function openRequest(host: Host, request: string, { answer, change,
     // Same for a late failure. A failure while handling a reply that arrived in time still shows.
     if (!replied && !host.nav.isTop(busy)) return
     const details = (e as { details?: unknown }).details
-    host.status(`Could not ${change ? 'change' : 'make'} the app: ${(e as Error).message}`, true)
+    // The technical words stay in the phone's detail panel; the lens and the status line get plain words.
     host.detail(details ?? String(e))
-    const serverMessage = (details as { error?: unknown } | undefined)?.error
-    const why = clip(typeof serverMessage === 'string' ? serverMessage : (e as Error).message, 100)
+    const why = plainFailure(e)
+    host.status(`Could not ${change ? 'change' : 'make'} the app: ${why}`, true)
     if (change) {
       host.reply('error', `Could not change the app: ${why}`)
       const back = () => host.nav.popTo(change)

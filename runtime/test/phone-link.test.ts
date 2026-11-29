@@ -300,7 +300,7 @@ test('a refused change, a question and a failed change each reach the reply box'
     throw new Error('boom')
   }
   await link.handlers.change('x')
-  assert.deepEqual(f.replies.at(-1), { kind: 'error', text: 'Could not change the app: boom', options: undefined })
+  assert.deepEqual(f.replies.at(-1), { kind: 'error', text: 'Could not change the app: Something went wrong. Try again.', options: undefined })
 })
 
 test('a refusal to MAKE an app (not a change) says nothing to the reply box', async t => {

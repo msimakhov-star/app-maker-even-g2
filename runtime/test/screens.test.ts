@@ -231,7 +231,7 @@ test('a failed request shows a notice, and a tap goes home', async t => {
   f.send(tap(0, 'requests'))
   await f.settle()
   assert.match(f.topText(), /Could not make the app/)
-  assert.ok(f.statuses.some(s => s.startsWith('ERROR Could not make the app: boom')))
+  assert.ok(f.statuses.some(s => s.startsWith('ERROR Could not make the app: Something went wrong. Try again.')))
   f.send(tap())
   assert.match(f.topText(), /^App Maker\n/)
 })
