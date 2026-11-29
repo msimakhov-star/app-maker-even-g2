@@ -1,8 +1,10 @@
 # Start here: handoff
 
-Written on 25 Nov 2026 between 16:00 and 17:00 UK time, and updated on 26 Nov, so that `ksoc51221-dotcom` and his Claude can take the work from here. It brings together the state reported by all three of Mike's Claude sessions and what GitHub shows. It says where everything stands, what is being merged and what waits for you, what works and what does not, and what is left before the deadline.
+Written on 25 Nov 2026 between 16:00 and 17:00 UK time, and updated on 26 and 29 Nov, so that `ksoc51221-dotcom` and his Claude can take the work from here. It brings together the state reported by all three of Mike's Claude sessions and what GitHub shows. It says where everything stands, what is being merged and what waits for you, what works and what does not, and what is left before the deadline.
 
 **Update, 26 Nov:** sections 2 to 5 now describe `main` after the five contract pull requests merged: #29 (server lock), #50 (Telegram pairing at first use), #31 (validator hardening), #75 (removed `calendar.next` and `notion.read`, #58) and #49 (reminders with the app closed). Issues #58, #15, #17, #55 and #68 are closed. The live state is the pinned task list, issue #71.
+
+**Update, 29 Nov (final sync, `main` at 36e5fb9):** since 26 Nov these merged: #114 (the validator rejects a send or save without text and a reminder with non-number minutes; a contract change), #132 (a lone number in a made app draws as big pixel digits), #139 (Telegram through an optional relay on a filtered network, D31), #140 and #142 (eval reruns), #141 (phone page redesign with a live glasses lens), #144 (made apps draw in the card style automatically, `runtime/src/host/app-style.ts`; no app-format change), #146 (a failed app request shows plain words on the glasses), #148 (big numbers are smaller pixel digits, at most 35 px tall) and #150 (auto graphs, merged at about 14:05 UK after review, the last feature: a countdown's number is drawn inside a ring that empties as the time runs out, a score line `name {a} - {b} name` with two number keys that both start at 0 and both go up with an `add` is drawn as a scoreboard, a new tile draws in over three frames, and `?graphs=static` or `?graphs=off` on the page URL turns the graphs down; `runtime/src/host/look.ts`). The ring is not measured on real glasses. No pull request of the partner's is open. The feature freeze has passed.
 
 **Deadline: Sun 29 Nov 2026, 19:59 UK time** (DoraHacks, Heads Up: Even Realities hackathon, Track 4 plus the Best Telegram prize). Aim to submit by 16:00.
 
@@ -24,9 +26,9 @@ Hold the glasses' touchpad, say "a shopping list where I add things by voice and
 
 ## 2. Where things stand
 
-**On `main`:** everything that was open on 25 Nov has merged. That is the walking skeleton, generation, speech to text, Spec v2, voice, the simulator harness, Telegram, saved apps, run-time AI, Notion (append only), CI, the host restructure, the phone page, the spoken eval, the README for judges, and the five contract pull requests above. No pull request is open.
+**On `main`:** everything that was open on 25 Nov has merged. That is the walking skeleton, generation, speech to text, Spec v2, voice, the simulator harness, Telegram (with the optional relay), saved apps, run-time AI, Notion (append only), CI, the host restructure, the phone page (redesigned in #141), the spoken eval, the README for judges, the six contract pull requests (the five below and #114), and the card style, pixel digits and graphs for made apps (#132, #144, #148, #150). Two pull requests are open: #151 (the docs sync) and #153 (a small phone-summary fix: the phone page said "Tap: Nothing" for a list app although a tap on a row ticks it).
 
-**Checks on `main` (26 Nov):** `npm run check` passes (shared 61, runtime 261, server 116), `npm run build -w runtime` passes, and `npm run host:check -w runtime` passes all 13 checks (start-up plus 12 steps) in the simulator.
+**Checks on `main` (29 Nov, 36e5fb9):** `npm run check` passes (shared 66, runtime 404, server 171 tests, 0 failed; 405 runtime tests on be74e32, after #153 added one), `npm run build -w runtime` builds, and `npm run host:check -w runtime` passes all 13 checks (start-up plus 12 steps) in the simulator.
 
 ### What is verified, and how
 
@@ -58,8 +60,8 @@ Hold the glasses' touchpad, say "a shopping list where I add things by voice and
 
 | Eval | Result | Where |
 |---|---|---|
-| 20-request tally, 2 runs each | 40 of 40 valid first time; the same four honest refusals | `server/eval/TALLY.md` (#46) |
-| Edits ("change this app") | 8 of 8, median 6.1 s | `server/eval/EDITS.md` (#46) |
+| 20-request tally, 2 runs each | 39 of 40 valid first time (27 Nov, after #114); 3 requests refused honestly in both runs; median 6.5 s | `server/eval/TALLY.md` |
+| Edits ("change this app") | 8 of 8, median 5.8 s (27 Nov) | `server/eval/EDITS.md` |
 | Spoken, small whisper model | 34 of 40 right, read by hand | `server/eval/SPOKEN.md` |
 | Spoken, large whisper model | 39 of 40 | `server/eval/SPOKEN.md` |
 | Spoken, large model plus the first #46 fixes | 36 of 40: the pretend app and untrue labels gone, but the model stopped asking clarifying questions | `server/eval/SPOKEN.md` |
@@ -70,7 +72,7 @@ The spoken eval merged in #52: `server/eval/spoken.ts`, `SPOKEN.md` (generated),
 
 ## 3. The pull requests
 
-All of them are merged. Nothing is open. The five contract pull requests merged on 26 Nov in this order: #29, #50, #31, #75, #49.
+All of them are merged. The five contract pull requests merged on 26 Nov in this order: #29, #50, #31, #75, #49. A sixth, #114, merged on 27 Nov. On 29 Nov nothing is open: #153 (a small phone-summary fix) and #151 (these docs) were the last to merge, and neither is a contract change.
 
 | # | What it did | Contract |
 |---|---|---|
@@ -88,15 +90,15 @@ Done. The conflicts of the merge train were resolved by keeping both sides, and 
 
 ## 5. What is left before Sunday, in priority order
 
-Done since 25 Nov: the four contract reviews and merges (#31, #29, #49, #50), the `host:check` fixes (#74), and the removal of `calendar.next` and `notion.read` (#75).
+Done since 25 Nov: the four contract reviews and merges (#31, #29, #49, #50), the `host:check` fixes (#74), the removal of `calendar.next` and `notion.read` (#75), the contract PR #114, the feature freeze, and the final check run of 29 Nov. What is left is Mike's: the video, making the repo public, and the DoraHacks submission. The items below that are still open are his too.
 
-1. **An Anthropic API key** in `server/.env` (a spending decision for Mike). Then rerun the tally with `LLM_DEBUG=1` to see the real speed and whether the cache is hit, and only then try `LLM_THINKING=off` against the same tally before trusting it. The pitch says "in seconds", and nobody has measured the real API yet.
+1. **An Anthropic API key** in `server/.env` (issue #69, a spending decision for Mike). Then rerun the tally with `LLM_DEBUG=1` to see the real speed and whether the cache is hit, and only then try `LLM_THINKING=off` against the same tally before trusting it. The pitch says "in seconds", and nobody has measured the real API yet.
 2. **Speech to text for the demo:** a Groq key (`STT_API_KEY`), or local whisper.cpp with the **large-v3-turbo** model (the default since #73).
-3. **The test with two people** in `docs/TESTING-WITH-PEOPLE.md`, then fix the points where both got stuck.
-4. **Notion:** a token and one shared page, or cut the Notion shot from the video.
+3. **The test with two people** (issue #70) in `docs/TESTING-WITH-PEOPLE.md`, then fix the points where both got stuck.
+4. **Notion** (issue #57, Mike's): a token and one shared page, or cut the Notion shot from the video. Also a live Telegram send on the final build, on a network that reaches Telegram or through the relay.
 5. **Click through the phone page** once on the merged code: Open, Rename, Delete, Change, and answering a question.
 6. **Real glasses**, if anyone can borrow a pair: the menu gesture, the long-press guard, and `npm run measure:redraw -w runtime` over Bluetooth.
-7. **A README pass** (issue #63, Mike's): the status line must match `main` after the five merges.
+7. **A README pass** (issue #63): done on 29 Nov, the status line matches `main` at 36e5fb9. Mike reads it once more against the live page rules.
 8. **Sunday:** freeze features at noon. Record the 3-minute video from the shot list in `docs/SUBMISSION.md` by 16:00, on a network that reaches Telegram or with the relay set (section 7). Check the repository for secrets, make it public, submit before 19:59 UK.
 
 ## 6. Setting up on a new machine
@@ -117,6 +119,7 @@ What exists only on Mike's machine, and is not needed: whisper.cpp servers on po
 ## 7. Known problems and traps
 
 - **`host:check` and the server lock.** Fixed in #74: it allows its page origin, accepts one re-registration 401, and deletes the app it makes. It passes all 13 checks.
+- **If real glasses lag on demo day, turn the graphs down.** Scan a QR code with `?graphs=static` (no ring, no scoreboard, no draw-in; a lone number is still a tile) or `?graphs=off` (no tiles and no card style): `npx evenhub qr --url "http://<ip>:5173/?graphs=off"`. After 2 refused image writes in a row the tiles also give up by themselves and draw numbers as text. None of this was tried on real glasses.
 - **The menu gesture on real glasses is unknown.** Apps say "Menu: tap, then hold". In the simulator the automation's tap ticked a list item and its long press did not open the menu; the simulator's own `context_menu` action does open it. Check on real glasses before the demo depends on it.
 - **Telegram on a filtered network.** One network the team used intercepts `telegram.org` with its own TLS certificate, so the Bot API fails there. Set `TELEGRAM_RELAY_URL` and `TELEGRAM_RELAY_KEY` (a relay outside that network, `server/tools/telegram-relay.py`, decision D31), or use a phone hotspot. Do not work around it by trusting that certificate.
 - **The simulator pauses timers** when its window is covered, so a countdown looks frozen. Keep it visible.

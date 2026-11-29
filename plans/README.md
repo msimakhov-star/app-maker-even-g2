@@ -78,23 +78,23 @@ This is plan 007. It is the right structure. Whether it is worth doing before Su
 
 ## 26 to 27 Nov audit
 
-Statuses as read with `gh pr view <n> --json state` and `gh issue view <n>` on 27 Nov 2026. Re-check before relying on them: the open rows change as the pull requests merge.
+Statuses as read with `gh pr view <n> --json state` on 29 Nov 2026: every pull request in the table is merged. Re-check before relying on them.
 
 | Issue | What | Pull request | Status |
 |---|---|---|---|
 | #98 | One malformed request could kill the server, and bad `/call` or `/ask` input was not rejected at the edge | #106 | Merged. The request edge is `server/src/app.ts` and `routes.ts` |
 | #99 | A half-written `telegram.json` silently unpaired every device | #107 | Merged. State files are written atomically and a corrupt one is kept aside |
 | #100 | The connector table is total, and the stub path and the cross-device pairing fallback are gone | #110 | Merged |
-| #101 | The server's model time budget is longer than the glasses wait | #113 | Open |
+| #101 | The server's model time budget is longer than the glasses wait | #113 | Merged |
 | #102 | Node 20.12 is required but was not stated, and CI never built the runtime bundle | #105 | Merged |
-| #103 | The validator should reject a send or save without text, and a reminder with non-number minutes | #114 | Open. A contract change, so it waits for the other side's approval |
-| #108 | A slow or failed send or `ask_ai` showed nothing on the glasses | #112 | Open |
-| #109 | The phone summary had no label for `telegram.remind` | #111 | Open |
-| #115 | Timer tests waited on real time and failed at random | #119 | Open |
-| #116 | Confirm: ignore a tap before it is drawn, and answer no when it is removed | #122 | Open |
-| #117 | A left app screen could save stale state | #121 | Open |
-| #118 | Saved apps: the last save could be lost on exit | #120 | Open |
-| #83 | First-time validity fell from 38 to 35 of 40 after the contract PRs (the bracket repair) | #94 | Open |
+| #103 | The validator should reject a send or save without text, and a reminder with non-number minutes | #114 | Merged 27 Nov. A contract change |
+| #108 | A slow or failed send or `ask_ai` showed nothing on the glasses | #112 | Merged |
+| #109 | The phone summary had no label for `telegram.remind` | #111 | Merged |
+| #115 | Timer tests waited on real time and failed at random | #119 | Merged |
+| #116 | Confirm: ignore a tap before it is drawn, and answer no when it is removed | #122 | Merged |
+| #117 | A left app screen could save stale state | #121 | Merged |
+| #118 | Saved apps: the last save could be lost on exit | #120 | Merged |
+| #83 | First-time validity fell from 38 to 35 of 40 after the contract PRs (the bracket repair) | #94 | Merged |
 
 **Deferred on purpose, with the reason:**
 - The tap of "tap, then hold" also runs the app's tap action. Fixing it needs real glasses, which we do not have.

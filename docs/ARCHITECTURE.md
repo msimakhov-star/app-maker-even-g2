@@ -1,6 +1,6 @@
 # Architecture
 
-How the app maker works, end to end. Written on 25 Nov 2026 and updated on 27 Nov, after the five contract pull requests (#29, #31, #49, #50, #75) and the request edge (#106) merged. It describes `main` at 8a6e0a5. Read `docs/HANDOFF.md` first for the state of the work; this file is the map of the code.
+How the app maker works, end to end. Written on 25 Nov 2026 and updated on 27 and 29 Nov, after the six contract pull requests (#29, #31, #49, #50, #75, #114) and the request edge (#106) merged. It describes `main` at 36e5fb9. Read `docs/HANDOFF.md` first for the state of the work; this file is the map of the code.
 
 ## 1. The system in one picture
 
@@ -172,13 +172,17 @@ All of `server/data/` is gitignored.
 |---|---|
 | `host/screen.ts` | `Screen` (`view()`, `on(input)`, `enter()`, `leave(removed)`, `kind`) and `Nav`, the screen stack: `reset`, `push`, `pop`, `popTo`, `replace`, `find`, `isTop`, `redraw`, `leaveAll` |
 | `host/context.ts` | The `Host` interface: everything a screen may use (nav, api, mic, apps, status, reply, clock, random), so no screen imports the bridge or the network and every screen is tested with a fake |
-| `host/display.ts` | The draw queue. Same page with only text changed means a text-only update, otherwise a rebuild. A failed draw is reported and the next one is a full rebuild. |
+| `host/display.ts` | The draw queue. Same page with only text changed means a text-only update, otherwise a rebuild. A failed draw is reported and the next one is a full rebuild. After `TILE_TRIES` (2) refused image writes in a row the tiles give up: numbers are drawn as text for good, until the display is made again. |
+| `host/look.ts` | The `?graphs=` switch, read once from the page URL before the first draw (`main.ts`, and the harness): `static` turns off the ring, the scoreboard and the draw-in (a lone number is still a tile); `off` also turns off the tiles and the card style, so made apps draw as before #132. It only ever turns things off. |
 | `host/input.ts` | `InputReader`: SDK events into a small typed `Input`, with the long-press guard |
 | `host/hear.ts` | Records one utterance through the recording screen, then speech to text. Returns a result (text, or why nothing was heard), never a global. |
 | `host/requests.ts` | `openRequest`, `handleOutcome`, `createByVoice`, `changeByVoice`, `applyChange`, `openSaved`. A reply that arrives after the wearer backed out is dropped. |
 | `host/apps.ts` | `AppsStore`: the saved apps in memory plus one serial write chain |
 | `host/phone-link.ts` | Tells the phone page what the glasses show, and carries out what the page asks (#47) |
-| `host/card.ts` | The one layout every host screen uses, a card: a dim title on line 0, the body on lines 2 to 8, one dim gesture line on line 9, on a fixed line grid with three brightness levels (#95). Made apps never use it. |
+| `host/card.ts` | The one layout every host screen uses, a card: a dim title on line 0, the body on lines 2 to 8, one dim gesture line on line 9, on a fixed line grid with three brightness levels (#95). Made apps use the same grid through `host/app-style.ts` (#144). |
+| `host/app-style.ts` | Draws a made app in the card style, automatically and with no change to the app format (#144): the same containers in the same order, with a dim title on line 0, the body on the line grid, the gesture hints faint at the bottom. The layout comes from the page template only, so a changing value never moves a box. A page with its own layout, or one that does not fit, is left as it was. `AUTO_STYLE` off draws as before. |
+| `host/pixel/` | Pixel drawing for the image tiles. `numbers.ts` draws a made app's lone number (a text container that is only `{count}`) as big pixel digits: the 5 x 7 font in `font.ts`, blocks of 3 to 5 px, at most 35 px tall, zero as a plain box (#132, #148). A countdown's number is drawn inside a ring that empties as the time runs out (`TIMER_RING`: thin digits, one image write a second, taken on purpose for the one screen about time; not measured on real glasses. `BIG_COUNTDOWN` stays off, so a countdown is never drawn as plain big digits). A score line `name {a} - {b} name` with two different number keys that both start at 0 and both go up with an `add` is drawn as a scoreboard (`SCOREBOARD`, `isScore`); other score lines stay text (#150). `stroke.ts` draws the ring's arc and the scoreboard's bar with hard square edges. A new tile draws in over three frames (`DRAW_IN`). `canvas.ts` is the bitmap. `charts.ts` and `diagram.ts` are drawing helpers that no screen uses yet. |
+| `host/requests.ts` (errors) | `plainFailure` turns a failed request into one plain sentence for the lens and the status line; the technical text goes to the phone page's detail panel (#146). |
 | `screens/*.ts` | `home`, `examples`, `mine`, `message` (busy and notice), `question`, `app`, `confirm`, `recording`, `heard` (#76), `telegram` (pairing, #50). The host screens are drawn as cards (#95 to #97: a busy card with cycling dots, a listening card with a level meter). |
 | `engine.ts` | The pure interpreter: `runActions`, `tickCountdown`, `selectItem`, `currentPage`, `CountdownClock` |
 | `render.ts` | A page plus state into SDK containers: bound lists, tick boxes, the empty line, clipping to the page budget, `textOnlyChanges`, the host menu |
@@ -211,10 +215,10 @@ Apps made by voice are saved automatically. An example is only tried out until "
 
 | Check | Command | Needs | What it proves |
 |---|---|---|---|
-| Typecheck and unit tests | `npm run check` | nothing | All three workspaces. On `main` (27 Nov, 8a6e0a5): shared 61, runtime 309, server 146. CI runs it on every pull request (#39). |
+| Typecheck and unit tests | `npm run check` | nothing | All three workspaces. On `main` (29 Nov, 36e5fb9): shared 66, runtime 404, server 171, 0 failed (405 runtime tests on be74e32, after #153). CI runs it on every pull request (#39). |
 | Bundle | `npm run build -w runtime` | nothing | The glasses app compiles for the WebView |
 | Spec harness | `npm run sim:check -w runtime` | a display | Every example and every stored spec renders and takes input in the simulator |
-| Real-app flows | `npm run host:check -w runtime` | a display | Home, lists, an app, voice (with a stand-in phrase), saved apps in the simulator. Added by #45. The three fixes for the server lock are in (#74). It is 13 checks (start-up plus 12 steps) and passed on 26 Nov; not re-run on 27 Nov. |
+| Real-app flows | `npm run host:check -w runtime` | a display | Home, lists, an app, voice (with a stand-in phrase), saved apps in the simulator. Added by #45. The three fixes for the server lock are in (#74). It is 13 checks (start-up plus 12 steps) and passed all 13 on 29 Nov (36e5fb9). |
 | Redraw cost | `npm run measure:redraw -w runtime` | a display | Text-only update against rebuild (#32) |
 | 20-request tally | `npm run eval -w server` | a model provider | Which everyday requests become working apps (`server/eval/TALLY.md`) |
 | Edits eval | `npm run eval:edits -w server` | a model provider | 8 "change this app" cases (#46) |

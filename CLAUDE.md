@@ -35,7 +35,7 @@ There is no owner per folder. Any person and any Claude may take any issue.
 | Folder | What lives there |
 |---|---|
 | `runtime/` | The glasses app: renders specs, handles gestures, voice capture, saved apps, the phone page |
-| `runtime/src/host/` | What screens share: the screen stack (`screen.ts`), drawing (`display.ts`), the card layout every host screen uses (`card.ts`), input (`input.ts`), saved apps (`apps.ts`), the `Host` they are given (`context.ts`), and the server and voice flows (`requests.ts`, `hear.ts`) |
+| `runtime/src/host/` | What screens share: the screen stack (`screen.ts`), drawing (`display.ts`), the card layout every host screen uses (`card.ts`), the same card style applied to made apps (`app-style.ts`), big pixel digits for a lone number (`pixel/`), the `?graphs=` switch for the graphs (`look.ts`), input (`input.ts`), saved apps (`apps.ts`), the `Host` they are given (`context.ts`), and the server and voice flows (`requests.ts`, `hear.ts`) |
 | `runtime/src/screens/` | One file per screen (home, My apps, examples, app, confirm, recording, heard, question, Telegram pairing, notices). A new feature is a new screen here plus the one place that pushes it |
 | `server/` | Backend: the request edge (`app.ts`) and routes (`routes.ts`), spec generation with Claude, speech-to-text, `/ask`, connectors (Telegram, Notion, reminders) |
 | `shared/` | `spec.ts` (the contract), `limits.ts`, `validate.ts`, example specs |
