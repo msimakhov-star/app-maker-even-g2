@@ -215,3 +215,23 @@ test('relayFromEnv: only when both the URL and the key are set', () => {
     console.warn = warn
   }
 })
+
+test('pair() after start() with no pairings still polls and pairs (poller not left as a settled promise)', async () => {
+  let code = ''
+  const { f, calls } = fake()
+  const tg = mk(async (url, init) => {
+    // Hand out the code only once pair() made it, like a user sending it from Telegram.
+    if (String(url).endsWith('getUpdates') && code) {
+      calls.push({ method: 'getUpdates', body: JSON.parse((init as any).body) })
+      return { ok: true, json: async () => ({ ok: true, result: [msg(5, 42, code)] }) } as Response
+    }
+    return f(url, init)
+  })
+  tg.start() // no pending code and no paired chat: the poll loop ends at once
+  const r = await tg.pair('dev1')
+  assert.ok(r.ok)
+  code = r.code
+  await tg.idle()
+  assert.ok(calls.some(c => c.method === 'getUpdates'), 'pair() must start a getUpdates poll')
+  assert.deepEqual(tg.status('dev1'), { paired: true })
+})

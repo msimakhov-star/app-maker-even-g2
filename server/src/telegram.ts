@@ -3,6 +3,7 @@
 // Text from telegram.read is returned to the glasses only. It must never reach an LLM.
 
 import { randomInt } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
 import { readJson, writeJsonAtomic } from './json-file.js'
 
 /** `code: 'not_paired'` lets the glasses offer pairing on the spot instead of failing (pairing at first use). */
@@ -55,7 +56,9 @@ export function relayFromEnv(env: Record<string, string | undefined>): TelegramD
   return { url, key }
 }
 
-const defaultFile = new URL('../data/telegram.json', import.meta.url).pathname
+// fileURLToPath, not .pathname: a repo path with a space (e.g. "Claude Code Projects") becomes "%20" in
+// .pathname, so the pairing store was written to a folder that does not exist and no pairing was kept.
+const defaultFile = fileURLToPath(new URL('../data/telegram.json', import.meta.url))
 
 export function makeTelegram(over: Partial<TelegramDeps> = {}) {
   const deps: TelegramDeps = {
@@ -184,6 +187,10 @@ export function makeTelegram(over: Partial<TelegramDeps> = {}) {
   function startPolling() {
     if (polling) return
     polling = (async () => {
+      // Yield first. With nothing to poll the loop ends at once, and without this yield its `finally`
+      // (polling = null) runs before this assignment, so `polling` kept a settled promise and every later
+      // pair() skipped the poller: on a server started with no paired chat, no pairing code ever arrived.
+      await Promise.resolve()
       try {
         for (prune(); pending.size || (!stopping && Object.keys(load().pairings).length); prune()) {
           try {
