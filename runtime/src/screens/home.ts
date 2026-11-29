@@ -11,7 +11,7 @@ import { mineScreen } from './mine.ts'
 /** Home as a card. Text only, and the title is the one input container (D15). */
 export const homeCard = (saved: number) =>
   card({
-    title: 'App Maker',
+    title: 'Sayso',
     status: saved ? `${saved} app${saved === 1 ? '' : 's'}` : undefined,
     body: [
       { text: 'Hold and say the app you want.' },

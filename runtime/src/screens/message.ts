@@ -8,11 +8,11 @@ import type { Screen } from '../host/screen.ts'
 export const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 3)}...` : text)
 
 /** What a busy screen or a notice says: a plain text (drawn as the body of a card titled
- * "App Maker"), or a whole card. */
+ * "Sayso"), or a whole card. */
 export type MessageText = string | CardSpec
 
 const messageCard = (text: MessageText, footer?: string[]): Card =>
-  card(typeof text === 'string' ? { title: 'App Maker', body: [{ text }], footer } : { ...text, footer: text.footer ?? footer })
+  card(typeof text === 'string' ? { title: 'Sayso', body: [{ text }], footer } : { ...text, footer: text.footer ?? footer })
 
 /** The busy card. With `dots` the title has no ending (the dots are drawn after it), else "...". */
 export const busyCard = (text: string | Omit<CardSpec, 'footer'>, dots: boolean): Card =>

@@ -143,7 +143,7 @@ test('remove of the open app goes home and does not save it again', async t => {
   app.session.state.count = 4
   link.handlers.remove(app.savedId!)
   await f.host.apps.flush()
-  assert.match(f.topText(), /^App Maker\n/)
+  assert.match(f.topText(), /^Sayso\n/)
   assert.equal(f.host.apps.list().length, 0)
   assert.ok(f.statuses.includes('Deleted "Push-ups"'))
 })
@@ -166,7 +166,7 @@ test('remove while My apps shows refreshes the list, or goes home when none are 
   const list = f.host.nav.top.view().page.containers.find(c => c.type === 'list')
   assert.deepEqual(list?.type === 'list' ? list.items : [], [second!.spec.name, 'Example apps'])
   link.handlers.remove(second!.id)
-  assert.match(f.topText(), /^App Maker\n/)
+  assert.match(f.topText(), /^Sayso\n/)
 })
 
 // ---- open -------------------------------------------------------------------------

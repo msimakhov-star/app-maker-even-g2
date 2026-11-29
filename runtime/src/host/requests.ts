@@ -20,7 +20,7 @@ export function plainFailure(e: unknown): string {
   const status = (e as { status?: unknown } | null)?.status
   if (typeof status !== 'number') return 'Something went wrong. Try again.'
   if (status === 0 || status === 200) return clip((e as Error).message, 100)
-  if (status === 401) return 'The glasses are not set up with the server. Restart App Maker.'
+  if (status === 401) return 'The glasses are not set up with the server. Restart Sayso.'
   if (status === 413) return 'That was too long. Say it shorter.'
   if (status === 422) return 'The app came out wrong. Try again, or say it another way.'
   if (status === 429) return 'The daily limit is reached. Try again tomorrow.'

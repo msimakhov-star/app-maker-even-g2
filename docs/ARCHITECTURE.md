@@ -1,6 +1,6 @@
 # Architecture
 
-How the app maker works, end to end. Written on 25 Nov 2026 and updated on 27 and 29 Nov, after the six contract pull requests (#29, #31, #49, #50, #75, #114) and the request edge (#106) merged. It describes `main` at 36e5fb9. Read `docs/HANDOFF.md` first for the state of the work; this file is the map of the code.
+How Sayso works, end to end. Written on 25 Nov 2026 and updated on 27 and 29 Nov, after the six contract pull requests (#29, #31, #49, #50, #75, #114) and the request edge (#106) merged. It describes `main` at 36e5fb9. Read `docs/HANDOFF.md` first for the state of the work; this file is the map of the code.
 
 ## 1. The system in one picture
 

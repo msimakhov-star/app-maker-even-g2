@@ -13,7 +13,7 @@ test('an unreachable server is bad whatever the last text was', () => {
   assert.deepEqual(connView('Ready. Server: http://localhost:8787', false, 'down'), {
     state: 'bad',
     title: 'Problem',
-    sub: "can't reach App Maker",
+    sub: "can't reach Sayso",
   })
   assert.equal(connView('Ready', false, 'error').state, 'bad')
 })
@@ -27,7 +27,7 @@ test('before anything is known the pill waits', () => {
 test('ok shows the last thing that happened, without URLs', () => {
   assert.deepEqual(connView('Ready. Server: http://localhost:8787', false, 'ok'), { state: 'ok', title: 'Ready', sub: 'connected' })
   assert.deepEqual(connView('Running "Rest timer"', false, 'ok'), { state: 'ok', title: 'Running', sub: 'Rest timer' })
-  const pairing = 'Telegram: send the code 4821 to @AppMakerBot in Telegram'
+  const pairing = 'Telegram: send the code 4821 to @SaysoBot in Telegram'
   assert.deepEqual(connView(pairing, false, 'ok'), { state: 'ok', title: 'Ready', sub: pairing })
 })
 
@@ -39,7 +39,7 @@ test('plain errors stay readable, technical ones are shortened', () => {
 })
 
 test('the pairing code is read from the Telegram status line, and only from it', () => {
-  assert.deepEqual(pairingCode('Telegram: send the code 4821 to @AppMakerBot in Telegram'), { code: '4821', bot: 'AppMakerBot' })
+  assert.deepEqual(pairingCode('Telegram: send the code 4821 to @SaysoBot in Telegram'), { code: '4821', bot: 'SaysoBot' })
   assert.equal(pairingCode('Telegram connected'), null)
   assert.equal(pairingCode('Running "send the code 1 to @x in Telegram"'), null)
   assert.equal(pairingCode(null), null)

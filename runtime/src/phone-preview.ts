@@ -23,7 +23,7 @@ const spec = (key: string): AppSpec => {
 }
 const home = (saved: number): Page => ({
   containers: [
-    { id: 'title', type: 'text', text: 'APP MAKER', x: 0, y: 0, w: 576, h: 60 },
+    { id: 'title', type: 'text', text: 'SAYSO', x: 0, y: 0, w: 576, h: 60 },
     { id: 'how', type: 'text', input: true, x: 0, y: 60, w: 576, h: 228,
       text: `Hold and say the app you want.\nFor example: "a 30 second rest timer"\nor "a shopping list I can tick off"\n\n${saved ? `Tap: my apps (${saved})` : 'Tap: example apps'}` },
   ],
@@ -67,7 +67,7 @@ if (state === 'question') {
   phone.setReply('question', 'Should it beep when the rest is over?', ['Yes, one beep', 'No sound', 'Vibrate only'])
 }
 if (state === 'cannot') phone.setReply('cannot', "Can't change that: the glasses have no camera. I kept the timer as it was.")
-if (state === 'pair') phone.setStatus('Telegram: send the code 4821 to @AppMakerBot in Telegram')
+if (state === 'pair') phone.setStatus('Telegram: send the code 4821 to @SaysoBot in Telegram')
 if (state === 'delete') (document.querySelector('[aria-label="Delete Shopping list"]') as HTMLButtonElement).click()
 // For checks from the browser console: the page module and the two pages used above.
 Object.assign(globalThis, { phone, previewPages: { home: home(apps.length), timer: timer.pages[timer.start]! } })

@@ -44,7 +44,7 @@ Before pasting, check against `main` on Sunday:
 
 **Title**
 
-App Maker for Even G2
+Sayso for Even G2
 
 **One-line pitch**
 
@@ -56,7 +56,7 @@ Track 4, AI Assistants & Work (Claude at the core). Also entering Best Telegram 
 
 **Description (about 200 words)**
 
-Nowadays, a lot of people with smart glasses cannot make their own apps, because it needs code. App Maker for Even G2 is an app that makes apps for you.
+Nowadays, a lot of people with smart glasses cannot make their own apps, because it needs code. Sayso for Even G2 is an app that makes apps for you.
 
 You hold a long press and say something like "a 30 second rest timer". About 6 seconds after you let go (median 6.5 s over 40 runs, `server/eval/TALLY.md`, 27 Nov), the app is on your lens. That time comes from a stand-in for the AI service on a laptop, so the real service is not measured.
 
@@ -64,7 +64,7 @@ First of all, it is honest. We ran 20 everyday requests twice each. 16 became wo
 
 Second of all, it is safe. Claude never writes code here. It writes a short description of the app, a checker tests it against the G2 screen limits, and the glasses just read it. Therefore a generated app cannot break anything. Anything that sends a Telegram message asks for a tap first.
 
-OcuClaw can also build apps, however it needs your own agent server. App Maker needs nothing like this.
+OcuClaw can also build apps, however it needs your own agent server. Sayso needs nothing like this.
 
 Built with TypeScript, the Even Hub SDK, Claude, whisper and Telegram.
 

@@ -1,4 +1,4 @@
-# App Maker for Even G2
+# Sayso for Even G2
 
 **Say a small everyday tool and it is on your glasses in seconds.** "Count my push-ups, tap to add one" turns into a working G2 app while you walk. Nothing to install beyond this app, nothing to code, and it never does anything you did not confirm.
 

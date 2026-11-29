@@ -10,7 +10,7 @@ const byId = (cs: Container[], id: string) => cs.find(c => c.id === id)!
 const onGrid = (y: number) => (y - GRID.top) % GRID.pitch === 0
 
 test('title, status, body and gesture line sit on the line grid inside x 16 to 560', () => {
-  const c = card({ title: 'App Maker', status: '3 apps', body: [{ text: 'one' }, { text: 'two\nthree' }], footer: ['tap: go', 'double-tap: exit'] })
+  const c = card({ title: 'Sayso', status: '3 apps', body: [{ text: 'one' }, { text: 'two\nthree' }], footer: ['tap: go', 'double-tap: exit'] })
   const cs = c.page.containers
   assert.deepEqual(cs.map(x => x.id), ['title', 'status', 'b0', 'b1', 'footer'])
   for (const x of cs) {

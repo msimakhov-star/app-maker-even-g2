@@ -34,12 +34,12 @@ export function plainError(text: string): string {
  * @param server the last /health result
  */
 export function connView(text: string | null, isError: boolean, server: ServerState): ConnView {
-  if (server === 'down') return { state: 'bad', title: 'Problem', sub: "can't reach App Maker" }
-  if (server === 'error') return { state: 'bad', title: 'Problem', sub: 'App Maker is having trouble' }
+  if (server === 'down') return { state: 'bad', title: 'Problem', sub: "can't reach Sayso" }
+  if (server === 'error') return { state: 'bad', title: 'Problem', sub: 'Sayso is having trouble' }
   if (text !== null && isError) return { state: 'bad', title: 'Problem', sub: plainError(text) }
   if (text === null || server === 'unknown') return { state: 'wait', title: 'Starting…', sub: 'finding your glasses' }
   const t = text.trim()
-  if (/^asking\b/i.test(t)) return { state: 'wait', title: 'Working…', sub: 'asking App Maker' }
+  if (/^asking\b/i.test(t)) return { state: 'wait', title: 'Working…', sub: 'asking Sayso' }
   // The startup line carries the server URL, which belongs in Details. Other news is shown as it is
   // (a Telegram pairing code, an app name such as "ToDo").
   if (/^ready\b/i.test(t)) return { state: 'ok', title: 'Ready', sub: 'connected' }

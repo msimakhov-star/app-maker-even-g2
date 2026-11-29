@@ -1,4 +1,4 @@
-// Backend for the app maker. The glasses app talks only to this server, so
+// Backend for Sayso. The glasses app talks only to this server, so
 // app.json needs one whitelist entry and no key ever ships to the phone.
 //
 // Locked (issue #15, see lock.ts): every route except /health and /device needs
@@ -39,7 +39,7 @@ const lock = new Lock(lockConfig(process.env, fileURLToPath(new URL('../data/dev
 process.on('unhandledRejection', reason => console.error('unhandled rejection', reason))
 
 createApp({ lock, routes }).listen(PORT, () =>
-  console.log(`app maker server on http://localhost:${PORT}, allowed origins: ${lock.config.origins.join(', ')}`),
+  console.log(`Sayso server on http://localhost:${PORT}, allowed origins: ${lock.config.origins.join(', ')}`),
 )
 // Reminders saved before a restart are scheduled again (#17).
 reminders.start()

@@ -124,11 +124,11 @@ test('My apps and the example list: double tap goes home', t => {
   const f = make(t, { saved: [pushUps()] })
   f.send(tap())
   f.send({ kind: 'double' })
-  assert.match(f.topText(), /^App Maker\n/)
+  assert.match(f.topText(), /^Sayso\n/)
   f.host.apps.remove(f.host.apps.list()[0]!.id)
   f.send(tap())
   f.send({ kind: 'double' })
-  assert.match(f.topText(), /^App Maker\n/)
+  assert.match(f.topText(), /^Sayso\n/)
 })
 
 // ---- examples ---------------------------------------------------------------------
@@ -167,7 +167,7 @@ test('busy: only a double tap does anything, and it goes home', async t => {
   for (const input of [tap(), { kind: 'swipe_up' }, { kind: 'swipe_down' }, { kind: 'long_press' }] as const) f.send(input)
   assert.equal(f.host.nav.top, busy)
   f.send({ kind: 'double' })
-  assert.match(f.topText(), /^App Maker\n/)
+  assert.match(f.topText(), /^Sayso\n/)
 })
 
 test('notice: tap runs onTap, or goes home without one', t => {
@@ -178,7 +178,7 @@ test('notice: tap runs onTap, or goes home without one', t => {
   assert.equal(tapped, 1)
   f.host.nav.reset(noticeScreen(f.host, 'hello'))
   f.send(tap())
-  assert.match(f.topText(), /^App Maker\n/)
+  assert.match(f.topText(), /^Sayso\n/)
 })
 
 test('notice: double tap runs onBack, or goes home without one', t => {
@@ -189,7 +189,7 @@ test('notice: double tap runs onBack, or goes home without one', t => {
   assert.equal(backed, 1)
   f.host.nav.reset(noticeScreen(f.host, 'hello'))
   f.send({ kind: 'double' })
-  assert.match(f.topText(), /^App Maker\n/)
+  assert.match(f.topText(), /^Sayso\n/)
 })
 
 test('notice: a swipe does nothing', t => {
@@ -233,7 +233,7 @@ test('a failed request shows a notice, and a tap goes home', async t => {
   assert.match(f.topText(), /Could not make the app/)
   assert.ok(f.statuses.some(s => s.startsWith('ERROR Could not make the app: Something went wrong. Try again.')))
   f.send(tap())
-  assert.match(f.topText(), /^App Maker\n/)
+  assert.match(f.topText(), /^Sayso\n/)
 })
 
 // ---- question ---------------------------------------------------------------------
@@ -260,7 +260,7 @@ test('question: a double tap goes home when it did not come from a change', asyn
   f.send(tap(0, 'requests'))
   await f.settle()
   f.send({ kind: 'double' })
-  assert.match(f.topText(), /^App Maker\n/)
+  assert.match(f.topText(), /^Sayso\n/)
 })
 
 test('question from "Change by voice": a double tap returns to the same app', async t => {
@@ -421,7 +421,7 @@ test('app: "Delete app" asks first; a double tap keeps the app, a tap deletes it
   assert.equal(f.host.nav.top, app)
   f.send({ kind: 'menu', id: 3 })
   f.send(tap())
-  assert.match(f.topText(), /^App Maker\n/)
+  assert.match(f.topText(), /^Sayso\n/)
   assert.equal(f.host.apps.list().length, 0)
   assert.ok(f.statuses.includes('Deleted "Push-ups"'))
 })
@@ -434,7 +434,7 @@ test('app: double tap saves the state of a saved app, then goes home', async t =
   await f.settle()
   stateOf(app).count = 7
   f.send({ kind: 'double' })
-  assert.match(f.topText(), /^App Maker\n/)
+  assert.match(f.topText(), /^Sayso\n/)
   assert.equal(f.host.apps.find(app.savedId!)?.state.count, 7)
 })
 
@@ -442,7 +442,7 @@ test('app: double tap on an unsaved example saves nothing', async t => {
   const f = make(t)
   await openExample(f, pushUps())
   f.send({ kind: 'double' })
-  assert.match(f.topText(), /^App Maker\n/)
+  assert.match(f.topText(), /^Sayso\n/)
   assert.equal(f.host.apps.list().length, 0)
 })
 
@@ -593,7 +593,7 @@ test('D1: a late reply from the server does not take over the screen or save an 
   f.send({ kind: 'double' }) // the wearer gives up and goes home
   slow.resolve({ kind: 'spec', spec: pushUps() })
   await f.settle()
-  assert.match(f.topText(), /^App Maker\n/)
+  assert.match(f.topText(), /^Sayso\n/)
   assert.equal(f.host.apps.list().length, 0)
 })
 
@@ -607,7 +607,7 @@ test('D1: a late reply to a change does not take over the screen either', async 
   f.send({ kind: 'double' })
   slow.resolve({ kind: 'spec', spec: { ...pushUps(), name: 'Other' } })
   await f.settle()
-  assert.match(f.topText(), /^App Maker\n/)
+  assert.match(f.topText(), /^Sayso\n/)
   assert.equal(f.host.apps.list().length, 0)
 })
 
@@ -625,7 +625,7 @@ test('D1: a late speech to text reply does not take over the screen', async t =>
   slow.resolve('Count my push-ups')
   await f.settle()
   assert.equal(f.generateCalls.length, 0)
-  assert.match(f.topText(), /^App Maker\n/)
+  assert.match(f.topText(), /^Sayso\n/)
   assert.equal(f.host.apps.list().length, 0)
 })
 
@@ -642,7 +642,7 @@ test('D1: a late speech to text reply inside an app adds nothing and does not ch
   f.send({ kind: 'double' })
   slow.resolve('oat milk')
   await f.settle()
-  assert.match(f.topText(), /^App Maker\n/)
+  assert.match(f.topText(), /^Sayso\n/)
   assert.deepEqual(stateOf(app).items, [])
 })
 
@@ -675,7 +675,7 @@ test('D3: a double tap still goes home during a slow action', async t => {
   f.ask.answer = () => new Promise<string>(() => {})
   f.send(tap())
   f.send({ kind: 'double' })
-  assert.match(f.topText(), /^App Maker\n/)
+  assert.match(f.topText(), /^Sayso\n/)
 })
 
 test('D4: an exit during a recording stops the microphone', async t => {
